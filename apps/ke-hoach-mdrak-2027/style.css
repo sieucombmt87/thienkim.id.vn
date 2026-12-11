@@ -1,0 +1,48 @@
+
+:root {color-scheme:light;--ink:#172e3d;--soft:#476074;--edge:#dce6ec;--accent:#126260;--surface:#fff;--base:#f6f8fa}
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body {margin:0;background:var(--base);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",sans-serif}
+main {max-width:1320px;margin:auto;padding:2.7rem clamp(1rem,4vw,3rem) 3rem}
+header {margin-bottom:1.65rem}
+h1 {font-size:clamp(1.85rem,4.1vw,2.95rem);line-height:1.1;letter-spacing:-.035em;margin:.6rem 0 .35rem}
+h2 {font-size:1.12rem;line-height:1.3;margin:0}
+p {margin:.3rem 0 0}
+.subtitle,.import p,#result-count,dt,.cell-meta {color:var(--soft)}
+.back {color:var(--accent);font-size:.88rem;font-weight:650;text-underline-offset:.2em}
+.import {display:grid;grid-template-columns:1fr minmax(220px,325px);align-items:center;gap:.55rem 1.2rem;background:var(--surface);border:1px solid var(--edge);border-radius:.7rem;padding:1.15rem 1.35rem}
+.import div {grid-row:span 2}
+.import label,.controls label {font-size:.88rem;font-weight:650}
+.import input {width:100%;min-width:0}
+input,select {font:inherit;color:inherit}
+input[type=file]::file-selector-button {border:0;border-radius:.4rem;padding:.6rem .8rem;background:var(--accent);color:#fff;font-weight:650;margin-right:.55rem}
+#message {grid-column:1/-1;overflow-wrap:anywhere}
+#message[data-error] {color:#862e26}
+.totals {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:1.4rem 0;padding:0;border-block:1px solid var(--edge);background:var(--surface)}
+.totals div {padding:1rem 1.15rem}
+.totals div + div {border-left:1px solid var(--edge)}
+dt {font-size:.85rem}
+dd {margin:.14rem 0 0;font-size:clamp(1.1rem,2.4vw,1.65rem);font-weight:660;font-variant-numeric:tabular-nums}
+.schedule {padding-top:.45rem}
+.controls {display:grid;grid-template-columns:repeat(3,minmax(8rem,1fr)) minmax(9rem,1.4fr);gap:.8rem;margin:.85rem 0 .55rem}
+.controls label {display:grid;gap:.25rem}
+.controls input,.controls select {width:100%;min-height:2.55rem;border:1px solid var(--edge);border-radius:.35rem;background:var(--surface);padding:.45rem .65rem}
+:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+.scroller {margin-top:.55rem;overflow:auto;border:1px solid var(--edge);border-radius:.45rem;background:var(--surface)}
+table {border-collapse:collapse;width:100%;min-width:820px}
+th,td {text-align:left;padding:.7rem .75rem;vertical-align:top}
+th {background:#edf3f6;font-size:.82rem;white-space:nowrap}
+td {border-top:1px solid var(--edge);font-size:.89rem;overflow-wrap:anywhere}
+td:nth-child(2) {min-width:175px}
+td:nth-child(3) {min-width:220px}
+td:nth-last-child(2) {white-space:nowrap;font-variant-numeric:tabular-nums}
+.cell-meta {display:block;margin-top:.2rem;font-size:.79rem;white-space:normal}
+@media(max-width:760px) {
+  main {padding-top:1.4rem}
+  .import,.controls {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .import div,#message {grid-column:1/-1}
+  .import label,.import input {grid-column:1/-1}
+  .totals {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .totals div:nth-child(3) {border-left:0}
+  .totals div:nth-child(n+3) {border-top:1px solid var(--edge)}
+}

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Kế hoạch M’Đrắk 2027 | THIENKIM</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="xlsx-0.20.3.min.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <a class="back" href="../">THIENKIM / Ứng dụng</a>
+      <h1>Kế hoạch M’Đrắk 2027</h1>
+      <p class="subtitle">Điện lạnh, điện tử và gia dụng</p>
+    </header>
+    <section class="import" aria-labelledby="import-title">
+      <div>
+        <h2 id="import-title">Mở file kế hoạch</h2>
+        <p>Dùng bản Excel mới nhất để xem ngân sách và tiến độ. File được đọc trong tab này.</p>
+      </div>
+      <label for="workbook">Chọn file .xlsx</label>
+      <input id="workbook" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      <p id="message" role="status">Chưa mở file.</p>
+    </section>
+
+    <div id="workspace" hidden>
+      <dl id="overview" class="totals"></dl>
+      <section class="schedule" aria-labelledby="schedule-title">
+        <h2 id="schedule-title">Theo dõi kế hoạch</h2>
+        <div class="controls">
+          <label>Chế độ xem<select id="view">
+            <option value="month">Lịch theo tháng</option>
+            <option value="tet">Lịch Tết theo tuần</option>
+            <option value="kpi">KPI từng ý tưởng</option>
+          </select></label>
+          <label id="period-field"><span id="period-label">Tháng</span><select id="period"></select></label>
+          <label id="status-field">Tiến độ<select id="status"></select></label>
+          <label>Tìm công việc<input id="search" type="search" placeholder="Tên hoặc mã ý tưởng"></label>
+        </div>
+        <p id="result-count" role="status"></p>
+        <div class="scroller">
+          <table aria-labelledby="schedule-title"><thead><tr id="columns"></tr></thead><tbody id="rows"></tbody></table>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
