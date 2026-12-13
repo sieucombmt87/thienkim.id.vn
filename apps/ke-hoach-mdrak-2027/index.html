@@ -8,7 +8,7 @@
   <title>Kế hoạch M’Đrắk 2027 | THIENKIM</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="xlsx-0.20.3.min.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="app.js?v=2"></script>
 </head>
 <body>
   <main>
@@ -20,7 +20,7 @@
     <section class="import" aria-labelledby="import-title">
       <div>
         <h2 id="import-title">Mở file kế hoạch</h2>
-        <p>Dùng bản Excel mới nhất để xem ngân sách và tiến độ. File được đọc trong tab này.</p>
+        <p>Dùng bản Excel mới nhất để xem doanh thu, ngân sách và tiến độ. File chỉ được đọc trong tab này.</p>
       </div>
       <label for="workbook">Chọn file .xlsx</label>
       <input id="workbook" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
@@ -33,13 +33,14 @@
         <h2 id="schedule-title">Theo dõi kế hoạch</h2>
         <div class="controls">
           <label>Chế độ xem<select id="view">
+            <option value="sales" id="sales-option" hidden>Doanh thu theo tháng</option>
             <option value="month">Lịch theo tháng</option>
             <option value="tet">Lịch Tết theo tuần</option>
             <option value="kpi">KPI từng ý tưởng</option>
           </select></label>
           <label id="period-field"><span id="period-label">Tháng</span><select id="period"></select></label>
           <label id="status-field">Tiến độ<select id="status"></select></label>
-          <label>Tìm công việc<input id="search" type="search" placeholder="Tên hoặc mã ý tưởng"></label>
+          <label id="search-field">Tìm công việc<input id="search" type="search" placeholder="Tên hoặc mã ý tưởng"></label>
         </div>
         <p id="result-count" role="status"></p>
         <div class="scroller">
