@@ -383,7 +383,7 @@ Tạo sheet riêng tư `VIP_Documents` trong cùng bảng tính với sheet ngư
 
 Lưu tệp nguồn ở Drive riêng tư mà tài khoản triển khai Apps Script có thể đọc. Điền ID tệp vào `file_id`. Giữ quyền chia sẻ Drive phù hợp với nội dung nội bộ. Với tài liệu Google Docs, Sheets hoặc Slides, xuất PDF hay định dạng Office trước khi nhập kho. Mỗi tệp tải tối đa 5 MiB.
 
-Trong bản triển khai thử, đặt Script Property `VIP_DATA_PILOTS` thành danh sách tên đăng nhập thật được phép thử, cách nhau bằng dấu phẩy. Kiểm tra Admin, VIP, nhân viên thuộc từng bộ phận và tài khoản không có quyền. Thử tìm và tải tài liệu cùng bộ phận, xác nhận tài liệu bộ phận khác bị ẩn và bị từ chối tải, rồi thử một tài khoản bị thu hồi quyền. Sau khi đạt kiểm tra tài khoản thật, đặt `VIP_DATA_ENABLED=true` để mở cho các tài khoản đủ quyền.
+Trong bản triển khai thử, đặt Script Property `VIP_DATA_PILOTS` thành danh sách tên đăng nhập thật được phép thử, cách nhau bằng dấu phẩy. Kiểm tra Admin, VIP, nhân viên thuộc từng bộ phận và tài khoản không có quyền. Thử tìm và tải tài liệu cùng bộ phận, xác nhận tài liệu bộ phận khác bị ẩn và bị từ chối tải, rồi thử một tài khoản bị thu hồi quyền. Kho chính thức bị khóa ở cấu hình module và backend. Sau khi xác minh tài khoản thật, cần phát hành bản mở khóa ở cả hai nơi trước khi đặt `VIP_DATA_ENABLED=true`.
 
 #### Chạy thử VIP Data trước khi mở
 
@@ -407,6 +407,6 @@ Chạy `node scripts/check-vip.cjs` để kiểm tra lại logic bằng dữ li�
 
 ### Đồng bộ source trên máy phát triển Windows
 
-Khi làm việc trên nhánh `auto-sync`, lưu mã nguồn trong repo. Đặt tool mới ở `apps/ten-tool/index.html` với tên thư mục gồm chữ thường không dấu, số và dấu gạch ngang. Tiến trình ThienKim GitHub Sync chạy khi đăng nhập Windows, quét danh sách app rồi tự commit và đẩy lên nhánh `auto-sync` sau khoảng 10–20 giây kể từ lần lưu cuối. Việc phát hành trên `main` và triển khai Apps Script được thực hiện riêng.
+Khi làm việc trên nhánh `main`, lưu mã nguồn trong repo. Đặt tool mới ở `apps/ten-tool/index.html` với tên thư mục gồm chữ thường không dấu, số và dấu gạch ngang. Tiến trình ThienKim GitHub Sync chạy khi đăng nhập Windows, quét danh sách app rồi tự commit và đẩy lên nhánh `main` sau khoảng 10–20 giây kể từ lần lưu cuối. GitHub Pages phát hành từ `main`. Apps Script cần triển khai riêng.
 
 Xem nhật ký ở `%LOCALAPPDATA%\ThienKim-GitSync\sync.log`. Tạo file rỗng `PAUSE` trong cùng thư mục để tạm dừng. Đổi tên file đó để chạy lại. Khi đổi nhánh, có xung đột hoặc đang tự chọn file để commit, tiến trình sẽ chờ.

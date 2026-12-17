@@ -1,4 +1,5 @@
 document.addEventListener("DOMContentLoaded", async () => {
+  if (!document.getElementById("adminMenu")) return;
   const user = await verifySession();
   if(!user){
     location.href = "../login.html?mode=admin";
@@ -14,6 +15,18 @@ document.addEventListener("DOMContentLoaded", async () => {
   const role = user.role || "TVBH";
   document.getElementById("adminUserBox").textContent = (user.full_name || user.username) + " · " + (ROLE_LABELS[role.toLowerCase()] || role);
 
+  const visibleModules = adminModules(user);
+  document.getElementById("adminMenu").innerHTML = visibleModules.map(m => `<a href="${m[3]}">${m[1]}</a>`).join("");
+  document.getElementById("dashGrid").innerHTML = visibleModules.map(m => `<a class="dash-card" href="${m[3]}"><b>${m[1]}</b><span>${m[2]}</span></a>`).join("");
+
+  document.getElementById("adminLogout").addEventListener("click", async () => {
+    await logoutSession();
+    location.href = "../index.html";
+  });
+});
+
+
+function adminModules(user) {
   const username = String(user.username || "").toLowerCase();
   const canVault = username === "0947924444";
 
@@ -36,12 +49,31 @@ document.addEventListener("DOMContentLoaded", async () => {
     ["reports","📈 Báo cáo","Báo cáo theo quyền","../pages/module.html?module=bi"]
   ];
 
-  const visibleModules = modules.filter(m => m[3] !== "#" && !["academy_manager", "learning", "sales"].includes(m[0]));
-  document.getElementById("adminMenu").innerHTML = visibleModules.map(m => `<a href="${m[3]}">${m[1]}</a>`).join("");
-  document.getElementById("dashGrid").innerHTML = visibleModules.map(m => `<a class="dash-card" href="${m[3]}"><b>${m[1]}</b><span>${m[2]}</span></a>`).join("");
+  const hiddenModules = ["academy_manager", "learning", "sales"];
+  if (!TK_MODULE_STATUS.bi) hiddenModules.push("vip", "reports");
+  return modules.filter(m => m[3] !== "#" && !hiddenModules.includes(m[0]));
+}
 
-  document.getElementById("adminLogout").addEventListener("click", async () => {
-    await logoutSession();
-    location.href = "../index.html";
-  });
-});
+// API 0.0.8 chỉ xác nhận tài khoản trong phản hồi đăng nhập hiện tại.
+function showLegacyAdminLinks(user) {
+  const panel = document.querySelector(".login-panel");
+  const heading = document.createElement("h1");
+  heading.textContent = "Quản trị Thiên Kim";
+  const links = document.createElement("nav");
+  links.className = "unified-login-form";
+  for (const [, title, , href] of adminModules(user)) {
+    const link = document.createElement("a");
+    link.className = "back-link";
+    link.href = "admin/" + href;
+    link.textContent = title;
+    links.append(link);
+  }
+  const logout = document.createElement("button");
+  logout.className = "login-submit";
+  logout.textContent = "Đăng xuất";
+  logout.onclick = () => {
+    clearUser();
+    location.replace("index.html");
+  };
+  panel.replaceChildren(heading, links, logout);
+}

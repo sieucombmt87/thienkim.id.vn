@@ -238,7 +238,6 @@ function renderLoginHistory(){
 function renderModule(module, key, user){
   if(module.type === "profile") return profileDemo();
   if(module.type === "academy") return renderAdminBackButton(user) + academyDemo();
-  if(module.type === "bi") return biDemo();
   if(module.type === "store") return renderAdminBackButton(user) + storeDemo();
   if(module.type === "app") return appCenterDemo();
   if(module.type === "reserve") return renderAdminBackButton(user) + reserveDemo();
@@ -276,16 +275,6 @@ function academyDemo(){
       <div class="demo-card"><h3>✅ Checklist</h3><p>Theo dõi nhiệm vụ học tập, bài tập và tiến độ hoàn thành.</p></div>
       <div class="demo-card"><h3>🧠 Ghi chú</h3><p>Lưu ý tưởng, công thức, SOP và tài liệu ôn tập nhanh.</p></div>
     </div>`;
-}
-
-function biDemo(){
-  return `
-    <div class="demo-grid three">
-      <div class="demo-card stat"><b>128</b><span>Báo cáo</span></div>
-      <div class="demo-card stat"><b>24</b><span>Dashboard</span></div>
-      <div class="demo-card stat"><b>VIP</b><span>Dữ liệu phân quyền</span></div>
-    </div>
-    <div class="demo-card"><h3>🔐 Kho Báu VIP</h3><p>Khu dữ liệu VIP có thể nối Google Sheet, dashboard hoặc tài liệu nội bộ.</p></div>`;
 }
 
 function storeDemo(){

@@ -476,7 +476,11 @@ function vipRequest_(action, params) {
     return json_({ ok: false, error: 'Tài khoản chưa được cấp quyền vào kho.' });
   }
   const properties = PropertiesService.getScriptProperties();
+  // Chỉ bản thử có danh sách tài khoản cụ thể được truy cập trước khi xác minh đăng nhập thật.
   const enabled = properties.getProperty('VIP_DATA_ENABLED') === 'true';
+  if (enabled && !VIP_DATA_RELEASED) {
+    return json_({ ok: false, error: 'Kho VIP Data đang tạm đóng.' });
+  }
   const pilots = vipPilots_(properties);
   if (!enabled && !pilots.includes(normalizeUsername_(user.username).toLowerCase())) {
     return json_({ ok: false, error: 'Kho VIP Data đang tạm đóng.' });
@@ -519,6 +523,7 @@ function vipSearchText_(value) {
     .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 }
 
+const VIP_DATA_RELEASED = false;
 const VIP_MAX_BYTES = 5 * 1024 * 1024;
 const VIP_USER_HEADERS = ['username', 'password', 'role', 'department', 'status', 'vip_access'];
 const VIP_HEADERS = ['id', 'title', 'category', 'keywords', 'status', 'audience', 'download', 'file_id'];

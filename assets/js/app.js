@@ -6,7 +6,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function canGoAdmin(u){
     if(!u) return false;
-    return String(u.role || "").toLowerCase() === "admin";
+    return u.capabilities?.admin === true;
   }
 
   if(user){
@@ -47,19 +47,13 @@ document.addEventListener("DOMContentLoaded", () => {
     profile: "me/index.html",
     learning: "apps/edu-lab/",
     tools: "apps/index.html",
-    vip: "bi/index.html",
+    login: "login.html",
     sales: "store/index.html"
   };
 
   document.querySelectorAll(".card-shell").forEach(card => {
-    card.addEventListener("click", e => {
-      if(e.target.closest("a.login-chip")) return;
+    card.addEventListener("click", () => {
       const section = card.dataset.open;
-      const u = (typeof getSavedUser === "function") ? getSavedUser() : null;
-      if(section === "vip" && !u){
-        location.href = "login.html?mode=vip&next=bi";
-        return;
-      }
       const dest = card.dataset.url || routeMap[section] || "index.html";
       console.log("[TK] Card click →", section, dest);
       location.href = dest;

@@ -63,6 +63,11 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
+      if(!data.token && String(data.user.role).toLowerCase() === "admin" && !next){
+        saveSession(data.user, null, remember);
+        showLegacyAdminLinks(data.user);
+        return;
+      }
       if(mode === "admin" && !data.user.capabilities?.admin){
         msg.className = "login-message error";
         msg.textContent = "Cổng này chỉ dành cho Admin.";
@@ -79,7 +84,7 @@ document.addEventListener("DOMContentLoaded", () => {
           location.href = "apps/index.html";
         }else if(next === "bi"){
           location.href = "bi/index.html";
-        }else if(String(data.user.role).toLowerCase() === "admin" || mode === "admin"){
+        }else if(data.user.capabilities?.admin){
           location.href = "admin/index.html";
         }else{
           location.href = "index.html";

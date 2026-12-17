@@ -41,7 +41,7 @@
   function saveSession(user, token, remember) {
     sessionStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(TOKEN_KEY);
-    (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
+    if (token) (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
     saveUser(user, remember);
   }
 

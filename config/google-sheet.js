@@ -31,11 +31,24 @@ if (typeof window !== 'undefined') {
 async function tkLoginWithSheet(username, password) {
   if (!TK_GOOGLE_SHEET_API) return { ok: false, error: 'Kiểm tra URL /exec trong config/local.js.' };
   const ping = await fetchWithSheetPost(TK_GOOGLE_SHEET_API, { action: 'ping' });
-  if (!ping.ok || ping.version !== 'vip-1.0') {
+  const legacy = ping.version === '0.0.8' && TK_GOOGLE_SHEET_API === TK_GOOGLE_SHEET_API_EXEC;
+  if (!ping.ok || (!legacy && ping.version !== 'vip-1.0')) {
     return { ok: false, error: 'Cần backend vip-1.0. Kiểm tra URL /exec và quyền truy cập bản triển khai.' };
   }
   const result = await fetchWithSheetPost(TK_GOOGLE_SHEET_API, { action: 'login', username, password });
   if (!result.ok) return result;
+  if (legacy) {
+    // API cũ chỉ xác thực danh tính, không cấp token cho Admin hay VIP Data.
+    const { username, full_name, role, department, status, permissions } = result.user || {};
+    if (!username || String(status).toLowerCase() !== "active") {
+      return { ok: false, error: "Tài khoản chưa hoạt động." };
+    }
+    const user = { username, full_name, role, department, status };
+    for (const key of ["vip_access", "family_access", "ai_prompt", "create_video", "app_order"]) {
+      user[key] = result.user[key] ?? permissions?.[key];
+    }
+    return { ok: true, user };
+  }
   if (!result.user?.capabilities || !/^[a-f0-9]{64}$/.test(result.token)) {
     return { ok: false, error: 'Backend chưa cấp phiên đăng nhập hợp lệ.' };
   }

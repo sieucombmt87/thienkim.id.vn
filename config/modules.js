@@ -1,4 +1,10 @@
-const TK_MODULE_STATUS = Object.freeze({ academy: false, store: false });
+// Chỉ mở bản thử trên máy phát triển với URL Apps Script riêng.
+const TK_MODULE_STATUS = Object.freeze({
+  academy: false,
+  store: false,
+  bi: ["localhost", "127.0.0.1", "[::1]"].includes(globalThis.location?.hostname)
+    && !!globalThis.TK_LOCAL_CONFIG?.TK_GOOGLE_SHEET_API_EXEC
+});
 
 const TK_MODULES = {
   me: {
@@ -22,6 +28,7 @@ const TK_MODULES = {
     domain: "bi.thienkim.id.vn",
     description: "Khu dữ liệu VIP, dashboard, báo cáo và dữ liệu quan trọng theo phân quyền.",
     access: "login",
+    enabled: TK_MODULE_STATUS.bi,
     type: "bi"
   },
   store: {

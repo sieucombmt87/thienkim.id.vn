@@ -139,7 +139,33 @@ assert.equal(download(token,'TEST-S').ok,false);
 assert.throws(()=>ctx.setupVipData(),/ID trùng/);
 docs.pop();
 properties.VIP_DATA_ENABLED='true';
+assert.equal(list(token).ok,false);
+assert.equal(download(token,'TEST-S').ok,false);
+assert.equal(list(login('outside').token).ok,false);
 assert.throws(()=>ctx.setupVipData(),/Kho đang mở/);
 cache.clear();
 assert.equal(download(token,'TEST-S').ok,false);
+// Trang công khai phải dừng trước khi tải phiên và gọi API kho, kể cả khi đã đăng nhập.
+const description = {};
+const listeners = [];
+const browser = vm.createContext({
+  location: { hostname: 'thienkim.id.vn', search: '?module=bi' },
+  document: {
+    body: { dataset: {} },
+    addEventListener: (name, listener) => listeners.push(listener),
+    getElementById: () => null,
+    querySelector: selector => selector === '#moduleDesc' ? description : {}
+  },
+  URLSearchParams,
+  getSavedUser: () => ({role: 'Admin', capabilities: {admin: true, vipData: true}})
+});
+for (const file of ['config/modules.js', 'assets/js/router.js', 'assets/js/admin.js']) {
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), browser);
+}
+assert.equal(browser.tkCanAccess(browser.tkGetModule('bi'), browser.getSavedUser()), false);
+assert.equal(browser.adminModules(browser.getSavedUser()).some(row => ['vip','reports'].includes(row[0])), false);
+Promise.all(listeners.map(listener => listener())).then(() => {
+  assert.equal(description.textContent, 'Module đang tạm dừng.');
+  console.log('PASS: public VIP Data route and Admin shortcuts closed.');
+});
 console.log('PASS: setup, retry, five pilot groups, external/locked/Family, authentication, search, filtering, downloads, revocation, Drive, duplicate IDs, logout and expiry.');
