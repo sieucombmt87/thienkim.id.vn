@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Hướng dẫn kiểm kê • Thiên Kim</title><link rel="stylesheet" href="style.css"><link rel="icon" href="icon.svg">
+</head>
+<body><main class="wrap"><article class="card guide">
+  <a href="./">← Về trang kiểm kê</a>
+  <h1>Kiểm kê theo ca</h1>
+  <p class="note">Mỗi đợt dùng một siêu thị và một máy chủ chung. Tạo đợt riêng khi đổi siêu thị hoặc thay file tồn. Không ghép kết quả từ hai máy chủ.</p>
+  <h2 id="https">Mở camera liên tục trên điện thoại</h2>
+  <p>Máy tính và điện thoại phải dùng cùng Wi-Fi. Trên máy tính, mở nút <b>QR Wi-Fi</b>. Dùng trình duyệt Chrome hoặc Safari của điện thoại để mở liên kết, tránh trình duyệt bên trong ứng dụng chat.</p>
+  <ol>
+    <li><b>Chuẩn bị một lần cho mỗi điện thoại được phép.</b> Nếu điện thoại chưa tin cậy chứng chỉ của máy chủ, chọn <b>1. Chứng chỉ</b> trên máy tính và quét QR này. Trước khi tin cậy, đối chiếu đầy đủ dấu vân tay SHA-256 của tệp với chuỗi trên màn hình máy chủ. Nếu không xác minh được, không cài. Nhờ quản trị viên phân phối tệp qua kênh tin cậy của đơn vị.</li>
+    <li><b>Android.</b> Tìm “Cài đặt chứng chỉ” trong Cài đặt bảo mật, chọn loại chứng chỉ CA và chọn ThienKim-KiemKe.cer. Tên mục tùy thiết bị. Nếu máy do công ty quản lý chặn thao tác này, hãy liên hệ quản trị viên. Xem <a href="https://support.google.com/android/answer/2844832?hl=vi">hướng dẫn về chứng chỉ của Google</a>.</li>
+    <li><b>iPhone.</b> Mở tệp bằng Safari, kiểm tra hồ sơ đã tải về trong Cài đặt rồi cài chứng chỉ đã xác minh. Trong Cài đặt → Cài đặt chung → Giới thiệu → Cài đặt tin cậy chứng nhận, chỉ bật tin cậy cho đúng chứng chỉ Thiên Kim đã kiểm tra. Xem <a href="https://support.apple.com/en-us/102390">hướng dẫn của Apple</a>.</li>
+    <li>Chọn <b>2. Mở camera</b> trên máy tính và quét QR mới. Nếu trang còn cảnh báo chứng chỉ, dừng lại và kiểm tra địa chỉ, ngày giờ, chứng chỉ. Không bỏ qua cảnh báo. Nhập mã siêu thị và User. Chọn <b>Quét liên tục</b> và cho phép camera.</li>
+    <li>Đưa từng tem vào khung. Sau báo xanh, chuyển sang tem tiếp theo. Giữ nguyên tem trong khung sẽ không cộng lại. Dùng nút Ⅱ để tạm dừng. Camera tự đóng khi ẩn trang hoặc rời thẻ Quét mã. Tắt <b>Tự ghi 1</b> nếu cần nhập số lượng theo lô hoặc đổi trạng thái.</li>
+  </ol>
+  <p>Khi hết đợt thử, gỡ đúng chứng chỉ nội bộ đã cài trong phần thông tin xác thực người dùng trên Android hoặc phần quản lý hồ sơ trên iPhone. Không xóa chứng chỉ khác. Nếu máy chủ đổi IP hoặc chứng chỉ hết hạn, cần kiểm tra chứng chỉ mới.</p>
+  <p>Ở chế độ tự ghi, máy chỉ cộng 1 khi mã khớp một dòng, tồn là số nguyên và còn đủ. Trạng thái mặc định theo file. Hàng cần chọn trạng thái, tồn lẻ, âm, vượt tồn hoặc đã ghi nhận khác trạng thái vẫn cần xác nhận. Nhanh chờ 1 giây giữa hai tem và 5 giây với cùng mã. Kiểm kê chờ 1,2 và 7 giây. Chính xác chờ 2 và 10 giây. IMEI vẫn bị chặn trùng trên toàn đợt.</p>
+  <h2>1. Chuẩn bị trước khi đếm</h2>
+  <p>Quản lý thống nhất mốc tồn kho. Tạm dừng nhập, bán và điều chuyển trong lúc đếm nếu có thể. Nếu vẫn có giao dịch, ghi riêng thời gian và chứng từ để đối chiếu sau.</p>
+  <ol>
+    <li>Chọn <b>Quản lý</b>, nhập khóa quản lý riêng. Tải file .xlsx có 9 cột gốc ở dòng đầu của trang tính thứ nhất. Xuất mã hàng và IMEI dạng văn bản để giữ số 0 và chuỗi dài.</li>
+    <li>Nhập mã siêu thị, so tên, kiểm tra số dòng âm và lẻ. Đặt tên kèm ngày, giờ và ca. Chọn <b>Tạo đợt kiểm kê</b>. File gốc giữ nguyên. Chỉ dữ liệu của siêu thị đã chọn được gửi đi.</li>
+    <li>Trên máy chủ ở chế độ dùng chung, chọn <b>QR Wi-Fi</b>. Các điện thoại quét cùng một QR. Nếu khởi động lại máy chủ, quét lại QR mới.</li>
+    <li>Chỉ cho nhóm kiểm kê xem QR. Mọi người tự nhập User, nên thống nhất tên dễ phân biệt và chia kệ rõ ràng trước khi đếm.</li>
+  </ol>
+  <h2>2. Trên điện thoại</h2>
+  <ol>
+    <li>Nhập mã siêu thị và <b>User</b> của bạn. Kiểm tra tên siêu thị và tên đợt mới nhất trước khi bắt đầu. Nếu đổi người, chọn Thoát và nhập lại User.</li>
+    <li>Quét một QR hoặc mã vạch bằng camera, chụp ảnh tem hoặc nhập mã. Dùng tem chứa chính mã gốc, có thể kèm nhãn như IMEI hoặc SN trước dấu hai chấm. Nếu tem chứa nhiều chuỗi, nhập riêng mã cần đếm.</li>
+    <li>Kiểm tra tên, ngành, nhóm và trạng thái. Hàng có IMEI ghi 1 máy mỗi lượt. Hàng không IMEI cần chọn đúng trạng thái nếu có nhiều dòng. Nhập <b>số đếm thêm</b>, tối đa 4 số lẻ. Kiểm tra lượt trước để tránh tính lại cùng kệ.</li>
+    <li>Chỉ chuyển sang sản phẩm tiếp theo khi hiện <b>Đã ghi</b>. Cảnh báo đỏ báo IMEI đã được ghi trước và không cộng thêm. Đưa tem ra khỏi khung hình trước khi quét tiếp.</li>
+    <li>Nếu mất mạng, giữ trang và chọn <b>Gửi lại cùng lượt</b>. Nếu đã đóng trang, đăng nhập bằng đúng User trên cùng trình duyệt. Không xóa dữ liệu trình duyệt hoặc chuyển máy trong khi còn lượt chờ.</li>
+    <li>Mã ngoài danh sách được ghi riêng vào nhật ký khi bạn thêm mô tả. Để riêng hàng cần kiểm tra. Báo quản lý khi cần hủy một lượt ghi nhầm.</li>
+  </ol>
+  <h2>3. Đối chiếu và chốt</h2>
+  <p>Trong <b>Đối chiếu</b>, lọc theo ngành, nhóm, trạng thái hoặc kết quả. Ô thực đếm trống nghĩa là chưa kiểm tra. Sau khi kiểm tra tất cả khu vực, quản lý có thể xác minh bằng 0 kèm lý do. Hàng âm hoặc đổi trạng thái luôn nằm trong nhóm cần rà soát.</p>
+  <p>Cử người khác đếm lại các chênh lệch. Nếu lượt cũ sai, quản lý hủy trong <b>Nhật ký</b> và nhập lý do trước khi đếm lại. Hủy giữ nguyên dấu vết. Kiểm tra tất cả máy đã gửi xong, xuất bản tạm, sau đó chốt. <b>Chốt xong không thể sửa.</b> Xuất lại Excel đã chốt để lưu cả hai trang đối chiếu và nhật ký. File xuất luôn bao gồm toàn bộ đợt.</p>
+  <h2>Chạy trên máy tính và qua mạng</h2>
+  <p>Mở <b>Chay-kiem-ke.cmd</b> bằng Windows với Node.js 24. Chọn 1 để chạy riêng, 2 để dùng chung một mạng Wi-Fi tin cậy. Giữ cửa sổ đang chạy và tắt chế độ ngủ trong ca. Mở trang trên 127.0.0.1 và chọn QR Wi-Fi cho các điện thoại quét. Nếu đã chạy bản riêng, vào Quản lý trên 127.0.0.1 và chọn Dừng máy chủ trước khi đổi chế độ.</p>
+  <p>Khóa quản lý nằm trong <code>%LOCALAPPDATA%\ThienKim-KiemKe\khoa-quan-ly.txt</code>. Sao lưu thư mục dữ liệu riêng sau khi dừng máy chủ. Không đăng khóa hoặc dữ liệu lên website.</p>
+  <p>Cổng 4795 phục vụ camera qua HTTPS. Cổng 4794 dùng cho máy chủ và bản HTTP thử nghiệm, chỉ hỗ trợ chụp ảnh hoặc nhập tay trên điện thoại. Chỉ dùng mạng riêng tin cậy.  Khi triển khai trực tuyến, cấu hình Google Apps Script riêng theo README của app và thử tải trước ca. Đợt cục bộ không tự chuyển sang Google Sheets.</p>
+</article></main></body></html>

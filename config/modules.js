@@ -1,3 +1,5 @@
+const TK_MODULE_STATUS = Object.freeze({ academy: false, store: false });
+
 const TK_MODULES = {
   me: {
     title: "Flex Profile Chủ Tịch 😎",
@@ -12,6 +14,7 @@ const TK_MODULES = {
     url: "/apps/edu-lab/",
     description: "Khu vực học tập: tài liệu, ghi chú, khóa học, SOP và nội dung đào tạo.",
     access: "public",
+    enabled: TK_MODULE_STATUS.academy,
     type: "academy"
   },
   bi: {
@@ -26,6 +29,7 @@ const TK_MODULES = {
     domain: "store.thienkim.id.vn",
     description: "Khu bán hàng: nước hoa, son, combo, phân phối và quản lý đơn.",
     access: "login",
+    enabled: TK_MODULE_STATUS.store,
     type: "store"
   },
   app: {
@@ -101,6 +105,7 @@ const TK_APP_TOOLS = [
   { key:"bau-cua", title:"Bầu Cua", desc:"Mini game/tiện ích random vui vẻ cho đội nhóm.", icon:"assets/images/app-icons/bau-cua.jpg", vip:false },
   { key:"random", title:"Random", desc:"Random tên, số, ca trực, nhiệm vụ hoặc lựa chọn.", icon:"assets/images/app-icons/random.jpg", vip:false },
   { key:"doc-truyen", title:"Đọc Truyện", desc:"Thư viện truyện chữ/truyện tranh, True Tone và tự cập nhật từ Drive.", icon:"assets/images/app-icons/doc-truyen.jpg", vip:false },
+  { key:"kiem-ke", title:"Kiểm kê siêu thị", desc:"Đếm theo IMEI hoặc mã hàng trên nhiều điện thoại, đối chiếu tồn kho.", icon:"apps/kiem-ke/icon.svg", vip:false },
   { key:"qr-code", title:"QR Code", desc:"Tạo QR/Barcode, import Excel, trình diễn và retry QR lỗi.", icon:"assets/images/app-icons/qr-code.jpg", vip:true, feature_column:"qr_code" },
   { key:"kiem-quy", title:"Kiểm Quỹ", desc:"Kiểm quỹ nhanh, mobile mode, voice count và lịch sử.", icon:"assets/images/app-icons/kiem-quy.jpg", vip:true, feature_column:"kiem_quy" },
   { key:"tinh-tra-gop", title:"Tính Trả Góp", desc:"Tính khoản trả góp, lãi suất và kế hoạch thanh toán.", icon:"assets/images/app-icons/tinh-tra-gop.jpg", vip:true, feature_column:"tinh_tra_gop" },
@@ -126,7 +131,7 @@ function tkGetModule(key){
 }
 
 function tkCanAccess(module, user){
-  if(!module) return false;
+  if(!module || module.enabled === false) return false;
 
   const username = String(user?.username || "").toLowerCase();
   const role = String(user?.role || "").toLowerCase();
@@ -141,14 +146,9 @@ function tkCanAccess(module, user){
     return ["profile","academy","app"].includes(module.type) || module.access === "public";
   }
 
-  // Tài khoản test full quyền, ngoại trừ Vault vẫn theo rule phía trên
-  if(user && (user.all_access === true || username === "0947924444" || username === "0987471471")){
-    return true;
-  }
-
   if(module.access === "public") return true;
   if(module.access === "login") return !!user;
-  if(module.access === "admin") return !!user && user.role === "Admin";
+  if(module.access === "admin") return !!user && role === "admin";
   return false;
 }
 
@@ -223,18 +223,10 @@ function tkGetSortedApps(user){
 }
 
 
-// TKver0.0.1: chỉ role VIP hoặc user 0947924444 được quyền set app VIP/thường
 function tkIsAppManager(user){
-  const username = String(user?.username || "").toLowerCase();
-  const role = String(user?.role || "").toLowerCase();
-  if(!user) return false;
-  if(username === "0947924444" || username === "0987471471") return true;
-  if(user.all_access === true) return true;
-  return role === "vip" || role === "admin" || role === "boss";
+  return String(user?.role || "").toLowerCase() === "admin";
 }
 
 function tkIsAdminBackUser(user){
-  const username = String(user?.username || "").toLowerCase();
-  const role = String(user?.role || "").toLowerCase();
-  return !!user && (role === "admin" || role === "vip" || username === "0947924444" || user.all_access === true);
+  return tkIsAppManager(user);
 }

@@ -1,3 +1,30 @@
 # Local secrets — KHÔNG commit
 config/local.js
 config/*.local.js
+# Máy cá nhân, khóa truy cập và dữ liệu tạm của tool
+.env
+.env.*
+!.env.example
+*.local.js
+*.local.json
+.clasp.json
+.clasprc.json
+*.pem
+*.key
+*.pfx
+*.p12
+*.sqlite*
+*.db
+*.log
+*.tmp
+~$*
+credentials*.json
+service-account*.json
+khoa-quan-ly.txt
+node_modules/
+__pycache__/
+.venv/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

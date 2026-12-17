@@ -32,8 +32,36 @@
     }
   }
 
+  const TOKEN_KEY = "tk_session_token";
+
+  function getSessionToken() {
+    return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY);
+  }
+
+  function saveSession(user, token, remember) {
+    sessionStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(TOKEN_KEY);
+    (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
+    saveUser(user, remember);
+  }
+
+  async function verifySession() {
+    const token = getSessionToken();
+    if (!token) return null;
+    const result = await apiSession(token);
+    return result.ok ? result.user : null;
+  }
+
+  async function logoutSession() {
+    const token = getSessionToken();
+    clearUser();
+    if (token) await apiSession(token, "logout");
+  }
+
   function clearUser() {
     try {
+      sessionStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(STORAGE_KEY + "_remember");
       localStorage.removeItem("tk_vip_session");
@@ -55,5 +83,9 @@
   window.getSavedUser = getSavedUser;
   window.saveUser = saveUser;
   window.clearUser = clearUser;
+  window.saveSession = saveSession;
+  window.verifySession = verifySession;
+  window.requestVipData = (action, fields) => apiVipRequest(getSessionToken(), action, fields);
+  window.logoutSession = logoutSession;
   window.ROLE_LABELS = ROLE_LABELS;
 })();

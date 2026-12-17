@@ -1,6 +1,6 @@
 document.addEventListener("DOMContentLoaded", () => {
   const params = new URLSearchParams(location.search);
-  const mode = params.get("mode") || "admin";
+  const mode = params.get("mode") || "vip";
   const next = params.get("next") || "";
 
   const modeChip = document.getElementById("loginModeChip");
@@ -52,84 +52,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     try{
       const username = document.getElementById("username").value.trim();
-      const password = document.getElementById("password").value.trim();
+      const password = document.getElementById("password").value;
       const remember = document.getElementById("remember").checked;
 
-      console.log('[AUTH DEBUG] username:', JSON.stringify(username), 'pwdlen:', password.length);
-
-      let data;
-
-      // TKver8.6 - Offline test accounts, không cần Google Sheet
-      const offlineUsers = {
-        "0947924444": {
-          password: "0987471471",
-          user: {
-            username: "0947924444",
-            full_name: "Admin Test Full",
-            role: "Admin",
-            status: "active",
-            source: "offline",
-            all_access: true,
-            vip_access: "Y",
-            create_video: "Y",
-            ai_prompt: "Y",
-            vault_access: "Y"
-          }
-        },
-        "0987471471": {
-          password: "0947924444",
-          user: {
-            username: "0987471471",
-            full_name: "Boss Test Full",
-            role: "Boss",
-            status: "active",
-            source: "offline",
-            all_access: true,
-            vip_access: "Y",
-            create_video: "Y",
-            ai_prompt: "Y"
-          }
-        },
-        "htbmtvn": {
-          password: "S0ngkhoemoingay!@",
-          user: {
-            username: "htbmtvn",
-            full_name: "HTBMTVN Super Admin",
-            role: "Admin",
-            department: "System",
-            status: "active",
-            email: "",
-            phone: "",
-            source: "offline",
-            all_access: true,
-            permissions: {
-              family_access: "Y",
-              vip_access: "Y",
-              vault_access: "Y",
-              create_video: "Y",
-              ai_prompt: "Y",
-              app_order: ["ai-prompt", "create-video", "qr-code", "bao-cao", "vip", "family", "vault"],
-              mood_tracking: "Y",
-              admin_panel: "Y",
-              manage_users: "Y",
-              manage_content: "Y",
-              billing_access: "Y"
-            },
-            special: "vault_admin"
-          }
-        }
-      };
-
-      if(offlineUsers[username] && offlineUsers[username].password === password){
-        console.log('[AUTH DEBUG] offline MATCH for:', username);
-        data = {
-          ok: true,
-          user: offlineUsers[username].user
-        };
-      }else{
-        console.log('[AUTH DEBUG] offline NO MATCH, calling apiLogin. keys:', Object.keys(offlineUsers));
-        data = await apiLogin(username, password);
-      }
+      const data = await apiLogin(username, password);
 
       if(!data.ok){
         msg.className = "login-message error";
@@ -137,13 +63,13 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      if(mode === "admin" && data.user.role !== "Admin" && data.user.all_access !== true){
+      if(mode === "admin" && !data.user.capabilities?.admin){
         msg.className = "login-message error";
         msg.textContent = "Cổng này chỉ dành cho Admin.";
         return;
       }
 
-      saveUser(data.user, remember);
+      saveSession(data.user, data.token, remember);
       if(mode === "vip" && typeof tkSaveVipSession === "function") tkSaveVipSession(data.user);
       msg.className = "login-message success";
       msg.textContent = "Đăng nhập thành công. Đang chuyển trang...";
@@ -151,7 +77,9 @@ document.addEventListener("DOMContentLoaded", () => {
       setTimeout(() => {
         if(next === "app"){
           location.href = "apps/index.html";
-        }else if(data.user.role === "Admin" || mode === "admin"){
+        }else if(next === "bi"){
+          location.href = "bi/index.html";
+        }else if(String(data.user.role).toLowerCase() === "admin" || mode === "admin"){
           location.href = "admin/index.html";
         }else{
           location.href = "index.html";
@@ -160,7 +88,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }catch(err){
       msg.className = "login-message error";
       console.error('[AUTH DEBUG] CATCH err:', err);
-      msg.textContent = "Không kết nối được API. Hãy kiểm tra Apps Script hoặc dùng tài khoản test offline để vào trước."; console.error(err);
+      msg.textContent = "Không kết nối được dịch vụ đăng nhập. Vui lòng thử lại."; console.error(err);
     }
   });
 });

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#103f36">
+  <meta name="referrer" content="no-referrer">
+  <title>Kiểm kê • Thiên Kim</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="config.js"></script>
+  <script defer src="vendor/xlsx-0.20.3.min.js"></script>
+  <script defer src="vendor/zxing.min.js"></script>
+  <script defer src="core.js"></script>
+  <script defer src="camera.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><img src="icon.svg" width="40" height="40" alt=""><div>Thiên Kim<small>KIỂM KÊ</small></div></div>
+  <div class="actions"><button class="link" id="showQR" hidden>QR Wi-Fi</button><a href="guide.html" target="_blank" rel="noopener">Hướng dẫn</a>
+    <button id="logout" class="light small" hidden>Thoát</button></div>
+</div></header>
+<main class="wrap">
+  <div id="notice" role="alert" hidden></div>
+  <dialog id="joinDialog">
+    <div class="bar"><h2>Quét để vào kiểm kê</h2><button id="hideQR" class="light small">Đóng</button></div>
+    <div id="qrMode" class="switch" hidden><button type="button" id="qrTrust">1. Chứng chỉ</button><button type="button" id="qrLive">2. Mở camera</button></div>
+    <div id="qr"></div>
+    <p id="qrHint" class="hint"></p>
+    <div id="certHelp" hidden><p>Chỉ cài trên máy được phép. Đối chiếu SHA-256 trước khi tin cậy. Gỡ chứng chỉ sau đợt thử.</p>
+      <code id="certPrint"></code><a href="guide.html#https" target="_blank" rel="noopener">Cách cài trên Android và iPhone</a></div>
+    <p id="joinHint">Nhập <b>Mã siêu thị</b> và <b>User</b> trên từng máy, sau đó xác nhận đúng tên siêu thị.</p>
+    <div class="actions"><a id="downloadQR" download="QR-kiem-ke.png">Lưu QR</a><button id="copyLink" class="light small">Sao chép liên kết</button></div>
+  </dialog>
+  <section id="secureEntry" class="note" hidden>
+    <a id="openSecure">Mở bản HTTPS để quét liên tục →</a>
+    <p class="hint">Điện thoại cần tin cậy chứng chỉ của máy chủ. <a href="guide.html#https">Hướng dẫn cài đặt</a></p>
+  </section>
+  <section id="welcome">
+    <aside>
+      <div class="eyebrow">THIÊN KIM &nbsp; / &nbsp; VẬN HÀNH</div>
+      <h1>Kiểm kê<br>siêu thị<span>.</span></h1>
+      <p>Quét mã tại quầy, đối chiếu tồn kho và theo dõi tiến độ của cả nhóm.</p>
+      <svg class="boxes" viewBox="0 0 360 194" fill="none" aria-hidden="true">
+        <g stroke="#c0fae4" opacity=".2"><path d="m0 105 160 80 200-100M0 65l240 120 120-60M0 145l200-100 160 80M0 185 320 25M0 25l320 160"/></g>
+        <g stroke-linejoin="round" stroke-width="2" stroke="#0e4238">
+          <path fill="#77b49e" d="m101 95 98-47 93 47-97 49z"/><path fill="#428b76" d="m101 95 94 48v44l-94-47z"/><path fill="#255f51" d="m195 143 97-48v44l-97 48z"/>
+          <path fill="#ffe29b" d="m135 45 68-33 67 33-68 34z"/><path fill="#fbc96a" d="m135 45 67 34v55l-67-34z"/><path fill="#da974e" d="m202 79 68-34v55l-68 34z"/>
+          <path fill="#fff1d0" stroke="none" d="m160 33 16-8 68 33v26l-16 8V66z"/>
+          <path fill="white" d="m148 69 39 19v23l-39-19z"/>
+          <path d="M155 77v13m4-11v13m5-11v13m3-11v13m7-9v13m5-11v13"/>
+          <path fill="#c3e4d1" d="m43 106 43-21 43 21-43 22z"/><path fill="#97cfb6" d="m43 106 43 22v44l-43-22z"/><path fill="#53a188" d="m86 128 43-22v44l-43 22z"/>
+          <path fill="#fff" stroke="none" d="m62 97 9-5 42 22v16l-9 5v-16z"/>
+        </g>
+        <path stroke="white" stroke-width="3" stroke-linecap="round" d="M118 50V33h17m138 0h17v17m0 60v17h-17"/>
+        <path stroke="#ffda6e" stroke-width="3" stroke-linecap="round" d="M106 82h196"/>
+        <circle cx="280" cy="139" r="21" fill="#fff"/><path d="m271 140 6 6 13-14" stroke="#106c55" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </aside>
+    <div class="entry">
+      <div class="eyebrow" id="service"></div>
+      <h2>Vào đợt kiểm kê</h2>
+      <div class="switch"><button id="worker" aria-pressed="true">Nhân viên</button><button id="manager" aria-pressed="false">Quản lý</button></div>
+      <form id="login" class="stack">
+        <label id="storeField">Mã siêu thị<input id="store" required inputmode="numeric" maxlength="24" placeholder="Nhập mã tại điểm đếm"></label>
+        <label id="userField">User<input id="username" type="text" required maxlength="100" autocomplete="off" autocapitalize="off" placeholder="Nhập tên hoặc mã nhân viên"></label>
+        <label id="adminField" hidden>Khóa quản lý<input id="key" type="password" maxlength="100" autocomplete="off" placeholder="Khóa riêng của người quản lý"></label>
+        <button id="enter">Kiểm tra siêu thị <span>→</span></button>
+      </form>
+      <div id="verify" hidden class="stack"><div id="identity" class="note"></div>
+        <button id="join">Đúng siêu thị, bắt đầu đếm</button><button id="edit" class="light">Nhập lại</button>
+      </div>
+      <details id="settings" hidden><summary>Kết nối Google Sheets</summary>
+        <label>Địa chỉ Apps Script của đơn vị<input id="endpoint" type="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
+        <p class="hint">Chỉ dùng địa chỉ do quản lý cung cấp. Không dán khóa truy cập ở đây.</p>
+        <button id="saveEndpoint" class="light">Lưu kết nối trên máy này</button>
+      </details>
+    </div>
+  </section>
+  <section id="desk" hidden>
+    <h1>Quản lý kiểm kê</h1>
+    <button class="link" id="stopServer" hidden>Dừng máy chủ trên máy này</button>
+    <div class="columns">
+      <form id="create" class="card stack">
+        <h2>Tạo đợt mới</h2>
+        <label>Tồn kho chi tiết (.xlsx)<input id="file" type="file" required accept=".xlsx"></label>
+        <div id="fileInfo" class="hint">Dùng 9 cột gốc từ hệ thống. Mỗi đợt chỉ nhận một siêu thị.</div>
+        <label>Mã siêu thị<input id="pick" required maxlength="24" inputmode="numeric" placeholder="Nhập đúng mã trong file"></label>
+        <div class="note" id="storeInfo" hidden></div>
+        <label>Tên đợt<input id="label" required maxlength="65" placeholder="Ví dụ Kiểm kê cuối tháng"></label>
+        <label class="agree"><input id="confirmed" required type="checkbox"> Tôi đã kiểm tra đúng tên siêu thị và mốc tồn kho.</label>
+        <button id="createButton" disabled>Tạo đợt kiểm kê</button>
+      </form>
+      <section class="card"><h2>Đợt đã tạo</h2><div id="sessions"></div></section>
+    </div>
+  </section>
+  <section id="work" hidden>
+    <div class="bar"><button id="back" class="link" hidden>← Các đợt</button><span id="workerName"></span>
+      <button id="refresh" class="link">Đồng bộ</button></div>
+    <div class="status">
+      <div id="sessionTitle"></div><div id="operator"></div>
+      <div class="track"><div id="progress"></div></div>
+      <div class="bar" id="stats"></div>
+    </div>
+    <nav id="tabs"><button data-panel="scan">Quét mã</button><button data-panel="report">Đối chiếu</button>
+      <button data-panel="history">Nhật ký</button></nav>
+    <div id="pending" hidden class="note warn"><div id="pendingText"></div><button id="retry">Gửi lại cùng lượt</button></div>
+    <section class="card" id="scan">
+      <div id="feedback" role="status" class="note" hidden></div>
+      <button class="light small" id="exception" hidden>Ghi nhận mã ngoài danh sách</button>
+      <div class="camera" hidden id="camera"><video id="video" autoplay muted playsinline></video><div class="reticle"></div>
+        <button id="pauseCam" type="button" aria-label="Tạm dừng quét">Ⅱ</button>
+        <span id="camState" aria-live="polite">Đang mở…</span>
+      </div>
+      <div class="actions"><button id="cameraToggle"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" width="21" height="21" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4v14H3z"/><circle cx="12" cy="13" r="4"/></svg> <span id="cameraLabel">Mở camera</span></button>
+        <button id="photoButton" class="light">Ảnh mã</button>
+        <input id="photo" type="file" hidden accept="image/*" capture="environment"></div>
+      <div id="streamControls" hidden>
+        <div id="speeds" class="switch" aria-label="Tốc độ quét">
+          <button data-speed="fast">Nhanh</button><button data-speed="inventory">Kiểm kê</button><button data-speed="safe">Chính xác</button>
+        </div>
+        <label class="agree"><input id="autoSave" type="checkbox" checked>Tự ghi 1 khi khớp một dòng tồn</label>
+        <small id="speedDetail"></small>
+        <label class="agree"><input id="leftHand" type="checkbox">Nút tạm dừng bên trái</label>
+      </div>
+      <form id="manual" class="actions"><input aria-label="Mã quét" id="code" autocomplete="off" autocapitalize="off" required maxlength="400" placeholder="IMEI / sê-ri / mã sản phẩm"><button>Tra mã</button></form>
+      <p class="hint">Đưa một tem vào khung. Hàng có IMEI phải quét đúng IMEI. Chỉ cất hàng sau khi máy báo đã ghi.</p>
+      <div id="latest"></div>
+    </section>
+    <section class="card" id="report" hidden>
+      <div class="bar"><h2>Đối chiếu</h2><button id="download" class="light small">Xuất Excel</button></div>
+      <div class="filters">
+        <input id="search" type="search" placeholder="Tên hàng, mã, IMEI" aria-label="Tìm sản phẩm">
+        <select id="resultFilter" aria-label="Kết quả"><option value="">Mọi kết quả</option><option value="unseen">Chưa đếm</option>
+          <option value="short">Thiếu</option><option value="over">Dư</option><option value="review">Cần rà soát</option><option value="ok">Khớp</option></select>
+        <select id="department" aria-label="Ngành hàng"></select><select id="group" aria-label="Nhóm hàng"></select>
+        <select id="status" aria-label="Trạng thái sản phẩm"></select>
+      </div>
+      <p class="hint" id="summary"></p><div id="results"></div>
+      <div class="bar"><button id="prev" class="light small">← Trước</button><span id="page"></span><button id="next" class="light small">Sau →</button></div>
+      <div id="controls" hidden><hr><p class="hint">Chốt sẽ khóa toàn bộ lượt đếm và hủy. Hãy kiểm tra chênh lệch và các máy còn chờ gửi.</p>
+        <button class="danger" id="close">Chốt đợt kiểm kê</button></div>
+    </section>
+    <section class="card" id="history" hidden><h2>Nhật ký kiểm kê</h2>
+      <input type="search" id="historyQuery" aria-label="Lọc nhật ký" placeholder="User, mã hoặc tên sản phẩm">
+      <div id="events"></div><button class="light" id="more">Xem thêm</button>
+    </section>
+  </section>
+</main>
+<dialog id="confirmDialog">
+  <form id="countForm" class="stack">
+    <div class="bar"><div class="eyebrow" id="kind"></div><button type="button" id="cancel" class="light small">Bỏ qua</button></div>
+    <div id="product"></div>
+    <label id="chooseLabel">Trạng thái trong file<select id="choose" required></select></label>
+    <div id="reference"></div><div id="lastCount" class="note warn" hidden></div>
+    <label>Trạng thái thực tế<select id="actual" required></select></label>
+    <label>Số lượng đếm thêm<input id="qty" required inputmode="decimal" autocomplete="off"></label>
+    <div id="warning" hidden class="note warn"></div>
+    <label id="noteLabel" hidden>Lý do chênh lệch<input id="reason" maxlength="180" placeholder="Ghi rõ điều cần đối chiếu"></label>
+    <div id="countError" class="errorText" role="alert"></div>
+    <button id="saveCount">Ghi nhận</button>
+  </form>
+</dialog>
+</body>
+</html>

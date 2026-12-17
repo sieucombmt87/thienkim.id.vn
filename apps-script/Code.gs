@@ -1,5 +1,5 @@
 /**
- * TKver0.0.8 - Google Sheet Login API
+ * VIP 1.0 - Google Sheet Login API
  * Đọc đúng schema file Users_ThienKim.id.vn.xlsx.
  *
  * Sheet chính: "Users_Permissions" - bảng user gộp luôn permission.
@@ -55,35 +55,33 @@ function handleRequest_(e) {
     }
 
     if (action === 'ping') {
-      return json_({ ok: true, message: 'TK API OK', version: '0.0.8', time: new Date().toISOString() });
+      return json_({ ok: true, message: 'TK API OK', version: 'vip-1.0', time: new Date().toISOString() });
     }
 
-    if (action === 'login') {
-      return login_(params);
+    if (!e || !e.postData) {
+      return json_({ ok: false, error: 'Yêu cầu POST.' });
     }
-
-    if (action === 'get_users') {
-      return getUsers_(params);
+    if (action === 'login') return login_(params);
+    if (action === 'logout') {
+      if (validSessionToken_(params.token)) sessionCache_().remove('auth:' + params.token);
+      return json_({ ok: true });
     }
-
-    if (action === 'set_user_permissions') {
-      return setUserPermissions_(params);
+    if (action === 'session') {
+      const user = sessionUser_(params.token);
+      return user
+        ? json_({ ok: true, user })
+        : json_({ ok: false, error: 'Phiên đăng nhập đã hết hạn.' });
     }
-
-    if (action === 'app_permissions') {
-      return getAppPermissions_(params);
-    }
-
-    if (action === 'login_audit') {
-      return getLoginAudit_(params);
+    if (action === 'vip_list' || action === 'vip_download') return vipRequest_(action, params);
+    if (['get_users', 'set_user_permissions', 'app_permissions', 'login_audit'].includes(action)) {
+      return json_({ ok: false, error: 'API quản trị đang tạm khóa.' });
     }
 
     return json_({ ok: false, error: 'Action không hợp lệ.' });
   } catch (err) {
     return json_({
       ok: false,
-      error: String(err && err.message ? err.message : err),
-      line: err && err.lineNumber ? err.lineNumber : null
+      error: 'Dịch vụ đang gặp lỗi. Vui lòng thử lại.'
     });
   }
 }
@@ -114,12 +112,13 @@ function parseParams_(e) {
 
 function login_(params) {
   const username = clean_(params.username);
-  const password = clean_(params.password);
+  const password = typeof params.password === 'string' ? params.password : '';
   if (!username || !password) {
     return json_({ ok: false, error: 'Thiếu username hoặc password.' });
   }
 
   const targetUsername = normalizeUsername_(username).toLowerCase();
+  if (!targetUsername) return json_({ ok: false, error: 'Tên tài khoản không hợp lệ.' });
   const targetPassword = password;
 
   let ss;
@@ -138,7 +137,7 @@ function login_(params) {
     return json_({ ok: false, error: 'Sheet chưa có dữ liệu user.' });
   }
 
-  const lastCol = Math.min(sheet.getLastColumn(), 25);
+  const lastCol = sheet.getLastColumn();
   const values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
   const headers = values[0].map(h => clean_(h).toLowerCase());
 
@@ -176,16 +175,13 @@ function login_(params) {
     const row = values[i];
     const rowUsername = clean_(row[idx.username]);
     if (!rowUsername) continue;
-    const rowPassword = clean_(row[idx.password]);
+    const rowPassword = String(row[idx.password] ?? '');
     const rowUsernameNorm = normalizeUsername_(rowUsername).toLowerCase();
 
     if (rowUsernameNorm === targetUsername && rowPassword === targetPassword) {
       const statusRaw = idx.status >= 0 ? clean_(row[idx.status]) : 'Active';
       const status = statusRaw.toLowerCase();
-      const lockedKeywords = ['lock', 'inactive', 'disable', 'disabled', 'block', 'blocked', 'banned', 'khoa', 'vohieu', 'vo_hieu'];
-      const isLocked = lockedKeywords.some(k => status === k || status.indexOf(k) === 0);
-
-      if (status && isLocked) {
+      if (!isActiveAccount_(status)) {
         logAudit_(ss, rowUsername, 'LOCKED', 'Tài khoản bị khóa theo status=' + statusRaw);
         return json_({ ok: false, error: 'Tài khoản đang bị khóa hoặc chưa active.' });
       }
@@ -220,7 +216,7 @@ function login_(params) {
 
   if (!matchedUser) {
     logAudit_(ss, username, 'FAIL', failReason);
-    return json_({ ok: false, error: failReason });
+    return json_({ ok: false, error: 'Thông tin đăng nhập không hợp lệ.' });
   }
 
   // Nếu sheet Users_Permissions để trống các cột permission,
@@ -228,7 +224,11 @@ function login_(params) {
   const hasAnyInlinePerm = Object.values(matchedUser.permissions).some(v => v && v !== '[]');
   if (!hasAnyInlinePerm) {
     const legacy = readLegacyPermission_(ss, matchedUser.username);
-    if (legacy) matchedUser.permissions = legacy;
+    if (legacy) {
+      for (const key of Object.keys(matchedUser.permissions)) {
+        if (legacy[key] !== undefined) matchedUser.permissions[key] = legacy[key];
+      }
+    }
   }
 
   // Thông tin vault/Admin đặc biệt cho SĐT 0947924444
@@ -237,6 +237,9 @@ function login_(params) {
     matchedUser.permissions.vault_access = 'Y';
     matchedUser.special = 'vault_admin';
   }
+
+  const currentUser = sessionAccountFromRows_(values, targetUsername);
+  if (!currentUser) return json_({ ok: false, error: 'Tài khoản chưa được kích hoạt hoặc bị trùng.' });
 
   // Cập nhật last_login
   try {
@@ -250,7 +253,9 @@ function login_(params) {
   } catch (e) { /* best-effort */ }
 
   logAudit_(ss, matchedUser.username, 'OK', 'role=' + matchedUser.role);
-  return json_({ ok: true, user: matchedUser });
+  const token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  sessionCache_().put('auth:' + token, targetUsername, 3600);
+  return json_({ ok: true, token, user: { ...matchedUser, ...currentUser } });
 }
 
 function getUsers_(params) {
@@ -366,7 +371,7 @@ function readLegacyPermission_(ss, username) {
 function logAudit_(ss, username, status, detail) {
   try {
     const sh = ensureSheet_(ss, AUDIT_SHEET_NAME, ['timestamp','username','status','detail']);
-    sh.appendRow([new Date(), username, status, detail || '']);
+    sh.appendRow([new Date(), String(username).replace(/^=/, "'="), status, detail || '']);
   } catch (e) { /* never throw from audit */ }
 }
 
@@ -384,7 +389,7 @@ function getUserSheet_(ss) {
   for (const sh of sheets) {
     if (sh.getSheetId() === SHEET_GID) return sh;
   }
-  return sheets[0] || null;
+  return null;
 }
 
 function clean_(value) {
@@ -393,9 +398,8 @@ function clean_(value) {
 }
 
 function normalizeUsername_(value) {
-  let s = String(value || '').trim();
-  s = s.replace(/[^0-9a-zA-Z_]/g, '');
-  if (/^9\d{9}$/.test(s)) return '0' + s;
+  const s = String(value || '').trim();
+  if (/^[35789]\d{8}$/.test(s)) return '0' + s;
   return s;
 }
 
@@ -404,4 +408,265 @@ function json_(obj) {
   return ContentService
     .createTextOutput(json)
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+function sessionCache_() {
+  return CacheService.getScriptCache();
+}
+
+function validSessionToken_(token) {
+  return typeof token === 'string' && /^[a-f0-9]{64}$/.test(token);
+}
+
+function sessionUser_(token) {
+  if (!validSessionToken_(token)) return null;
+  const username = sessionCache_().get('auth:' + token);
+  return username ? accountForSession_(username) : null;
+}
+
+function isActiveAccount_(status) {
+  return ['active', 'hoạt động'].includes(clean_(status).toLowerCase());
+}
+
+function accountForSession_(username) {
+  const sheet = getUserSheet_(SpreadsheetApp.openById(SPREADSHEET_ID));
+  if (!sheet) return null;
+
+  return sessionAccountFromRows_(sheet.getDataRange().getValues(), username);
+}
+
+function sessionAccountFromRows_([header, ...rows], username) {
+  if (!header || !username) return null;
+  const columns = header.map(value => clean_(value).toLowerCase());
+  const usernameColumn = columns.indexOf('username');
+  if (!['username', 'password', 'role', 'status'].every(key => columns.filter(name => name === key).length === 1)) return null;
+  if (['department', 'vip_access'].some(key => columns.filter(name => name === key).length > 1)) return null;
+
+  const matches = rows.filter(row =>
+    normalizeUsername_(clean_(row[usernameColumn])).toLowerCase() === username
+  );
+  if (matches.length !== 1) return null;
+
+  const row = matches[0];
+  const read = key => clean_(row[columns.indexOf(key)]);
+  if (!isActiveAccount_(read('status')) || !read('password')) return null;
+
+  const role = read('role').toLowerCase();
+  const department = read('department');
+  return {
+    username: read('username'),
+    full_name: read('full_name'),
+    department,
+    role: read('role'),
+    status: 'active',
+    capabilities: {
+      admin: role === 'admin',
+      vipData: role === 'admin' || role === 'vip' || (
+        ['tvbh', 'sales', 'media', 'marketing', 'leader', 'truong_ca', 'boss', 'staff', 'employee'].includes(role)
+        && ['y', 'yes', 'true', '1'].includes(read('vip_access').toLowerCase())
+      )
+    }
+  };
+}
+
+function vipRequest_(action, params) {
+  const user = sessionUser_(params.token);
+  if (!user) return json_({ ok: false, code: 'session', error: 'Phiên đăng nhập đã hết hạn.' });
+  if (!user.capabilities.vipData) {
+    return json_({ ok: false, error: 'Tài khoản chưa được cấp quyền vào kho.' });
+  }
+  const properties = PropertiesService.getScriptProperties();
+  const enabled = properties.getProperty('VIP_DATA_ENABLED') === 'true';
+  const pilots = vipPilots_(properties);
+  if (!enabled && !pilots.includes(normalizeUsername_(user.username).toLowerCase())) {
+    return json_({ ok: false, error: 'Kho VIP Data đang tạm đóng.' });
+  }
+
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName('VIP_Documents');
+  const documents = vipDocuments_(sheet);
+  if (!documents) return json_({ ok: false, error: 'Kiểm tra tiêu đề VIP_Documents.' });
+  const visible = documents.filter(doc => vipVisible_(doc, user));
+
+  if (action === 'vip_list') {
+    const query = vipSearchText_(clean_(params.q).slice(0, 160)).split(/\s+/).filter(Boolean);
+    const category = clean_(params.category);
+    const results = visible.filter(doc => {
+      const index = vipSearchText_(doc.title + ' ' + doc.keywords);
+      return (!category || category === doc.category) && query.every(word => index.includes(word));
+    });
+    return json_({ ok: true, documents: results.map(doc => ({
+      id: doc.id, title: doc.title, category: doc.category, keywords: doc.keywords,
+      downloadable: doc.download === 'yes'
+    })) });
+  }
+
+  const id = clean_(params.id);
+  const matches = documents.filter(doc => doc.id === id);
+  const doc = matches.length === 1 && visible.find(item => item.id === id);
+  if (!doc || doc.download !== 'yes' || !/^[\w-]+$/.test(doc.file_id)) {
+    return json_({ ok: false, error: 'Tài liệu không khả dụng để tải.' });
+  }
+
+  const file = vipFile_(doc.file_id);
+  if (!file) return json_({ ok: false, error: 'Tệp chưa sẵn sàng. Vui lòng liên hệ quản trị viên.' });
+  const bytes = file.getBlob().getBytes();
+  if (bytes.length > VIP_MAX_BYTES) return json_({ ok: false, error: 'Tệp vượt quá 5 MiB.' });
+  return json_({ ok: true, name: file.getName(), base64: Utilities.base64Encode(bytes) });
+}
+
+function vipSearchText_(value) {
+  return clean_(value).toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+}
+
+const VIP_MAX_BYTES = 5 * 1024 * 1024;
+const VIP_USER_HEADERS = ['username', 'password', 'role', 'department', 'status', 'vip_access'];
+const VIP_HEADERS = ['id', 'title', 'category', 'keywords', 'status', 'audience', 'download', 'file_id'];
+
+function vipPilots_(properties) {
+  return (properties.getProperty('VIP_DATA_PILOTS') || '').split(',')
+    .map(value => normalizeUsername_(value).toLowerCase()).filter(Boolean);
+}
+
+function vipDocuments_(sheet) {
+  if (!sheet) return null;
+  const [headers, ...rows] = sheet.getDataRange().getDisplayValues();
+  if (!headers || !VIP_HEADERS.every(key => headers.filter(h => h === key).length === 1)) return null;
+  const documents = rows.map((row, index) => {
+    const doc = { line: index + 2 };
+    for (const key of VIP_HEADERS) doc[key] = clean_(row[headers.indexOf(key)]);
+    return doc;
+  }).filter(doc => VIP_HEADERS.some(key => doc[key]));
+  const ids = new Set();
+  const duplicates = new Set();
+  for (const doc of documents) {
+    if (ids.has(doc.id)) duplicates.add(doc.id);
+    ids.add(doc.id);
+  }
+  for (const doc of documents) doc.duplicate = duplicates.has(doc.id);
+  return documents;
+}
+
+function vipVisible_(doc, user) {
+  if (!user.capabilities.vipData || !doc.id || doc.duplicate || !doc.title) return false;
+  if (doc.status !== 'approved' || !['sales', 'media'].includes(doc.category)) return false;
+  const groups = doc.audience.split(',').map(vipSearchText_).filter(Boolean);
+  const department = vipSearchText_(user.department);
+  return groups.length > 0 && (user.capabilities.admin || groups.includes('*') || groups.includes(department));
+}
+
+function vipFile_(id) {
+  if (!/^[\w-]+$/.test(id)) return null;
+  try {
+    const file = DriveApp.getFileById(id);
+    if (file.isTrashed() || file.getSharingAccess() !== DriveApp.Access.PRIVATE) return null;
+    if (file.getSize() > VIP_MAX_BYTES || file.getMimeType().startsWith('application/vnd.google-apps.')) return null;
+    return file;
+  } catch (error) {
+    return null;
+  }
+}
+
+// Chạy từ trình chỉnh sửa Apps Script. Không đăng ký hàm này làm API.
+function setupVipData() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const properties = PropertiesService.getScriptProperties();
+    if (properties.getProperty('VIP_DATA_ENABLED') === 'true') {
+      throw new Error('Kho đang mở. Đặt VIP_DATA_ENABLED=false trước khi chuẩn bị thử.');
+    }
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const users = getUserSheet_(ss);
+    if (!users) throw new Error('Không tìm thấy Users_Permissions. Kiểm tra SPREADSHEET_ID.');
+    const accounts = users.getDataRange().getValues();
+    const columns = accounts[0].map(value => clean_(value).toLowerCase());
+    const invalid = VIP_USER_HEADERS.filter(key => columns.filter(col => col === key).length !== 1);
+    if (invalid.length) throw new Error('Users_Permissions thiếu hoặc trùng cột: ' + invalid.join(', '));
+
+    const sheet = ss.getSheetByName('VIP_Documents') || ss.insertSheet('VIP_Documents');
+    if (sheet.getLastRow() === 0) {
+      sheet.getRange(1, 1, 1, VIP_HEADERS.length).setValues([VIP_HEADERS])
+        .setBackground('#17314d').setFontColor('#ffffff').setFontWeight('bold');
+      sheet.setFrozenRows(1);
+      sheet.setColumnWidths(1, 8, 145);
+      sheet.setColumnWidth(2, 290);
+      sheet.setColumnWidth(8, 320);
+      for (const [column, options] of [[3, ['sales', 'media']], [5, ['draft', 'approved']], [7, ['yes', 'no']]]) {
+        const rule = SpreadsheetApp.newDataValidation().requireValueInList(options, true).setAllowInvalid(false).build();
+        sheet.getRange(2, column, sheet.getMaxRows() - 1, 1).setDataValidation(rule);
+      }
+    }
+    const tests = (properties.getProperty('VIP_TEST_FILES') || '').split(',').map(clean_).filter(Boolean);
+    if (sheet.getLastRow() === 1 && tests.length) {
+      const header = sheet.getRange(1, 1, 1, 8).getDisplayValues()[0];
+      if (!VIP_HEADERS.every((key, i) => key === header[i])) throw new Error('Kiểm tra thứ tự A1:H1 trước khi tạo mẫu.');
+      if (tests.length !== 2 || tests[0] === tests[1] || !tests.every(id => vipFile_(id))) {
+        throw new Error('VIP_TEST_FILES cần hai ID khác nhau, tệp riêng tư đọc được, tối đa 5 MiB mỗi tệp.');
+      }
+      sheet.getRange(2, 1, 4, 8).setValues([
+        ['TEST-S', 'Bảng giá thử', 'sales', 'SKU-TEST', 'approved', 'Bán hàng', 'yes', tests[0]],
+        ['TEST-M', 'Ảnh chiến dịch thử', 'media', 'Chiến dịch', 'approved', 'Truyền thông', 'yes', tests[1]],
+        ['TEST-C', 'Thông báo chung thử', 'sales', 'Chung', 'approved', '*', 'no', ''],
+        ['TEST-D', 'Bản nháp thử', 'media', 'Nháp', 'draft', '*', 'no', '']
+      ]);
+    }
+    SpreadsheetApp.flush();
+    const docs = vipDocuments_(sheet);
+    if (!docs) throw new Error('Kiểm tra tên cột VIP_Documents: ' + VIP_HEADERS.join(', '));
+    const issues = [];
+    const pilots = vipPilots_(properties);
+    if (!pilots.length) issues.push('Chưa cấu hình VIP_DATA_PILOTS.');
+    if (!docs.length) issues.push('Chưa có tài liệu. Thêm dòng hoặc đặt VIP_TEST_FILES rồi chạy lại.');
+    for (const doc of docs) {
+      if (!doc.id || doc.duplicate || !doc.title || !['sales','media'].includes(doc.category)
+          || !['approved','draft'].includes(doc.status) || !doc.audience.split(',').some(clean_)
+          || !['yes','no'].includes(doc.download)) {
+        issues.push('VIP_Documents dòng ' + doc.line + ': thiếu dữ liệu, ID trùng hoặc giá trị sai.');
+      }
+      if (doc.status === 'approved' && doc.download === 'yes' && !vipFile_(doc.file_id)) {
+        issues.push('VIP_Documents dòng ' + doc.line + ': kiểm tra ID, quyền Drive, loại hoặc dung lượng tệp.');
+      }
+    }
+    const coverage = new Set();
+    const sampleIds = ['TEST-S', 'TEST-M', 'TEST-C', 'TEST-D'];
+    const usingSamples = sampleIds.every(id => docs.some(doc => doc.id === id));
+    pilots.forEach((username, i) => {
+      const user = sessionAccountFromRows_(accounts, username);
+      const label = 'Tài khoản thử thứ ' + (i + 1);
+      if (!user) {
+        issues.push(label + ': thiếu, trùng, mật khẩu trống hoặc không hoạt động.');
+        return;
+      }
+
+      const role = user.role.toLowerCase();
+      const section = vipSearchText_(user.department);
+      if (!user.capabilities.vipData) coverage.add('không có quyền');
+      else if (role === 'admin' || role === 'vip') coverage.add(role);
+      else if (section === 'ban hang' || section === 'truyen thong') coverage.add(section);
+      const allowed = docs.filter(doc => vipVisible_(doc, user));
+      const downloads = allowed.filter(doc => doc.download === 'yes');
+      if (usingSamples) {
+        const visibleIds = allowed.filter(doc => sampleIds.includes(doc.id)).map(doc => doc.id).sort();
+        const expectedDownloads = [];
+        if (user.capabilities.vipData) {
+          if (user.capabilities.admin || section === 'ban hang') expectedDownloads.push('TEST-S');
+          if (user.capabilities.admin || section === 'truyen thong') expectedDownloads.push('TEST-M');
+        }
+        const expectedVisible = user.capabilities.vipData ? [...expectedDownloads, 'TEST-C'] : [];
+        const downloadIds = downloads.filter(doc => sampleIds.includes(doc.id)).map(doc => doc.id).sort();
+        if (visibleIds.join() !== expectedVisible.sort().join() || downloadIds.join() !== expectedDownloads.sort().join()) {
+          issues.push(label + ': quyền xem hoặc tải mẫu khác dự kiến.');
+        }
+      }
+      console.log(label + ' (' + user.role + ', ' + user.department + '): xem ' + allowed.length + ', tải ' + downloads.length);
+    });
+    for (const group of ['admin', 'vip', 'ban hang', 'truyen thong', 'không có quyền']) {
+      if (!coverage.has(group)) issues.push('Thiếu tài khoản thử nhóm ' + group);
+    }
+    if (issues.length) throw new Error(issues.join('\n'));
+    console.log('ĐẠT KIỂM TRA CẤU HÌNH. Kho vẫn đóng với người ngoài danh sách thử. Tiếp tục đăng nhập thật.');
+  } finally {
+    lock.releaseLock();
+  }
 }

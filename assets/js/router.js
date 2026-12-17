@@ -1,4 +1,4 @@
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   const key = document.body.dataset.module || new URLSearchParams(location.search).get("module") || "me";
   const module = tkGetModule(key);
   const user = typeof getSavedUser === "function" ? getSavedUser() : null;
@@ -6,6 +6,44 @@ document.addEventListener("DOMContentLoaded", () => {
   if(!module){
     document.querySelector("#moduleTitle").textContent = "Module không tồn tại";
     document.querySelector("#moduleDesc").textContent = "";
+    return;
+  }
+
+  if(module.enabled === false){
+    document.querySelector("#moduleTitle").textContent = module.title;
+    document.querySelector("#moduleDesc").textContent = "Module đang tạm dừng.";
+    return;
+  }
+
+  if(module.type === "bi"){
+    document.title = "VIP Data • Thiên Kim";
+    document.querySelector("#moduleTitle").textContent = "Kho VIP Data";
+    document.querySelector("#moduleDesc").textContent = "Đang kiểm tra quyền truy cập…";
+    const verified = await verifySession();
+    if(!verified){
+      location.replace("../login.html?mode=vip&next=bi");
+      return;
+    }
+    const status = document.getElementById("moduleStatus");
+    status.classList.remove("hidden");
+    const logout = document.createElement("button");
+    logout.textContent = "Đăng xuất";
+    logout.onclick = async () => {
+      logout.disabled = true;
+      document.getElementById("moduleContent").replaceChildren();
+      await logoutSession();
+      location.replace("../login.html?mode=vip&next=bi");
+    };
+    status.replaceChildren([verified.full_name || verified.username, verified.role, verified.department].filter(Boolean).join(" · ") + " ", logout);
+    window.addEventListener("pageshow", event => {
+      if (event.persisted) location.reload();
+    });
+    if (!verified.capabilities?.vipData) {
+      document.querySelector("#moduleDesc").textContent = "Tài khoản của bạn chưa được cấp quyền vào kho dữ liệu.";
+      return;
+    }
+    document.querySelector("#moduleDesc").textContent = "";
+    mountVipData(document.getElementById("moduleContent"));
     return;
   }
 

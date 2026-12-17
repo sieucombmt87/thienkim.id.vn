@@ -38,9 +38,7 @@
 
     <section class="domain-panel hidden-domains" id="domainPanel" aria-label="Hệ sinh thái Thiên Kim">
       <a href="me/index.html">me</a>
-      <a href="apps/edu-lab/">academy</a>
       <a href="bi/index.html">bi</a>
-      <a href="store/index.html">store</a>
       <a href="apps/index.html">app</a>
       <a href="vault/index.html" class="domain-vault">vault</a>
       <a href="admin/index.html" class="domain-admin">admin</a>
@@ -51,27 +49,18 @@
       <a href="wiki/index.html" class="admin-only">wiki</a>
     </section>
 
+    <p><a class="back-link" href="login.html">Đăng nhập tài khoản</a></p>
+
     <section class="cards-stage" aria-label="Danh mục chính">
       <article class="card-shell gold" data-open="profile">
         <img src="assets/images/cards/card-1.png" alt="Flex Profile Chủ Tịch">
         <button class="card-button orange">Khám phá ngay →</button>
       </article>
 
-      <article class="card-shell blue" data-open="learning" data-url="apps/edu-lab/">
-        <img src="assets/images/cards/card-2.png" alt="Vũ Trụ Cày Cuốc">
-        <button class="card-button blue-btn">Khám phá ngay →</button>
-      </article>
-
       <article class="card-shell vip" data-open="vip">
-        <a class="login-chip" href="login.html">🔒 Đăng nhập</a>
+        <a class="login-chip" href="login.html?mode=vip&amp;next=bi">🔒 Đăng nhập</a>
         <img src="assets/images/cards/card-3.png" alt="Cổng Đăng Nhập">
         <button class="card-button gold-btn">Khám phá ngay →</button>
-      </article>
-
-      <article class="card-shell shop" data-open="sales">
-        <a class="login-chip" href="login.html">🔒 Đăng nhập</a>
-        <img src="assets/images/cards/card-4.png" alt="Cổng Đăng Nhập">
-        <button class="card-button pink-btn">Khám phá ngay →</button>
       </article>
 
       <article class="card-shell tools" data-open="tools">
@@ -89,14 +78,7 @@
     </section>
   </main>
 
-  <script>
-    (function(){
-      var s = document.createElement('script');
-      s.src = 'config/local.js';
-      s.onerror = function(){ console.log('[local.js] not found, using built-in config'); };
-      document.head.appendChild(s);
-    })();
-  </script>
+  <script src="config/local.js"></script>
   <script src="config/google-sheet.js"></script>
   <script src="assets/js/tk-auth.js"></script>
   <script src="assets/js/app.js"></script>

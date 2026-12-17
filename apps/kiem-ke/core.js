@@ -1,0 +1,130 @@
+/* Shared by the scanner, the local server and Apps Script. */
+var TKStock = (function () {
+  'use strict';
+  const headers = ['Mã siêu thị','Tên siêu thị','Ngành hàng','Nhóm hàng','Mã sản phẩm',
+    'Tên sản phẩm','IMEI_1','Trạng thái sản phẩm','Số lượng'];
+  const fields = ['store','shop','department','group','sku','name','serial','status','expected'];
+  const norm = value => String(value ?? '').normalize('NFC').trim().toUpperCase();
+  const scale = 10000;
+  const units = n => Math.round(n * scale);
+  function check(condition, message) {
+    if (!condition) { const error = new Error(message); error.publicMessage = message; throw error; }
+  }
+  function quantity(value) {
+    const s = String(value ?? '').trim().replace(',', '.');
+    const n = Number(s);
+    check(/^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(s) && Math.abs(n) <= 10000000 &&
+      Math.abs(n - units(n)/scale) < 1e-9 && (n === 0 || units(n) !== 0),
+      'Số lượng không hợp lệ. Dùng tối đa 4 chữ số thập phân.');
+    return units(n)/scale;
+  }
+  function validate(input) {
+    check(Array.isArray(input) && input.length && input.length <= 30000, 'Cần từ 1 đến 30.000 dòng tồn kho.');
+    const shops = new Map(), serials = new Map(), skus = new Map(), bare = new Map();
+    const rows = input.map((item,i) => {
+      const row = {};
+      const line = Number.isInteger(item.line) ? item.line : i+2;
+      fields.forEach((f,j) => {
+        if (f === 'expected') {
+          try { row[f] = quantity(item[f]); }
+          catch (e) { check(false, 'Dòng '+line+' · '+e.message); }
+        } else {
+          const v = item[f];
+          check(typeof v === 'string' && v.length <= 400 && (v.trim() || f === 'serial') && !/[\x00-\x1f]/.test(v),
+            'Dòng '+line+' · Kiểm tra cột '+headers[j]+'.');
+          row[f] = v.trim();
+        }
+      });
+      const {store,shop,status,department,group,name} = row;
+      check(/^[\w-]{1,24}$/.test(store),'Dòng '+line+' · Mã siêu thị không hợp lệ.');
+      check(!shops.has(store) || shops.get(store)===shop, 'Mã '+store+' có hai tên siêu thị khác nhau.');
+      shops.set(store,shop);
+      const sku = norm(row.sku), serial = norm(row.serial);
+      const product = JSON.stringify([store,sku]);
+      const description = JSON.stringify([department,group,name,!!serial]);
+      check(!skus.has(product) || skus.get(product) === description,
+        'Dòng '+line+' · Mã hàng không nhất quán về tên, phân nhóm hoặc quản lý IMEI.');
+      skus.set(product,description);
+      if (serial) {
+        check(!serials.has(serial),'Trùng IMEI ở dòng '+serials.get(serial)+' và '+line+'.');
+        serials.set(serial,line);
+        check(Math.abs(row.expected)<=1 && Number.isInteger(row.expected),'Dòng '+line+' · Sai tồn theo IMEI.');
+      } else {
+        const key = JSON.stringify([store,sku,norm(status)]);
+        check(!bare.has(key),'Mã hàng và trạng thái trùng ở dòng '+bare.get(key)+' và '+line+'.');
+        bare.set(key,line);
+      }
+      row.line = line;
+      return row;
+    });
+    rows.forEach(r=>check(!serials.has(norm(r.sku)), 'Dòng '+r.line+' · Mã sản phẩm trùng một IMEI.'));
+    return rows;
+  }
+
+  function readSheet(XLSX, bytes) {
+    const book = XLSX.read(bytes,{type:'array',sheets:0,cellHTML:false,cellText:true});
+    const sheet = book.Sheets[book.SheetNames[0]];
+    check(sheet && sheet['!ref'],'Trang tính đầu tiên trống.');
+    const range = XLSX.utils.decode_range(sheet['!ref']);
+    check(range.e.r <= 30000 && range.e.c < 128,'Trang tính quá lớn. Tách file theo siêu thị.');
+    const cell = (r,c)=>sheet[XLSX.utils.encode_cell({r,c})];
+    const titles = Array.from({length:range.e.c+1},(_,i)=>norm(cell(0,i)?.v));
+    const cols = headers.map(h=>{
+      const c=titles.indexOf(norm(h));
+      check(c>=0 && c===titles.lastIndexOf(norm(h)), 'Kiểm tra tiêu đề “'+h+'” ở dòng 1.');
+      return c;
+    });
+    const raw = [];
+    for (let r=1; r<=range.e.r; r++) {
+      const item = {line:r+1};
+      cols.forEach((c,j)=>{
+        const v=cell(r,c);
+        check(!v?.f && v?.t!=='e','Dòng '+(r+1)+' · Cần giá trị gốc ở cột '+headers[j]+'.');
+        if ([0,4,6].includes(j) && v?.t==='n') {
+          check(Number.isSafeInteger(v.v) && v.v>=0 && String(v.v).length<=15 && /^\d+$/.test(v.w),
+            'Dòng '+(r+1)+' · Hãy xuất lại '+headers[j]+' dạng văn bản để giữ nguyên mã.');
+          item[fields[j]]=v.w;
+        } else item[fields[j]]=String(v?.v ?? '').trim();
+      });
+      if(fields.some(k=>item[k])) raw.push(item);
+    }
+    return validate(raw);
+  }
+
+  function index(rows) {
+    const codes = new Map(), needsSerial = new Set();
+    rows.forEach((row,i)=>{
+      const key = norm(row.serial || row.sku);
+      if (row.serial) needsSerial.add(norm(row.sku));
+      if (!codes.has(key)) codes.set(key,[]);
+      codes.get(key).push(i);
+    });
+    return {codes,needsSerial};
+  }
+  function lookup(tables, raw) {
+    let key=norm(raw);
+    if (!tables.codes.has(key) && !tables.needsSerial.has(key))
+      key=key.replace(/^(?:IMEI(?:_?1)?|S\/N|SN|SERIAL|SKU)\s*[:=]\s*/,'');
+    return {key, ids:tables.codes.get(key)||[], requiresSerial:tables.needsSerial.has(key)};
+  }
+  function summarize(events) {
+    const cancelled = new Set(events.filter(e=>e.kind==='undo').map(e=>e.target));
+    const active = new Map(), totals = new Map(), last = new Map(), changed = new Set();
+    for (const e of events) {
+      if(!['count','empty'].includes(e.kind) || cancelled.has(e.id)) continue;
+      active.set(e.id,e);
+      totals.set(e.row, (totals.get(e.row)||0)+units(e.qty));
+      last.set(e.row,e);
+      if(e.changed) changed.add(e.row);
+    }
+    return {cancelled,active,totals,last,changed,closed:events.some(e=>e.kind==='close')};
+  }
+  function outcome(row,i,state) {
+    if(row.expected<0 || state.changed.has(i)) return 'review';
+    if(!state.last.has(i)) return 'unseen';
+    const delta=state.totals.get(i)-units(row.expected);
+    return delta===0?'ok':delta>0?'over':'short';
+  }
+  return {headers,fields,norm,check,validate,quantity,units,scale,readSheet,index,lookup,summarize,outcome};
+})();
+if(typeof module!=='undefined') module.exports=TKStock;

@@ -3,9 +3,7 @@
  * Điểm gọi login/user qua Apps Script web app.
  */
 
-// TODO: cấu hình URL /exec thật từ Apps Script đã deploy.
-// Mặc định fallback sang bản test (chỉ chủ script truy cập được) — KHÔNG dùng cho user thường.
-// Khi deploy production, mày thay URL dưới bằng URL /exec (bắt đăng bằng https://script.google.com/macros/s/.../exec).
+// Dùng URL /exec của dự án đăng nhập. Khi thử, cấu hình riêng trong config/local.js.
 const TK_GOOGLE_SHEET_API_DEV = 'https://script.google.com/macros/s/AKfycbwevK4LQgr8jLASGHTSt7g89No4qNSxM_c-lodATS4/dev';
 const TK_GOOGLE_SHEET_API_EXEC = 'https://script.google.com/macros/s/AKfycbxOXbfPDOS04gd4cnvIEeffRMZxpcAYheNo-La_298zo2X7yY6eqGynZSvwC6_66_Gl/exec';
 
@@ -13,7 +11,8 @@ function tkResolveApiUrl_() {
   // 1. Ưu tiên config cục bộ (config/local.js — gitignored)
   if (typeof window !== 'undefined' && window.TK_LOCAL_CONFIG && window.TK_LOCAL_CONFIG.TK_GOOGLE_SHEET_API_EXEC) {
     const localUrl = String(window.TK_LOCAL_CONFIG.TK_GOOGLE_SHEET_API_EXEC).trim();
-    if (localUrl && localUrl.indexOf('http') === 0) return localUrl;
+    if (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(localUrl)) return localUrl;
+    return '';
   }
   // 2. Hằng số TK_GOOGLE_SHEET_API_EXEC trong file này
   if (TK_GOOGLE_SHEET_API_EXEC) return TK_GOOGLE_SHEET_API_EXEC;
@@ -29,74 +28,22 @@ if (typeof window !== 'undefined') {
   window.TK_GOOGLE_SHEET_API_DEV = TK_GOOGLE_SHEET_API_DEV;
 }
 
-const TK_LOGIN_ENDPOINTS = [
-  TK_GOOGLE_SHEET_API
-];
-
-function tkLoginWithSheet(username, password) {
-  return fetchWithSheet_(username, password);
-}
-
-// Compatibility wrapper for callers using apiLogin(...)
-async function apiLogin(username, password) {
-  try {
-    return await tkLoginWithSheet(username, password);
-  } catch (e) {
-    return { ok: false, error: 'API error: ' + (e && e.message || e) };
+async function tkLoginWithSheet(username, password) {
+  if (!TK_GOOGLE_SHEET_API) return { ok: false, error: 'Kiểm tra URL /exec trong config/local.js.' };
+  const ping = await fetchWithSheetPost(TK_GOOGLE_SHEET_API, { action: 'ping' });
+  if (!ping.ok || ping.version !== 'vip-1.0') {
+    return { ok: false, error: 'Cần backend vip-1.0. Kiểm tra URL /exec và quyền truy cập bản triển khai.' };
   }
-}
-
-if (typeof window !== 'undefined') {
-  window.tkLoginWithSheet = tkLoginWithSheet;
-  window.apiLogin = apiLogin;
-}
-
-async function fetchWithSheet_(username, password) {
-  const body = { action: 'login', username, password };
-  const errors = [];
-
-  for (const url of TK_LOGIN_ENDPOINTS) {
-    try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(body),
-        redirect: 'follow'
-      });
-
-      const text = await res.text();
-      let data = null;
-      try { data = JSON.parse(text); } catch (_) {}
-
-      if (!res.ok) {
-        errors.push('HTTP ' + res.status + ' @ ' + url + ' :: ' + text.slice(0, 200));
-        continue;
-      }
-
-      if (data && data.ok && data.user) {
-        return { ok: true, user: data.user };
-      }
-
-      if (data && data.error) {
-        return { ok: false, error: data.error };
-      }
-
-      errors.push('Phản hồi không hợp lệ từ ' + url + ' :: ' + text.slice(0, 200));
-    } catch (e) {
-      errors.push('Lỗi mạng @ ' + url + ' :: ' + (e && e.message ? e.message : e));
-    }
+  const result = await fetchWithSheetPost(TK_GOOGLE_SHEET_API, { action: 'login', username, password });
+  if (!result.ok) return result;
+  if (!result.user?.capabilities || !/^[a-f0-9]{64}$/.test(result.token)) {
+    return { ok: false, error: 'Backend chưa cấp phiên đăng nhập hợp lệ.' };
   }
-
-  if (typeof console !== 'undefined' && console.error) {
-    console.error('[TK login] All endpoints failed:', errors);
-  }
-
-  return {
-    ok: false,
-    error: 'Không kết nối được backend đăng nhập.',
-    debug: errors
-  };
+  return result;
 }
+
+const apiLogin = tkLoginWithSheet;
+window.apiLogin = apiLogin;
 
 async function fetchWithSheetPost(url, body) {
   try {
@@ -106,13 +53,21 @@ async function fetchWithSheetPost(url, body) {
       body: JSON.stringify(body),
       redirect: 'follow'
     });
+    if (!res.ok) return { ok: false, error: 'Lỗi dịch vụ HTTP ' + res.status };
     const text = await res.text();
     try {
       return JSON.parse(text);
     } catch (_) {
-      return { ok: false, error: 'Phản hồi không phải JSON :: ' + text.slice(0, 200) };
+      return { ok: false, error: 'Kiểm tra quyền truy cập ứng dụng web Apps Script.' };
     }
   } catch (e) {
     return { ok: false, error: 'Lỗi mạng :: ' + (e && e.message ? e.message : e) };
   }
+}
+
+async function apiSession(token, action = "session") {
+  return fetchWithSheetPost(TK_GOOGLE_SHEET_API, { action, token });
+}
+async function apiVipRequest(token, action, fields = {}) {
+  return fetchWithSheetPost(TK_GOOGLE_SHEET_API, { ...fields, action, token });
 }

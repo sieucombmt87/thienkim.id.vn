@@ -376,3 +376,31 @@ Không ảnh hưởng cấu trúc hiện tại. Cách này chuyên nghiệp hơn
 - Nền galaxy tăng glow/sparkle giống ảnh mẫu.
 - Góc phải dùng video ngôi sao xoay làm cổng đăng nhập Admin ẩn.
 - Module/domain vẫn có sẵn trong source để sau này copy/đổi tên triển khai.
+
+### VIP Data
+
+Tạo sheet riêng tư `VIP_Documents` trong cùng bảng tính với sheet người dùng. Hàng đầu gồm `id`, `title`, `category`, `keywords`, `status`, `audience`, `download` và `file_id`. Mỗi ID phải duy nhất. Dùng `sales` cho Bán hàng và `media` cho Truyền thông. Chỉ dòng `approved` được hiển thị. Điền tên bộ phận khớp cột `department` của người dùng vào `audience`, cách nhau bằng dấu phẩy. Dùng `*` cho mọi tài khoản có quyền vào kho. Admin xem được toàn bộ tài liệu đã duyệt có đối tượng. Dùng `yes` để cấp quyền tải cho đối tượng của tài liệu.
+
+Lưu tệp nguồn ở Drive riêng tư mà tài khoản triển khai Apps Script có thể đọc. Điền ID tệp vào `file_id`. Giữ quyền chia sẻ Drive phù hợp với nội dung nội bộ. Với tài liệu Google Docs, Sheets hoặc Slides, xuất PDF hay định dạng Office trước khi nhập kho. Mỗi tệp tải tối đa 5 MiB.
+
+Trong bản triển khai thử, đặt Script Property `VIP_DATA_PILOTS` thành danh sách tên đăng nhập thật được phép thử, cách nhau bằng dấu phẩy. Kiểm tra Admin, VIP, nhân viên thuộc từng bộ phận và tài khoản không có quyền. Thử tìm và tải tài liệu cùng bộ phận, xác nhận tài liệu bộ phận khác bị ẩn và bị từ chối tải, rồi thử một tài khoản bị thu hồi quyền. Sau khi đạt kiểm tra tài khoản thật, đặt `VIP_DATA_ENABLED=true` để mở cho các tài khoản đủ quyền.
+
+#### Chạy thử VIP Data trước khi mở
+
+1. Đăng nhập Google bằng tài khoản quản lý bảng tính trong `SPREADSHEET_ID`. Cần quyền chỉnh sửa bảng và đọc hai tệp Drive thử. Nếu dùng bản sao thử, thay `SPREADSHEET_ID` trong dự án thử bằng ID của bản sao. Chỉ chủ quản và quản trị viên tin cậy được truy cập bảng chứa mật khẩu.
+2. Mở Apps Script, tạo dự án thử riêng cho cổng đăng nhập. Chép `apps-script/Code.gs`. Vào Project Settings, bật hiển thị `appsscript.json`, chép nội dung `apps-script/appsscript.json` và lưu. Để mã AI Video trong dự án khác vì cũng định nghĩa doGet và doPost.
+3. Kiểm tra hàng tiêu đề của `Users_Permissions` có đủ `username`, `password`, `role`, `department`, `status`, `vip_access`. Dùng định dạng văn bản cho số điện thoại và mật khẩu. Chuẩn bị năm tài khoản riêng đang hoạt động (`Active`) theo thứ tự dưới đây. Dùng tài khoản được phép thử và mật khẩu riêng do người đăng nhập tự nhập.
+   - Admin có role `Admin`.
+   - VIP có role `VIP`, để trống bộ phận nếu chỉ muốn thử tài liệu chung.
+   - Bán hàng có role `TVBH`, department `Bán hàng`, vip_access `Y`.
+   - Truyền thông có role `Media`, department `Truyền thông`, vip_access `Y`.
+   - Nhân viên chưa cấp quyền có role `TVBH`, vip_access `N`.
+4. Tải hai PDF thử khác nhau lên Drive ở chế độ Hạn chế, mỗi tệp tối đa 5 MiB. Kiểm tra cả danh sách người được chia sẻ trực tiếp và quyền kế thừa từ thư mục. Lấy phần ID nằm giữa `/d/` và `/view` của mỗi liên kết.
+5. Vào Project Settings → Script Properties. Lưu `VIP_DATA_ENABLED` bằng `false`, `VIP_DATA_PILOTS` bằng năm username thật cách nhau bằng dấu phẩy, `VIP_TEST_FILES` bằng ID tệp Bán hàng và ID tệp Truyền thông cách nhau bằng dấu phẩy, theo thứ tự đó.
+6. Trong Editor chọn `setupVipData` → Run. Duyệt quyền Google Sheets và đọc Drive cho dự án vừa tạo. Mở Execution log. Hàm tạo tab nếu thiếu và chỉ thêm bốn dòng mẫu trên tab chỉ có tiêu đề. Khi có dữ liệu trước đó, hàm kiểm tra danh mục hiện có. Nếu gặp lỗi, sửa dòng bị báo rồi chạy lại. Kết quả cấu hình đạt vẫn cần kiểm tra đăng nhập thực tế.
+7. Deploy → New deployment → Web app. Cấu hình chạy dưới tài khoản triển khai. Với giao diện tĩnh gọi trực tiếp bằng fetch, bản thử cần cho phép truy cập web app ẩn danh (Anyone). Chỉ dùng khi chính sách tổ chức cho phép. Dùng bản thử cô lập, giữ bảng và tệp Hạn chế. Dùng đường dẫn kết thúc bằng `/exec`. Truy cập URL đó kèm `?action=ping` để kiểm tra trường version bằng `vip-1.0`. Khi sửa script, cập nhật phiên bản trong Manage deployments.
+8. Điền URL /exec vào `TK_GOOGLE_SHEET_API_EXEC` của `config/local.js` trên máy thử. Tại thư mục gốc repo chạy `python -m http.server 8765 --bind 127.0.0.1`, rồi mở http://127.0.0.1:8765/login.html?mode=vip&next=bi. Dùng Đăng xuất sau mỗi lần thử và đóng cửa sổ riêng tư giữa các tài khoản.
+9. Với đúng bốn mẫu, Admin thấy 3, tải 2. VIP trống bộ phận thấy 1, tải 0. Bán hàng và Truyền thông mỗi bên thấy 2, tải 1 đúng tệp. Nhân viên chưa được cấp quyền thấy thông báo từ chối. Không ai thấy bản nháp. Thử lọc từng nhóm và tìm `bang gia`, `SKU-TEST`, `chien dich`. Kiểm tra nội dung tệp đã tải. Dùng tài khoản thử riêng để kiểm tra việc đổi vip_access từ Y sang N sau khi đã tải danh sách và trước khi nhấn Tải. Khôi phục quyền thử sau đó. Thử lại sau khi đăng xuất và kiểm tra người ngoài danh sách thử bị chặn.
+10. Nếu có sai lệch, giữ `VIP_DATA_ENABLED=false`. Xóa danh sách `VIP_DATA_PILOTS` để đóng cả lối thử. Trước khi mở chính thức, bỏ thuộc tính `VIP_TEST_FILES`, chuyển các dòng thử sang draft, kiểm tra danh mục thật, duyệt lại quyền Drive và xác nhận đăng nhập trên đúng bản triển khai sẽ sử dụng. Phiên bản frontend công khai đọc URL từ `config/google-sheet.js` vì `config/local.js` bị Git bỏ qua.
+
+Chạy `node scripts/check-vip.cjs` để kiểm tra lại logic bằng dữ liệu mô phỏng, độc lập với hệ thống thật.

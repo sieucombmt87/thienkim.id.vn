@@ -1,18 +1,18 @@
-document.addEventListener("DOMContentLoaded", () => {
-  const user = getSavedUser();
+document.addEventListener("DOMContentLoaded", async () => {
+  const user = await verifySession();
   if(!user){
     location.href = "../login.html?mode=admin";
     return;
   }
 
-  if(user.role !== "Admin" && user.role !== "VIP" && user.role !== "Family" && user.all_access !== true){
+  if(!user.capabilities?.admin){
     alert("Trang admin chỉ dành cho tài khoản có quyền quản trị.");
     location.href = "../index.html";
     return;
   }
 
   const role = user.role || "TVBH";
-  document.getElementById("adminUserBox").innerHTML = `<b>${user.full_name || user.username}</b><br>${ROLE_LABELS[role] || role}`;
+  document.getElementById("adminUserBox").textContent = (user.full_name || user.username) + " · " + (ROLE_LABELS[role.toLowerCase()] || role);
 
   const username = String(user.username || "").toLowerCase();
   const canVault = username === "0947924444";
@@ -36,12 +36,12 @@ document.addEventListener("DOMContentLoaded", () => {
     ["reports","📈 Báo cáo","Báo cáo theo quyền","../pages/module.html?module=bi"]
   ];
 
-  const visibleModules = user.role === "Family" ? modules.filter(m => ["profile","profile_manager","learning","academy_manager","tools"].includes(m[0])) : modules;
+  const visibleModules = modules.filter(m => m[3] !== "#" && !["academy_manager", "learning", "sales"].includes(m[0]));
   document.getElementById("adminMenu").innerHTML = visibleModules.map(m => `<a href="${m[3]}">${m[1]}</a>`).join("");
   document.getElementById("dashGrid").innerHTML = visibleModules.map(m => `<a class="dash-card" href="${m[3]}"><b>${m[1]}</b><span>${m[2]}</span></a>`).join("");
 
-  document.getElementById("adminLogout").addEventListener("click", () => {
-    clearUser();
+  document.getElementById("adminLogout").addEventListener("click", async () => {
+    await logoutSession();
     location.href = "../index.html";
   });
 });
