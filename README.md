@@ -404,3 +404,9 @@ Trong bản triển khai thử, đặt Script Property `VIP_DATA_PILOTS` thành 
 10. Nếu có sai lệch, giữ `VIP_DATA_ENABLED=false`. Xóa danh sách `VIP_DATA_PILOTS` để đóng cả lối thử. Trước khi mở chính thức, bỏ thuộc tính `VIP_TEST_FILES`, chuyển các dòng thử sang draft, kiểm tra danh mục thật, duyệt lại quyền Drive và xác nhận đăng nhập trên đúng bản triển khai sẽ sử dụng. Phiên bản frontend công khai đọc URL từ `config/google-sheet.js` vì `config/local.js` bị Git bỏ qua.
 
 Chạy `node scripts/check-vip.cjs` để kiểm tra lại logic bằng dữ liệu mô phỏng, độc lập với hệ thống thật.
+
+### Đồng bộ source trên máy phát triển Windows
+
+Khi làm việc trên nhánh `auto-sync`, lưu mã nguồn trong repo. Đặt tool mới ở `apps/ten-tool/index.html` với tên thư mục gồm chữ thường không dấu, số và dấu gạch ngang. Tiến trình ThienKim GitHub Sync chạy khi đăng nhập Windows, quét danh sách app rồi tự commit và đẩy lên nhánh `auto-sync` sau khoảng 10–20 giây kể từ lần lưu cuối. Việc phát hành trên `main` và triển khai Apps Script được thực hiện riêng.
+
+Xem nhật ký ở `%LOCALAPPDATA%\ThienKim-GitSync\sync.log`. Tạo file rỗng `PAUSE` trong cùng thư mục để tạm dừng. Đổi tên file đó để chạy lại. Khi đổi nhánh, có xung đột hoặc đang tự chọn file để commit, tiến trình sẽ chờ.

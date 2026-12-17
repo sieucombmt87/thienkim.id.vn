@@ -44,4 +44,3 @@ Cần một dự án Apps Script độc lập cho dịch vụ này, được qu�
 Tham khảo [triển khai web app](https://developers.google.com/apps-script/guides/web), [khóa khi ghi Sheets](https://developers.google.com/apps-script/reference/lock/lock), [hạn mức Apps Script](https://developers.google.com/apps-script/guides/services/quotas) và [điều kiện mở camera](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia).
 
 Thư viện cục bộ gồm SheetJS 0.20.3 và ZXing JS 0.21.3. Giấy phép đi cùng trong vendor/.
-
