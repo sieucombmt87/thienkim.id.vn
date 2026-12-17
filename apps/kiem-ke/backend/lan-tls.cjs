@@ -2,6 +2,24 @@
 // Issue one short-lived, IP-specific LAN certificate. Nothing is installed in a trust store.
 const fs=require('node:fs'), path=require('node:path'), crypto=require('node:crypto');
 const {execFileSync}=require('node:child_process');
+// A trusted certificate, if configured, belongs to the computer running the app.
+function domainTLS(dir) {
+  const folder=path.join(dir,'https');
+  const nameFile=path.join(folder,'hostname.txt');
+  if(!fs.existsSync(nameFile))return null;
+  const hostname=fs.readFileSync(nameFile,'utf8').trim().toLowerCase();
+  const valid=hostname.length<=253 && hostname.includes('.') && hostname.split('.').every(
+    label=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label));
+  if(!valid || require('node:net').isIP(hostname))throw Error('Kiểm tra tên miền trong https/hostname.txt.');
+  const cert=fs.readFileSync(path.join(folder,'fullchain.pem'));
+  const key=fs.readFileSync(path.join(folder,'privkey.pem'));
+  const leaf=new crypto.X509Certificate(cert);
+  if(!leaf.checkHost(hostname,{subject:'never'}) || !leaf.checkPrivateKey(crypto.createPrivateKey(key)) ||
+     leaf.ca || Date.parse(leaf.validFrom)>Date.now() || Date.parse(leaf.validTo)<=Date.now()){
+    throw Error('Chứng chỉ HTTPS không khớp tên miền, khóa riêng hoặc thời hạn.');
+  }
+  return {hostname,cert,key,expires:leaf.validTo};
+}
 function lanTLS(dir,address) {
   if(require('node:net').isIPv4(address)===false) throw Error('Cần địa chỉ IPv4 của máy chủ.');
   const folder=path.join(dir,'tls-'+address);
@@ -54,3 +72,4 @@ function lanTLS(dir,address) {
   }
 }
 module.exports=lanTLS;
+module.exports.domainTLS=domainTLS;

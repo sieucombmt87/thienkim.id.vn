@@ -73,9 +73,12 @@ function server(db,wifi=null,secure=false) {
       return send('text/plain','Chỉ dùng trong mạng Wi-Fi của máy chủ.',403);
     const local=loopback && /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.host||'');
     const target=req.url.split('?')[0];
-    if(target===base+'ThienKim-KiemKe.cer' && wifi?.tls && req.method==='GET') {
+    if(target===base+'ThienKim-KiemKe.cer' && wifi?.tls?.ca && req.method==='GET') {
       res.writeHead(200,{'Content-Type':'application/x-x509-ca-cert','Content-Disposition':'attachment; filename="ThienKim-KiemKe.cer"','Cache-Control':'no-store'});
       return res.end(wifi.tls.ca);
+    }
+    if(wifi?.tls?.hostname && !secure && !local && target===base+'api'){
+      return send('application/json',JSON.stringify({ok:false,error:'Hãy dùng QR HTTPS của máy chủ.'}),403);
     }
     if(target===base+'api' && req.method==='POST') {
       if(req.headers.origin && req.headers.origin!==(secure?'https://':'http://')+req.headers.host) return send('text/plain','Sai nguồn',403);
@@ -104,8 +107,8 @@ function server(db,wifi=null,secure=false) {
       res.writeHead(302,{Location:base}); return res.end();
     }
     if(target===base+'config.js') {
-      const camera=wifi?.tls ? {url:'https://'+wifi.address+':'+wifi.tlsPort+base,
-        certificate:'http://'+wifi.address+':'+wifi.port+base+'ThienKim-KiemKe.cer',
+      const camera=wifi?.tls ? {url:'https://'+(wifi.tls.hostname||wifi.address)+':'+wifi.tlsPort+base,
+        certificate:wifi.tls.ca?'http://'+wifi.address+':'+wifi.port+base+'ThienKim-KiemKe.cer':null,
         fingerprint:wifi.tls.fingerprint,expires:wifi.tls.expires} : null;
       const options=local?{join:db.join,url:camera?.url||(wifi?'http://'+wifi.address+':'+req.socket.localPort+base:'')}:null;
       return send('text/javascript',"window.STOCK_API='./api';window.STOCK_HOST="+JSON.stringify(options)+";window.STOCK_CAMERA="+JSON.stringify(camera)+";");
@@ -133,15 +136,19 @@ if(require.main===module) {
     if(/^[a-f0-9]{32}$/.test(process.env.STOCK_RESUME||'')) db.join=process.env.STOCK_RESUME;
     wifi.port=port;
     wifi.tlsPort=port+1;
-    try { wifi.tls=require('./lan-tls.cjs')(dir,wifi.address); }
-    catch(e) { console.warn('Chưa bật được HTTPS, kiểm tra OpenSSL 3 hoặc Git cho Windows.',e.code||''); }
+    const issue=require('./lan-tls.cjs');
+    wifi.tls=issue.domainTLS(dir);
+    if(!wifi.tls){
+      try { wifi.tls=issue(dir,wifi.address); }
+      catch(e) { console.warn('Chưa bật được HTTPS, kiểm tra OpenSSL 3 hoặc Git cho Windows.',e.code||''); }
+    }
   }
   {
     const servers=[server(db,wifi)];
     if(wifi?.tls){
       const tls=server(db,wifi,true);
       servers.push(tls);
-      tls.listen(wifi.tlsPort,wifi.address,()=>console.log('Camera HTTPS · '+wifi.address+':'+wifi.tlsPort));
+      tls.listen(wifi.tlsPort,wifi.address,()=>console.log('Camera HTTPS · '+(wifi.tls.hostname||wifi.address)+':'+wifi.tlsPort));
     }
     if(wifi)wifi.stop=()=>{
       let remaining=servers.length;

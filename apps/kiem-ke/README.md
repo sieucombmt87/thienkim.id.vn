@@ -10,6 +10,18 @@
 - Để thử nhiều máy, chọn 2 hoặc chạy `node backend/local.cjs --lan`. Dùng mạng riêng tin cậy, cho phép kết nối mạng riêng nếu cần. Trên máy chủ mở http://127.0.0.1:4794/apps/kiem-ke/#qr rồi cho điện thoại cùng Wi-Fi quét QR. Mỗi máy chỉ nhập mã siêu thị và User. Máy chủ cấp lại QR khi khởi động. Dùng Chụp tem hoặc Ảnh mã nếu trình duyệt không mở được camera trực tiếp.
 - Máy chủ LAN dùng HTTP và chỉ phục vụ localhost cùng các địa chỉ trong mạng con của Wi-Fi đã chọn. Khi có nhiều card mạng có thể đặt biến STOCK_WIFI_IP trước khi chạy. Khóa quản lý chỉ dùng từ localhost. Không mở cổng ra Internet. Hãy giữ máy chủ thức và chạy suốt đợt. Chạy `node --test test.cjs` để kiểm thử dữ liệu giả trong bộ nhớ.
 
+## Một QR cho toàn bộ điện thoại trong mạng nội bộ
+
+Dùng một tên miền do đơn vị kiểm soát. Cấu hình DNS trong mạng để tên này phân giải thành địa chỉ Wi-Fi của máy chạy ứng dụng. Nên đặt trước IP cho máy chủ trong DHCP. Không cần mở cổng trên router. Đơn vị quản lý tên miền có thể cấp chứng chỉ công khai qua [xác minh DNS-01](https://letsencrypt.org/docs/challenge-types/#dns-01-challenge) và gia hạn trước khi hết hạn.
+
+Trên máy chủ Windows, đặt ba tệp trong `%LOCALAPPDATA%\ThienKim-KiemKe\https\`, ngoài mã nguồn và thư mục công khai.
+
+- `hostname.txt` chỉ chứa tên đầy đủ của máy chủ, không kèm giao thức, cổng hay đường dẫn.
+- `fullchain.pem` chứa chứng chỉ cho tên đó và chuỗi chứng chỉ trung gian.
+- `privkey.pem` là khóa riêng chỉ tài khoản chạy máy chủ được đọc. Không gửi qua chat hoặc đặt vào kho mã nguồn.
+
+Khởi động lại chế độ Wi-Fi. Khi có hostname.txt, app kiểm tra tên miền, thời hạn và khóa rồi dùng cổng 4795. Màn hình QR chỉ hiển thị một QR HTTPS. Trước khi chia sẻ, kiểm tra trên điện thoại rằng DNS trả về đúng địa chỉ, trình duyệt công nhận chuỗi chứng chỉ và điện thoại kết nối được tới máy chủ. Nếu thiếu hostname.txt, app giữ chế độ thử bằng chứng chỉ nội bộ. Sau khi gia hạn, khởi động lại để nạp chứng chỉ mới.
+
 ## Camera trên Wi-Fi
 
 - Khi chạy với --lan, máy chủ dùng OpenSSL 3 (có trong Git for Windows) để tạo HTTPS trên cổng sau cổng chính, mặc định 4795. Cổng 4794 vẫn phục vụ điều khiển tại localhost và bản HTTP cũ. Mở http://127.0.0.1:4794/apps/kiem-ke/?camera=1#qr để chọn QR tải chứng chỉ hoặc QR vào phiên quét trực tiếp. Các máy đã dùng bản HTTP cần gửi xong mọi lượt chờ trước khi chuyển sang HTTPS vì hai địa chỉ có bộ nhớ trình duyệt riêng.

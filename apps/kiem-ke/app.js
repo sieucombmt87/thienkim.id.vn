@@ -119,13 +119,14 @@ $('copyLink').onclick=async()=>{
 const live=window.STOCK_CAMERA;
 if(local && live && !host && !window.isSecureContext){
   show('secureEntry');
+  if(!live.certificate)$('secureEntry').querySelector('p').hidden=true;
   $('openSecure').href=live.url+'#join='+join;
   $('openSecure').onclick=e=>{
     if(pending || busy){e.preventDefault();message('Chờ xác nhận xong lượt vừa quét trước khi chuyển qua HTTPS.');}
   };
 }
 if(host?.url){
-  if(live){
+  if(live?.certificate){
     show('qrMode');
     $('certPrint').textContent=live.fingerprint;
     $('qrTrust').onclick=()=>configureQR(live.certificate,host.join,true);
@@ -176,7 +177,16 @@ $('login').onsubmit=e=>{
     show('login',false); show('verify');
   });
 };
-$('join').onclick=()=>run($('join'),()=>openSession('scan'));
+const scanAtEntry=!!join && !host && window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
+if(scanAtEntry) {
+  $('join').textContent='Đúng siêu thị, mở camera';
+  show('joinManual');
+}
+$('join').onclick=()=>run($('join'),async()=>{
+  await openSession('scan');
+  if(scanAtEntry && active && !document.hidden && !pending && !state.closed) $('cameraToggle').click();
+});
+$('joinManual').onclick=()=>run($('joinManual'),()=>openSession('scan'));
 $('back').onclick=()=>run(null,desk);
 async function desk() {
   const {sessions,join:access}=await request('list');
