@@ -91,6 +91,23 @@ var TKStock = (function () {
     return validate(raw);
   }
 
+  function selectStock(rows,store,status) {
+    const target=norm(status);
+    return rows.filter(row=>row.store===store && (!target || norm(row.status)===target));
+  }
+
+  function stockByStatus(rows) {
+    const groups=new Map();
+    for(const row of rows) {
+      const key=norm(row.status);
+      if(!groups.has(key))groups.set(key,{status:row.status,lines:0,total:0});
+      const group=groups.get(key);
+      group.lines++;
+      group.total+=units(row.expected);
+    }
+    return Array.from(groups.values()).sort((a,b)=>a.status.localeCompare(b.status,'vi',{numeric:true}));
+  }
+
   function index(rows) {
     const codes = new Map(), needsSerial = new Set();
     rows.forEach((row,i)=>{
@@ -125,6 +142,6 @@ var TKStock = (function () {
     const delta=state.totals.get(i)-units(row.expected);
     return delta===0?'ok':delta>0?'over':'short';
   }
-  return {headers,fields,norm,check,validate,quantity,units,scale,readSheet,index,lookup,summarize,outcome};
+  return {headers,fields,norm,check,validate,quantity,units,scale,readSheet,selectStock,stockByStatus,index,lookup,summarize,outcome};
 })();
 if(typeof module!=='undefined') module.exports=TKStock;

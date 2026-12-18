@@ -12,6 +12,8 @@
   <script defer src="vendor/xlsx-0.20.3.min.js"></script>
   <script defer src="vendor/zxing.min.js"></script>
   <script defer src="core.js"></script>
+  <script defer src="backend/service.js"></script>
+  <script defer src="device.js"></script>
   <script defer src="camera.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -61,6 +63,10 @@
     <div class="entry">
       <div class="eyebrow" id="service"></div>
       <h2>Vào đợt kiểm kê</h2>
+      <div id="deviceEntry" hidden>
+        <button id="deviceStart" type="button" class="light">Kiểm kê bằng file Excel</button>
+        <p class="hint">Một thiết bị · Lưu riêng trong trình duyệt, không cần Google Sheets.</p>
+      </div>
       <div class="switch"><button id="worker" aria-pressed="true">Nhân viên</button><button id="manager" aria-pressed="false">Quản lý</button></div>
       <form id="login" class="stack">
         <label id="storeField">Mã siêu thị<input id="store" required inputmode="numeric" maxlength="24" placeholder="Nhập mã tại điểm đếm"></label>
@@ -73,6 +79,7 @@
         <button id="joinManual" class="light" hidden>Vào đợt không mở camera</button><button id="edit" class="light">Nhập lại</button>
       </div>
       <details id="settings" hidden><summary>Kết nối Google Sheets</summary>
+        <p><a href="guide.html#apps-script" target="_blank" rel="noopener">Hướng dẫn tạo và cấp quyền Apps Script</a></p>
         <label>Địa chỉ Apps Script của đơn vị<input id="endpoint" type="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
         <p class="hint">Chỉ dùng địa chỉ do quản lý cung cấp. Không dán khóa truy cập ở đây.</p>
         <button id="saveEndpoint" class="light">Lưu kết nối trên máy này</button>
@@ -81,6 +88,7 @@
   </section>
   <section id="desk" hidden>
     <h1>Quản lý kiểm kê</h1>
+    <p id="deviceNote" hidden class="note">Kiểm kê trên máy này. Đợt và nhật ký lưu trong trình duyệt. Hãy xuất Excel trước khi xóa dữ liệu trình duyệt hoặc đóng cửa sổ riêng tư.</p>
     <button class="link" id="stopServer" hidden>Dừng máy chủ trên máy này</button>
     <div class="columns">
       <form id="create" class="card stack">
@@ -88,9 +96,13 @@
         <label>Tồn kho chi tiết (.xlsx)<input id="file" type="file" required accept=".xlsx"></label>
         <div id="fileInfo" class="hint">Dùng 9 cột gốc từ hệ thống. Mỗi đợt chỉ nhận một siêu thị.</div>
         <label>Mã siêu thị<input id="pick" required maxlength="24" inputmode="numeric" placeholder="Nhập đúng mã trong file"></label>
-        <div class="note" id="storeInfo" hidden></div>
+        <label>Trạng thái sản phẩm cần kiểm
+          <select id="scope" disabled><option value="">Tất cả trạng thái</option></select>
+        </label>
+        <div class="hint" id="scopeSummary" hidden></div>
+        <div class="note" id="storeInfo" aria-live="polite" hidden></div>
         <label>Tên đợt<input id="label" required maxlength="65" placeholder="Ví dụ Kiểm kê cuối tháng"></label>
-        <label class="agree"><input id="confirmed" required type="checkbox"> Tôi đã kiểm tra đúng tên siêu thị và mốc tồn kho.</label>
+        <label class="agree"><input id="confirmed" required type="checkbox"> Tôi đã kiểm tra đúng siêu thị, trạng thái cần kiểm và mốc tồn kho.</label>
         <button id="createButton" disabled>Tạo đợt kiểm kê</button>
       </form>
       <section class="card"><h2>Đợt đã tạo</h2><div id="sessions"></div></section>

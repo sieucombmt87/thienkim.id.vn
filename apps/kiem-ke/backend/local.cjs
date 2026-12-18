@@ -48,7 +48,7 @@ function database(file,key) {
   return db;
 }
 const base='/apps/kiem-ke/';
-const files=['index.html','style.css','core.js','app.js','camera.js','icon.svg','vendor/zxing.min.js','vendor/xlsx-0.20.3.min.js','guide.html'];
+const files=['index.html','style.css','core.js','backend/service.js','device.js','app.js','camera.js','icon.svg','vendor/zxing.min.js','vendor/xlsx-0.20.3.min.js','guide.html'];
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
 function wifiNetwork() {
   const all=Object.entries(os.networkInterfaces()).flatMap(([name,addresses])=>

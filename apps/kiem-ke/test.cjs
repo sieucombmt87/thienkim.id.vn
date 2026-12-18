@@ -15,6 +15,19 @@ test('Không gộp sai mã, sai trạng thái hoặc sai siêu thị',()=>{
   assert.equal(C.lookup(ix,'0102').requiresSerial,true);
   assert.deepEqual(C.lookup(ix,'0203').ids,[1,2]);
 });
+test('Chọn một trạng thái theo siêu thị, giữ đúng dòng gốc và tổng tồn',()=>{
+  const rows=C.validate([sample('X','Mới'),sample('','Cũ',-0.2),sample('','MỚI',1.25),
+    {...sample('Y'),store:'002',shop:'Điểm B'}]);
+  const shop=C.selectStock(rows,'001','');
+  assert.equal(shop.length,3);
+  assert.deepEqual(C.stockByStatus(shop),[
+    {status:'Cũ',lines:1,total:-2000},{status:'Mới',lines:2,total:22500}
+  ]);
+  const selected=C.selectStock(rows,'001',' mới ');
+  assert.deepEqual(selected.map(r=>r.line),[2,4]);
+  assert.deepEqual(C.lookup(C.index(selected),'0203').ids,[1]);
+  assert.deepEqual(C.selectStock(rows,'002','Cũ'),[]);
+});
 test('Gửi đồng thời, thử lại sau mất mạng, phân quyền, hủy và chốt',async t=>{
   const admin=random(),db=database(':memory:',admin),http=server(db);
   await new Promise(r=>http.listen(0,'127.0.0.1',r));t.after(()=>{http.close();db.close();});
@@ -22,6 +35,7 @@ test('Gửi đồng thời, thử lại sau mất mạng, phân quyền, hủy v
   const url='http://127.0.0.1:'+http.address().port+base+'api';
   const post=async(action,extra={})=>(await fetch(url,{method:'POST',body:JSON.stringify({key:admin,user:'NV0',store:'001',shop:'Điểm A',id,action,...extra})})).json();
   const create={request:random(),rows:[sample('0AB1'),sample('','Cũ',2.5),sample('','Mới',-1)],label:'Đợt A'};
+  assert.equal((await post('create',{...create,scope:'Mới'})).ok,false);
   const first=await post('create',create);id=first.session.id;
   assert.equal((await post('create',create)).session.id,id);
   assert.equal((await post('create',{...create,store:'002'})).ok,false);
@@ -109,9 +123,10 @@ test('Apps Script giả lập dùng chung quy tắc, nhật ký qua ranh giới 
   for(const file of ['core.js','backend/service.js','backend/Google.gs'])vm.runInContext(fs.readFileSync(path.join(__dirname,file),'utf8'),env);
   env.setupInventory();
   const send=(action,data={})=>env.doPost({postData:{length:500,contents:JSON.stringify({action,key:admin,user:'NV01',store:'001',shop:'Điểm A',...data})}});
-  const {id}=send('create',{request:random(),label:'Test',rows:[sample('X1'),sample('','Mới',100)]}).session;
+  const {id}=send('create',{request:random(),label:'Test',scope:'Mới',rows:[sample('X1'),sample('','Mới',100)]}).session;
   const key=send('list').join;
   assert.equal(send('identify',{key}).session.id,id);
+  assert.equal(send('identify',{key}).session.scope,'Mới');
   assert.equal(send('load',{key,id}).rows[1].sku,'0203');
   assert.equal(send('empty',{id,request:random(),after:0,row:0,note:'Không thấy hàng'}).event.qty,0);
   const e={key,id,row:0,code:'X1',actual:'Mới',qty:1,after:1};

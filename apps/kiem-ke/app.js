@@ -33,6 +33,7 @@ function options(id,items,caption) {
 const validUrl=url=>/^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec$/.test(url);
 const endpoint=window.STOCK_API || localStorage.getItem('tkStockEndpoint') || '';
 const local=endpoint==='./api';
+let deviceMode=false;
 let manager=false,key='',session,user='',fileRows=[],rows=[],events=[],state=C.summarize([]),tables,
   panel='',busy=false,syncing=false,revision=0,active=false,selection=[],pending=null,page=0,limit=40,seed=token();
 const stopCamera=inventoryCamera(found,feedback,()=>!active || panel!=='scan' || busy || !!pending ||
@@ -40,7 +41,8 @@ const stopCamera=inventoryCamera(found,feedback,()=>!active || panel!=='scan' ||
     const i=C.lookup(tables,raw).ids[0];
     if(rows[i]?.serial && state.last.get(i)?.kind==='count')duplicate(state.last.get(i));
   });
-const pendingKey=()=> 'stock:pending:'+session.id+':'+user;
+const pendingKey=()=> (deviceMode?'stock:device:pending:':'stock:pending:')+session.id+':'+user;
+const sessionLabel=s=>s.scope ? s.label+' · '+s.scope : s.label;
 function setPage(id) {
   ['welcome','desk','work'].forEach(p=>show(p,p===id));
   show('logout',id!=='welcome'); active=id==='work'; revision++;
@@ -69,7 +71,7 @@ $('stopServer').onclick=()=>{
   });
 };
 $('edit').onclick=()=>{if(busy)return;show('login');show('verify',false);};
-$('service').textContent=local?'Máy chủ nội bộ':validUrl(endpoint)?'Google Sheets':'Chưa kết nối';
+$('service').textContent=local?'Máy chủ nội bộ':validUrl(endpoint)?'Google Sheets':'Excel trên máy hoặc kiểm kê chung';
 show('settings',!window.STOCK_API);
 $('endpoint').value=local?'':endpoint;
 $('saveEndpoint').onclick=()=>{
@@ -77,7 +79,21 @@ $('saveEndpoint').onclick=()=>{
   if(!validUrl(url))return message('Cần đường dẫn Google Apps Script kết thúc bằng /exec.');
   localStorage.setItem('tkStockEndpoint',url);location.reload();
 };
-if(!endpoint) $('settings').open=true;
+show('deviceEntry',!local && !new URLSearchParams(location.hash.slice(1)).has('join'));
+$('deviceStart').onclick=()=>run($('deviceStart'),async()=>{
+  deviceMode=true;
+  manager=true;
+  show('deviceNote');
+  show('showQR',false);
+  try {
+    await desk();
+  } catch(error) {
+    deviceMode=false;
+    manager=$('manager').getAttribute('aria-pressed')==='true';
+    show('deviceNote',false);
+    throw error;
+  }
+});
 const host=window.STOCK_HOST;
 const qrCode=new URLSearchParams(location.hash.slice(1)).get('join');
 const joinSlot='tkStockJoin:'+endpoint;
@@ -138,6 +154,11 @@ if(host?.url){
   openQR();
 }
 async function request(action,body={}) {
+  if(deviceMode) {
+    const result=await deviceInventory({id:session?.id,store:session?.store,shop:session?.shop,...body,action});
+    if(!result.ok)throw Object.assign(Error(result.error),{result});
+    return result;
+  }
   if(!local && !validUrl(endpoint)) throw Error('Chưa kết nối. Mở Hướng dẫn để cấu hình dịch vụ.');
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),action==='create'?120000:40000);
@@ -173,7 +194,7 @@ $('login').onsubmit=e=>{
     const res=await request('identify',{store:$('store').value.trim()});
     session=res.session;user=res.user;
     localStorage.setItem('tkStockUser',user);
-    $('identity').textContent=session.store+' · '+session.shop+'\n'+session.label+'\n'+user;
+    $('identity').textContent=session.store+' · '+session.shop+'\n'+sessionLabel(session)+'\n'+user;
     show('login',false); show('verify');
   });
 };
@@ -190,13 +211,13 @@ $('joinManual').onclick=()=>run($('joinManual'),()=>openSession('scan'));
 $('back').onclick=()=>run(null,desk);
 async function desk() {
   const {sessions,join:access}=await request('list');
-  if(!local && window.STOCK_API)configureQR(location.origin+location.pathname,access);
+  if(!deviceMode && !local && window.STOCK_API)configureQR(location.origin+location.pathname,access);
   setPage('desk');
   $('sessions').replaceChildren();
   if(!sessions.length)$('sessions').append(el('p','Chưa có đợt nào. Chọn file Excel để bắt đầu.','hint'));
   for(const s of sessions) {
     const node=el('article','','item');
-    node.append(el('b',s.store+' · '+s.label),el('span',s.shop),el('small',number(s.size)+' dòng · '+when(s.time)),
+    node.append(el('b',s.store+' · '+sessionLabel(s)),el('span',s.shop),el('small',number(s.size)+' dòng · '+when(s.time)),
       button('Mở đợt',()=>run(null,()=>{session=s;return openSession('report');})));
     $('sessions').append(node);
   }
@@ -204,7 +225,7 @@ async function desk() {
 $('file').onchange=async()=>{
   const file=$('file').files[0];
   fileRows=[]; preview();message();
-  if(!file)return;
+  if(!file){$('fileInfo').textContent='Chọn file .xlsx có 9 cột gốc.';return;}
   $('fileInfo').textContent='Đang kiểm tra file…';
   try {
     if(!file.name.toLowerCase().endsWith('.xlsx') || file.size>12000000) throw Error('Chọn file .xlsx tối đa 12 MB.');
@@ -214,34 +235,46 @@ $('file').onchange=async()=>{
     const stores=Array.from(new Set(fileRows.map(r=>r.store)));
     $('fileInfo').textContent=number(fileRows.length)+' dòng · Mã siêu thị '+stores.join(', ')+'.';
     preview();
-  } catch(e){$('fileInfo').textContent=e.publicMessage||'Không đọc được file .xlsx. Kiểm tra lại định dạng và 9 cột.';}
+  } catch(e){$('fileInfo').textContent=e.publicMessage||'Không đọc được file .xlsx. Kiểm tra định dạng, 9 cột và dung lượng tối đa 12 MB.';}
 };
 function preview() {
+  const storeRows=C.selectStock(fileRows,$('pick').value.trim(),'');
+  const groups=C.stockByStatus(storeRows);
+  const choices=groups.map(group=>new Option(group.status+' · '+number(group.lines)+' dòng',group.status));
+  $('scope').replaceChildren(new Option('Tất cả trạng thái',''),...choices);
+  $('scope').disabled=!groups.length;
+  $('scopeSummary').textContent=groups.map(group=>group.status+' · '+number(group.lines)+' dòng · Tồn '+number(group.total/C.scale)).join('\n');
+  show('scopeSummary',groups.length>0);
+  previewSelection();
+}
+function previewSelection() {
   seed=token();$('confirmed').checked=false;
-  const store=$('pick').value.trim(), selected=fileRows.filter(r=>r.store===store);
+  const store=$('pick').value.trim(), selected=C.selectStock(fileRows,store,$('scope').value);
   $('createButton').disabled=!selected.length;
   show('storeInfo',!!store && !!fileRows.length);
   $('storeInfo').className='note'+(selected.length?'':' bad');
-  $('storeInfo').textContent=selected.length ? selected[0].shop+'\n'+number(selected.length)+' dòng · '+
+  $('storeInfo').textContent=selected.length ? selected[0].shop+' · '+($('scope').value||'Tất cả trạng thái')+'\n'+number(selected.length)+' dòng · '+
     number(selected.filter(r=>r.serial).length)+' IMEI / sê-ri\n'+selected.filter(r=>r.expected<0).length+
     ' dòng âm · '+selected.filter(r=>!Number.isInteger(r.expected)).length+' dòng lẻ. Giữ nguyên tồn gốc.' : 'Mã siêu thị không có trong file.';
 }
+$('scope').onchange=previewSelection;
 $('pick').oninput=preview; $('label').oninput=()=>{seed=token();};
 $('create').onsubmit=e=>{
   e.preventDefault();
   run($('createButton'),async()=>{
-    const store=$('pick').value.trim(), subset=fileRows.filter(r=>r.store===store);
+    const store=$('pick').value.trim(), scope=$('scope').value;
+    const subset=C.selectStock(fileRows,store,scope);
     if(!$('confirmed').checked || !subset.length) throw Error('Chưa xác nhận siêu thị.');
-    const {session:s}=await request('create',{store,shop:subset[0].shop,rows:subset,label:$('label').value.trim(),request:seed});
+    const {session:s}=await request('create',{store,scope,shop:subset[0].shop,rows:subset,label:$('label').value.trim(),request:seed});
     session=s; $('pick').value=''; $('label').value='';preview();
-    await openSession('report');
+    await openSession(deviceMode?'scan':'report');
   });
 };
 
 async function openSession(start) {
   const res=await request('load');
-  user=res.user; rows=res.rows; events=res.events; tables=C.index(rows);state=C.summarize(events);
-  pending=manager?null:JSON.parse(localStorage.getItem(pendingKey())||'null');
+  user=deviceMode?'Trên máy này':res.user; rows=res.rows; events=res.events; tables=C.index(rows);state=C.summarize(events);
+  pending=manager && !deviceMode?null:JSON.parse(localStorage.getItem(pendingKey())||'null');
   $('sessionTitle').textContent=session.store+' · '+session.shop;
   $('search').value=$('historyQuery').value=$('code').value='';
   $('resultFilter').value='';page=0;limit=40;
@@ -249,7 +282,7 @@ async function openSession(start) {
   groupOptions();
   options('status',rows.map(r=>r.status),'Mọi trạng thái');
   options('actual',rows.map(r=>r.status).concat('Khác'),'');
-  $('tabs').querySelector('[data-panel="scan"]').hidden=manager;
+  $('tabs').querySelector('[data-panel="scan"]').hidden=manager && !deviceMode;
   show('back',manager);$('workerName').textContent=manager?'':'User · '+user;show('download',manager);
   feedback('');
   setPage('work');selectPanel(start);
@@ -269,7 +302,7 @@ for(const b of $('tabs').children)b.onclick=()=>selectPanel(b.dataset.panel);
 function update() {
   state=C.summarize(events);
   const counted=state.last.size, matched=rows.filter((r,i)=>C.outcome(r,i,state)==='ok').length;
-  $('operator').textContent=session.label;
+  $('operator').textContent=sessionLabel(session)+(deviceMode?' · Trên máy này':'');
   $('progress').style.width=counted/rows.length*100+'%';
   $('stats').replaceChildren(el('span',number(counted)+' / '+number(rows.length)+' dòng đã đếm'),
     el('b',state.closed?'Đã chốt':number(matched)+' khớp'));
@@ -310,7 +343,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
 function prior(e){return e.user+' · '+when(e.time);}
 function duplicate(e){feedback('Trùng IMEI · '+e.code+'\nĐã đếm bởi '+prior(e)+'. Không cộng thêm.','bad');}
 function found(raw,continuous=false) {
-  if(manager || busy || state.closed || pending || $('confirmDialog').open) return;
+  if((manager && !deviceMode) || busy || state.closed || pending || $('confirmDialog').open) return;
   const hit=C.lookup(tables,raw);
   if(!hit.ids.length) {
     feedback(hit.requiresSerial?'Sản phẩm này cần IMEI hoặc sê-ri. Hãy quét tem trên từng máy.':
@@ -324,7 +357,7 @@ function found(raw,continuous=false) {
   const row=rows[selection[0]];
   if(row.serial && state.last.get(selection[0])?.kind==='count') {duplicate(state.last.get(selection[0]));sync();return;}
   const i=selection[0];
-  const auto=continuous && $('autoSave').checked && selection.length===1 &&
+  const auto=(!session.scope || !!row.serial) && continuous && $('autoSave').checked && selection.length===1 &&
     Number.isInteger(row.expected) && count(i)+1<=row.expected && !state.changed.has(i);
   if(auto){
     pending={request:token(),row:i,code:row.serial||row.sku,qty:1,actual:row.status,note:'',confirmTotal:null};
@@ -406,7 +439,7 @@ $('countForm').onsubmit=e=>{
 function clearPending(){localStorage.removeItem(pendingKey());pending=null;}
 async function submitPending(){
   if(!pending)return;
-  update();feedback('Đang chờ máy chủ xác nhận…','warn');
+  update();feedback(deviceMode?'Đang lưu trên máy…':'Đang chờ máy chủ xác nhận…','warn');
   const p=pending;
   try {
     const res=await request(p.kind==='exception'?'exception':'count',{...p,after:events.length});
@@ -495,6 +528,7 @@ $('historyQuery').oninput=()=>{limit=40;renderEvents();};
 $('more').onclick=()=>{limit+=40;renderEvents();};
 $('close').onclick=()=>{
   const missing=rows.length-state.last.size;
+  if(pending)return message('Hãy gửi lại lượt đang chờ trước khi chốt đợt.');
   if(!confirm('Còn '+missing+' dòng chưa đếm. Chốt đợt '+session.store+' sẽ khóa cả việc hủy lượt. Tiếp tục?'))return;
   run($('close'),async()=>merge(await request('close',{after:events.length,request:token()})));
 };

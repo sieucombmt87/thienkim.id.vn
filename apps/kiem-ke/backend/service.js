@@ -18,22 +18,24 @@ function stockService(db, p) {
     id=latest.id;
   }
   const ok = data=>Object.assign({ok:true},data);
-  const info = m=>({id:m.id,store:m.store,shop:m.shop,time:m.time,size:m.size,label:m.label});
+  const info = m=>({id:m.id,store:m.store,shop:m.shop,time:m.time,size:m.size,label:m.label,scope:m.scope||""});
   const safe = f=>db.lock(f);
   if(manager && p.action==='list') return ok({join:db.join,sessions:db.list().map(info).sort((a,b)=>b.time.localeCompare(a.time))});
   if(manager && p.action==='create') {
     const rows = C.validate(p.rows);
     check(rows.every(r=>r.store===p.store && r.shop===p.shop),'Dữ liệu không khớp siêu thị đã xác nhận.');
     const label=text(p.label,65,'tên đợt');
+    const scope=p.scope ? text(p.scope,400,'trạng thái cần kiểm') : '';
+    check(!scope || rows.every(row=>norm(row.status)===norm(scope)),'Tồn kho có dòng ngoài trạng thái đã chọn.');
     const seed=text(p.request,64,'mã yêu cầu');
     return safe(()=>{
       const id=db.hash('import:'+seed).slice(0,10);
       const old=db.get('session:'+id);
       if(old) {
-        check(old.seed===seed && old.store===p.store && old.label===label,'Trùng mã đợt. Thử lại.');
+        check(old.seed===seed && old.store===p.store && old.label===label && (old.scope||"")===scope,'Trùng mã đợt. Thử lại.');
         return ok({session:info(old)});
       }
-      const m={id,seed,store:p.store,shop:p.shop,label,time:new Date().toISOString(),size:rows.length};
+      const m={id,seed,store:p.store,shop:p.shop,label,scope,time:new Date().toISOString(),size:rows.length};
       m.location=db.create(m,rows);
       db.put('session:'+id,m);
       return ok({session:info(m)});

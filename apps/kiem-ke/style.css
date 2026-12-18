@@ -43,6 +43,10 @@ aside h1 span{color:var(--gold)}
 aside p{color:#d9eee7;font-size:17px;max-width:300px;margin-bottom:28px}
 .boxes{width:110%;margin:auto -5% 0}
 .entry{padding:42px clamp(24px,4vw,54px)}
+#deviceEntry{margin-bottom:20px}
+#deviceStart{width:100%}
+#deviceEntry p{margin:7px 0}
+#scopeSummary{white-space:pre-line;max-height:155px;overflow:auto}
 .entry h2{font-size:28px;letter-spacing:-.9px;margin:6px 0 22px}
 .switch{padding:4px;border-radius:12px;background:#edf2ef;margin-bottom:22px;gap:4px}
 .switch button,nav button{flex:1;background:transparent;color:var(--muted);min-height:40px;padding:8px 5px;font-size:14px}
