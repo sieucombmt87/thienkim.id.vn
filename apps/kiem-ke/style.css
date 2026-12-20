@@ -209,3 +209,15 @@ hr{border:none;border-top:1px solid var(--line);margin:23px 0}
 #activeShelf,#shelf{font-size:18px;text-transform:uppercase}
 #shelfTotal{white-space:pre-line;overflow-wrap:anywhere;max-height:9em;overflow:auto}
 #updateNames{justify-self:start;font-size:14px}
+
+#enterLink{margin:12px 0 20px;padding:16px;background:#f0f6f2;border-radius:14px;gap:8px}
+#enterLink small,#manageHelp small{line-height:1.45}
+#keyDialog{max-width:min(500px,95vw);max-height:90vh;overflow:auto}
+#keyDialog p,#keyDialog details{line-height:1.5;overflow-wrap:anywhere}
+#keyDialog .actions{flex-wrap:wrap}
+#keyDialog input:not([type=checkbox]){font-family:monospace;font-size:16px}
+#keyDialog summary{cursor:pointer;font-weight:650}
+#findPeriod{margin:4px 0 12px}
+#periodTime{width:100%;min-width:0}
+#manageHelp{margin:12px 0}
+#sessions .item b{overflow-wrap:anywhere}

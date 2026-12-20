@@ -112,7 +112,7 @@ const TK_APP_TOOLS = [
   { key:"bau-cua", title:"Bầu Cua", desc:"Mini game/tiện ích random vui vẻ cho đội nhóm.", icon:"assets/images/app-icons/bau-cua.jpg", vip:false },
   { key:"random", title:"Random", desc:"Random tên, số, ca trực, nhiệm vụ hoặc lựa chọn.", icon:"assets/images/app-icons/random.jpg", vip:false },
   { key:"doc-truyen", title:"Đọc Truyện", desc:"Thư viện truyện chữ/truyện tranh, True Tone và tự cập nhật từ Drive.", icon:"assets/images/app-icons/doc-truyen.jpg", vip:false },
-  { key:"kiem-ke", title:"Kiểm kê siêu thị", desc:"Đếm theo IMEI hoặc mã hàng trên nhiều điện thoại, đối chiếu tồn kho.", icon:"apps/kiem-ke/icon.svg", vip:false },
+  { key:"kiem-ke", title:"Kiểm kê chung", desc:"Tạo kỳ từ Excel, vào bằng QR, kiểm theo kệ và theo dõi trên Google Sheets.", icon:"apps/kiem-ke/icon.svg", vip:false },
   { key:"qr-code", title:"QR Code", desc:"Tạo QR/Barcode, import Excel, trình diễn và retry QR lỗi.", icon:"assets/images/app-icons/qr-code.jpg", vip:true, feature_column:"qr_code" },
   { key:"kiem-quy", title:"Kiểm Quỹ", desc:"Kiểm quỹ nhanh, mobile mode, voice count và lịch sử.", icon:"assets/images/app-icons/kiem-quy.jpg", vip:true, feature_column:"kiem_quy" },
   { key:"tinh-tra-gop", title:"Tính Trả Góp", desc:"Tính khoản trả góp, lãi suất và kế hoạch thanh toán.", icon:"assets/images/app-icons/tinh-tra-gop.jpg", vip:true, feature_column:"tinh_tra_gop" },

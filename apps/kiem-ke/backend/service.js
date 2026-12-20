@@ -8,6 +8,21 @@ function stockService(db, p) {
   };
   const deny = 'Không tìm thấy đợt kiểm kê của siêu thị này.';
   const key = text(p.key,100,'liên kết kiểm kê. Hãy quét lại QR chung');
+  if(p.action==='rotateManager'){
+    check(db.allowRotation===true && /^[a-f0-9]{32}$/.test(key) &&
+      typeof p.replacement==='string' && /^[a-f0-9]{32}$/.test(p.replacement) && key!==p.replacement,
+      'Kiểm tra khóa hiện tại hoặc mã đổi khóa.');
+    return db.lock(()=>{
+      const old=db.get('admin'), proof=db.hash(key), recovery=db.get('managerRecovery');
+      check(old && (proof===old || (recovery && recovery.bound===old && proof===recovery.proof && Date.now()<recovery.until)),
+        'Khóa hoặc mã đổi khóa không đúng hoặc đã hết hạn.');
+      const next=db.hash(p.replacement);
+      check(next!==old,'Hãy tạo khóa mới.');
+      db.put('admin',next);
+      db.remove('managerRecovery');
+      return {ok:true,rotated:true};
+    });
+  }
   const manager = db.hash(key)===db.get('admin');
   const ticket=/^([a-f0-9]{10})\.([a-f0-9]{32})$/.exec(key);
   let member,slot=-1,door=false;
@@ -62,7 +77,7 @@ function stockService(db, p) {
   const info = m=>({
     id:m.id,store:m.store,shop:m.shop,time:m.time,size:member?member.size:m.size,label:m.label,scope:m.scope||'',
     ...(m.shared?{shared:true}:{}),...(m.stores?{stores:m.stores}:{}),
-    ...(m.door?{shelves:true}:{}),...(manager && m.door?{door:m.door}:{}),
+    ...(m.door?{shelves:true,closed:!!m.closed}:{}),...(manager && m.door?{door:m.door}:{}),
     ...(manager && db.sheetUrl && m.location?{sheetUrl:db.sheetUrl(m)}:{}),
     ...(manager && m.team?{team:m.team}:{}),...(member?{assigned:member.name}:{})
   });

@@ -2,6 +2,10 @@
 
 Ứng dụng độc lập trong `apps/kiem-ke/`. Xem [quy trình cho người kiểm kê](guide.html). Trang `app/kiem-ke/` chuyển đến trang này. Không dùng API đăng nhập và cơ sở dữ liệu của các ứng dụng cũ.
 
+## Quản lý kỳ kiểm
+
+Đặt tên và thời điểm theo giờ Việt Nam khi nhập Excel. Chia sẻ link từ nút sao chép hoặc TongHop!B25. Tham số phieu chỉ tham chiếu phiên cục bộ. Quản lý có thể hủy từng lượt từ Đối chiếu trước khi chốt, giữ nguyên hàng trong tồn gốc. [Hướng dẫn khóa và sửa sai](guide.html#period).
+
 ## Nhập nhanh từ Excel
 
 [Quản lý mở ca](https://thienkim.id.vn/apps/kiem-ke/?chung=1) bằng khóa kiểm kê, chọn một file .xlsx, kiểm tra phạm vi rồi bấm **Mở ca kiểm chung**. Hệ thống giữ nguyên siêu thị, trạng thái, số dòng nguồn và IMEI. Xem [hướng dẫn](guide.html#one).

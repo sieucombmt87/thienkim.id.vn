@@ -14,7 +14,7 @@
         return res.text();
       }));
       if(!code[0].includes('function divisions(') || !code[1].includes('function stockService(') ||
-         !code[0].includes('function stockScope(') || !code[1].includes('oneLink:true') || !code[0].includes('function shelfCode(') || !code[1].includes('staffFor') || !code[2].includes('shelves:true') || !code[2].includes('function setupInventory(') || !code[2].includes('function doPost('))throw Error();
+         !code[0].includes('function stockScope(') || !code[1].includes('oneLink:true') || !code[0].includes('function shelfCode(') || !code[1].includes('staffFor') || !code[1].includes('rotateManager') || !code[2].includes('periods:true') || !code[2].includes('function setupInventory(') || !code[2].includes('function doPost('))throw Error();
       source.value=code.join('\n\n');
       fallback.hidden=false;
       try {

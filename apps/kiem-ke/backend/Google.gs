@@ -10,6 +10,19 @@ function setupInventory() {
   if(!trial.ok)throw new Error('Đã tạo khóa. Tạo ca mẫu từ trang Quản lý.');
   console.log('Bảng theo dõi mẫu: '+trial.session.sheetUrl);
 }
+// Only run from the owner's Apps Script editor. This does not change the current key.
+function taoMaDoiKhoa() {
+  const db=googleDb_();
+  const result=db.lock(()=>{
+    const current=db.get('admin');
+    if(!current)throw Error('Chưa thiết lập quản lý kiểm kê.');
+    const code=googleRandom_();
+    db.put('managerRecovery',{bound:current,proof:googleHash_(code),until:Date.now()+600000});
+    return {ok:true,code};
+  });
+  if(!result.ok)throw Error('Đang bận. Thử lại sau.');
+  console.log('Mã đổi khóa dùng một lần trong 10 phút. Giữ riêng mã này. '+result.code);
+}
 function googleRandom_() { return Utilities.getUuid().replace(/-/g,''); }
 function googleHash_(s) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,s,Utilities.Charset.UTF_8)
@@ -19,6 +32,7 @@ function googleDb_() {
   const props=PropertiesService.getScriptProperties();
   const safe=v=>typeof v==='string' && /^[=+\-@']/.test(v) ? "'"+v : v;
   return {
+    allowRotation:true,
     sheetUrl:m=>'https://docs.google.com/spreadsheets/d/'+m.location+'/edit',
     join:props.getProperty('stockJoin'), hash:googleHash_,
     staffNames:m=>{
@@ -97,8 +111,10 @@ function googleDb_() {
         summary.setFrozenRows(3);
         if(m.door && m.cloud){
           const url='https://thienkim.id.vn/apps/kiem-ke/#join='+m.id+'.'+m.door+'&cloud='+m.cloud+'&chung=1';
-          summary.getRange(data.length+2,1,2,2).setValues([
-            ['Link quét chung',url],['Chỉ gửi link cho nhân viên','Điền tên ở cột B, giữ nguyên STT. Chỉ gửi QR cho người kiểm.']
+          summary.getRange(data.length+2,1,4,2).setValues([
+            ['Link quét chung',url],['Chỉ gửi link cho nhân viên','Điền tên ở cột B, giữ nguyên STT. Chỉ gửi QR cho người kiểm.'],
+            ['Kỳ kiểm',safe(m.label)],
+            ['Tạo lúc (giờ VN)',new Date(Date.parse(m.time)+7*3600000).toISOString().slice(0,19).replace('T',' ')]
           ]);
         }
         summary.setColumnWidths(1,5,174);summary.setColumnWidth(2,248);
@@ -165,7 +181,7 @@ function googleDb_() {
   };
 }
 function doGet() {
-  return ContentService.createTextOutput(JSON.stringify({ok:true,service:'TK-Inventory',teamVersion:1,sharedLimit:20,oneLink:true,shelves:true}))
+  return ContentService.createTextOutput(JSON.stringify({ok:true,service:'TK-Inventory',teamVersion:1,sharedLimit:20,oneLink:true,shelves:true,periods:true}))
     .setMimeType(ContentService.MimeType.JSON);
 }
 function doPost(e) {

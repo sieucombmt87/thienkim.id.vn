@@ -5,17 +5,17 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#103f36">
   <meta name="referrer" content="no-referrer">
-  <title>Kiểm kê • Thiên Kim</title>
+  <title>Kiểm kê chung • Thiên Kim</title>
   <link rel="icon" href="icon.svg">
-  <link rel="stylesheet" href="style.css?v=ke3">
-  <script defer src="config.js?v=ke3"></script>
+  <link rel="stylesheet" href="style.css?v=ky5">
+  <script defer src="config.js?v=ky5"></script>
   <script defer src="vendor/xlsx-0.20.3.min.js"></script>
   <script defer src="vendor/zxing.min.js"></script>
-  <script defer src="core.js?v=ke3"></script>
-  <script defer src="backend/service.js?v=ke3"></script>
-  <script defer src="device.js?v=ke3"></script>
+  <script defer src="core.js?v=ky5"></script>
+  <script defer src="backend/service.js?v=ky5"></script>
+  <script defer src="device.js?v=ky5"></script>
   <script defer src="camera.js"></script>
-  <script defer src="app.js?v=ke3"></script>
+  <script defer src="app.js?v=ky5"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -62,10 +62,15 @@
     </aside>
     <div class="entry">
       <div class="eyebrow" id="service"></div>
-      <h2>Vào đợt kiểm kê</h2>
+      <h2 id="entryTitle">Kiểm kê chung</h2>
       <div id="deviceEntry" hidden>
-        <button id="oneStart" type="button" hidden>Kiểm chung từ Excel</button>
+        <button id="oneStart" type="button" hidden>Quản lý · Mở kỳ hoặc nhập Excel</button>
         <p id="oneLead" class="hint" hidden>Quản lý nhập một lần. Cả đội mở một liên kết và cùng quét.</p>
+        <form id="enterLink" class="stack" hidden>
+          <label>Nhân viên · Vào kỳ kiểm<input id="inviteLink" type="url" required autocomplete="off" placeholder="Dán link chung từ quản lý"></label>
+          <button class="light">Vào kỳ kiểm</button>
+          <small>Hoặc quét QR bằng camera điện thoại. Link trên thanh địa chỉ có ?phieu= chỉ dùng trong phiên đã mở.</small>
+        </form>
         <a id="demoLink" href="?mau=chung">Thử kiểm chung · 20 người, 1.000 SKU</a>
         <button id="deviceStart" type="button" class="light">Kiểm kê bằng file Excel</button>
         <p class="hint">Chế độ file riêng cho 2–10 người. Muốn báo trùng giữa các điện thoại, chọn Google Sheets hoặc máy chủ Wi-Fi.</p>
@@ -89,6 +94,7 @@
         <label id="adminField" hidden>Khóa quản lý<input id="key" type="password" maxlength="100" autocomplete="off" placeholder="Khóa riêng của người quản lý"></label>
         <button id="enter">Kiểm tra siêu thị <span>→</span></button>
       </form>
+      <p id="manageHelp" class="hint" hidden>Khóa quản lý do Apps Script cấp cho chủ kho. <button type="button" class="link" id="recover">Đổi hoặc quên khóa</button></p>
       <div id="verify" hidden class="stack"><div id="identity" class="note"></div>
         <button id="join">Đúng siêu thị, bắt đầu đếm</button>
         <button id="joinManual" class="light" hidden>Vào đợt không mở camera</button><button id="edit" class="light">Nhập lại</button>
@@ -102,13 +108,16 @@
     </div>
   </section>
   <section id="desk" hidden>
-    <h1>Quản lý kiểm kê</h1>
+    <div class="bar"><h1>Quản lý kiểm kê</h1><button type="button" class="link" id="changeKey" hidden>Đổi khóa</button></div>
     <p id="deviceNote" hidden class="note">Kiểm kê trên máy này. Đợt và nhật ký lưu trong trình duyệt. Hãy xuất Excel trước khi xóa dữ liệu trình duyệt hoặc đóng cửa sổ riêng tư.</p>
     <button class="link" id="stopServer" hidden>Dừng máy chủ trên máy này</button>
     <section id="fastDesk" hidden>
-      <div class="bar"><h2>Một file cho cả ca</h2><button type="button" class="link" id="modeSwitch">Tùy chọn khác</button></div>
+      <div class="bar"><h2>Tạo kỳ kiểm mới</h2><button type="button" class="link" id="modeSwitch">Tùy chọn khác</button></div>
       <form id="quickCreate" class="card stack" hidden>
-        <p>Chọn file tồn gốc. Hệ thống tạo bảng theo dõi và một liên kết chung cho NV01–NV20. Bạn có thể dùng ít hơn 20 mã.</p>
+        <p>Mỗi kỳ có một bảng Google Sheets, một link và một QR riêng. Muốn tiếp tục kiểm, mở lại kỳ đã tạo bên dưới.</p>
+        <label>Tên kỳ kiểm<input id="periodName" maxlength="46" autocomplete="off" placeholder="Ví dụ Kiểm cuối tháng 12 · Kho chính"></label>
+        <label>Thời điểm kiểm (giờ Việt Nam)<input id="periodTime" type="datetime-local" required></label>
+        <small>Mặc định lấy giờ chọn file. Bạn có thể sửa theo mốc tồn. Hệ thống lưu riêng thời gian tạo kỳ.</small>
         <label>File tồn kho Excel<input type="file" accept=".xlsx" id="oneExcel" required></label>
         <label id="chooseStores" hidden>Phạm vi kiểm<select id="stores"></select></label>
         <div id="oneSummary" class="note" role="status" hidden></div>
@@ -155,7 +164,7 @@
         <label class="agree"><input id="confirmed" required type="checkbox"> Tôi đã kiểm tra đúng siêu thị, trạng thái cần kiểm và mốc tồn kho.</label>
         <button id="createButton" disabled>Tạo đợt kiểm kê</button>
       </form>
-      <section class="card"><h2>Đợt đã tạo</h2><div id="sessions"></div></section>
+      <section class="card"><h2>Kỳ kiểm đã tạo</h2><input type="search" id="findPeriod" placeholder="Tìm theo tên kỳ, ngày hoặc siêu thị" aria-label="Tìm kỳ kiểm"><div id="sessions"></div></section>
     </div>
   </section>
   <section id="work" hidden>
@@ -240,11 +249,27 @@
         <button class="danger" id="close">Chốt đợt kiểm kê</button></div>
     </section>
     <section class="card" id="history" hidden><h2>Nhật ký kiểm kê</h2>
-      <input type="search" id="historyQuery" aria-label="Lọc nhật ký" placeholder="User, mã hoặc tên sản phẩm">
+      <input type="search" id="historyQuery" aria-label="Lọc nhật ký" placeholder="Tên người kiểm, mã hàng, IMEI, vị trí kệ">
       <div id="events"></div><button class="light" id="more">Xem thêm</button>
     </section>
   </section>
 </main>
+<dialog id="keyDialog">
+  <form id="keyForm" class="stack" autocomplete="off">
+    <div class="bar"><h2>Đổi khóa quản lý</h2><button id="cancelKey" type="button" class="link">Đóng</button></div>
+    <p>Áp dụng cho toàn bộ kỳ kiểm của Web App. Không ảnh hưởng đến link và QR nhân viên.</p>
+    <label>Khóa hiện tại hoặc mã đổi khóa<input type="password" id="proof" required autocomplete="off" maxlength="32" spellcheck="false"></label>
+    <details><summary>Quên khóa quản lý?</summary>
+      <p>Chủ dự án đăng nhập Google, mở <a id="ownerProject" target="_blank" rel="noopener noreferrer">Apps Script</a>, mở dự án kiểm kê, chọn Mã.gs, chọn hàm <b>taoMaDoiKhoa</b> rồi bấm Chạy. Sao chép mã dùng một lần trong Nhật ký thực thi vào ô trên. Mã hết hạn sau 10 phút.</p>
+      <small>Không chạy lại setupInventory. Không gửi khóa hoặc mã cho người khác.</small>
+    </details>
+    <label>Khóa mới do trình duyệt tạo<input type="password" id="replacement" readonly autocomplete="off"></label>
+    <div class="actions"><button type="button" id="showKey" class="light small">Hiện khóa</button><button type="button" id="copyKey" class="light small">Sao chép khóa mới</button></div>
+    <label class="agree"><input type="checkbox" required id="savedKey">Tôi đã lưu khóa mới an toàn. Khóa cũ sẽ ngừng hoạt động.</label>
+    <p class="hint" role="status" id="keyStatus"></p>
+    <button id="replaceKey" disabled>Xác nhận đổi khóa</button>
+  </form>
+</dialog>
 <dialog id="confirmDialog">
   <form id="countForm" class="stack">
     <div class="bar"><div class="eyebrow" id="kind"></div><button type="button" id="cancel" class="light small">Bỏ qua</button></div>

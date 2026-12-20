@@ -2,8 +2,8 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Hướng dẫn kiểm kê • Thiên Kim</title><link rel="stylesheet" href="style.css?v=ke3"><link rel="icon" href="icon.svg">
-  <script defer src="setup.js?v=ke3"></script>
+  <title>Hướng dẫn kiểm kê • Thiên Kim</title><link rel="stylesheet" href="style.css?v=ky5"><link rel="icon" href="icon.svg">
+  <script defer src="setup.js?v=ky5"></script>
 </head>
 <body><main class="wrap"><article class="card guide">
   <a href="./">← Về trang kiểm kê</a>
@@ -12,6 +12,7 @@
   <p class="note">Dùng khi hàng để lẫn ở nhiều nơi. Chỉ quản lý cần chọn file tồn. Cả đội quét bằng điện thoại có Internet. Sau khi tạo ca, bạn có thể tắt máy tính.</p>
   <ol>
     <li><a href="./?chung=1"><b>Mở Kiểm chung từ Excel</b></a> bằng khóa quản lý kiểm kê. Dùng file .xlsx gốc, không cần đổi sang Google Sheets trước.</li>
+    <li>Điền <b>Tên kỳ kiểm</b> và chọn giờ theo mốc tồn. Bỏ trống tên để dùng tên file. Giờ Việt Nam được điền khi chọn file. Sau khi tạo kỳ, tìm lại theo tên, thời gian hoặc siêu thị ở <b>Kỳ kiểm đã tạo</b>.</li>
     <li>Chọn file và xem lại số dòng, SKU, IMEI. Giữ <b>Tất cả siêu thị trong file</b> hoặc chỉ chọn một siêu thị. Khi bấm <b>Mở ca kiểm chung</b>, hệ thống mới gửi tồn đến Google và tạo một bảng tính riêng cho ca. Nếu đã mở ca, vào lại từ danh sách đợt, tránh nhập lần hai.</li>
     <li>Nhập tên riêng của từng người ở <b>TongHop!B4:B23</b>. Giữ nguyên cột STT. Tên trống bị ẩn. Không dùng trùng tên và không chuyển STT cho người khác giữa ca. Sửa tên xong, nhân viên bấm <b>Tải lại danh sách</b> rồi chọn lại. Nhật ký giữ nguyên tên lúc kiểm và STT.</li>
     <li>Chia sẻ QR chung hoặc chọn <b>Xem tiến độ từng nhân viên → QR riêng</b> để gửi đúng người. Người giữ QR chung tự chọn tên, người có QR riêng được gắn với một STT. Đây đều là liên kết có thể chuyển tiếp. Chỉ phát trong nội bộ và giữ riêng khóa quản lý, bảng tính.</li>
@@ -19,6 +20,11 @@
     <li>A01 có 3 và B02 có 2 thì hệ thống cộng 5. Kiểm lại A01 sẽ báo ai đã kiểm, lúc nào và bao nhiêu. Nếu nhập sai, quản lý vào <b>Nhật ký</b>, tìm mã hoặc kệ, hủy đúng lượt có ghi lý do rồi đếm lại kệ đó. Dòng đã ghi tổng trước khi có chức năng kệ cần hủy tổng cũ trước khi đếm theo kệ. IMEI vẫn chỉ ghi một lần.</li>
     <li>Trong Google Sheets, <b>TongHop</b> tính mỗi dòng đã kiểm một lần và thống kê số lượt theo STT. <b>TonGoc</b> cột K và L hiển thị số đã kiểm và chênh lệch so với cột I. <b>NhatKy</b> ghi tên, giờ, số lượng, STT, vị trí và cách vào ca. Chỉ sửa lượt bằng ứng dụng, tránh sửa trực tiếp nhật ký.</li>
   </ol>
+  <h2 id="period">Phát link, sửa số và quản lý khóa</h2>
+  <p><b>Link cho nhân viên.</b> Mỗi kỳ tạo một link mới. Dùng nút <b>Sao chép link chung</b>, QR hoặc ô <b>TongHop!B25</b> của kỳ đó. Địa chỉ có <code>?phieu=</code> trên thanh trình duyệt là mã phiên tạm trên thiết bị. Khi thiếu phiên, quay về Kiểm kê chung để dán link do quản lý cấp.</p>
+  <p><b>Sửa lượt sai.</b> Trước khi chốt, quản lý mở kỳ, chọn Đối chiếu, tìm SKU hoặc IMEI, bấm Xem hoặc hủy lượt. Chọn đúng kệ, giờ và nhân viên, bấm Hủy lượt rồi ghi lý do. Chỉ số lượng của lượt này được trừ. Kiểm lại bằng QR cũ. Giữ nguyên tab NhatKy kể cả cột A ẩn. Xóa ô bằng tay có thể làm Google Sheets lệch với ứng dụng.</p>
+  <p><b>Khóa quản lý.</b> Khóa được cấp khi chạy setupInventory lần đầu, dùng cho tất cả kỳ của cùng Web App Google Sheets. Người có khóa xem toàn bộ tồn, tạo kỳ, hủy lượt và chốt kỳ. Giữ khóa trong trình quản lý mật khẩu. Nếu còn khóa, mở <a href="./?chung=1">trang quản lý</a>, bấm Đổi hoặc quên khóa rồi nhập khóa hiện tại.</p>
+  <p><b>Nếu quên khóa.</b> Chủ dự án mở Apps Script của kho, chọn Mã.gs, chạy hàm <code>taoMaDoiKhoa</code>. Mã trong Nhật ký thực thi chỉ dùng một lần trong 10 phút. Quay lại trang quản lý, bấm Đổi hoặc quên khóa, nhập mã, lưu khóa mới rồi xác nhận. Không chạy lại setupInventory. Khóa mới thay khóa quản lý cũ và giữ nguyên các QR kiểm kê.</p>
   <p><a href="#shared">Kiểm chung cho 20 người</a> · <a href="#team">Chia phiếu file</a> · <a href="#apps-script">Đồng bộ trực tuyến</a> · <a href="#https">Chạy máy chủ Wi-Fi nội bộ</a></p>
   <h2 id="shared">Hàng để lẫn · kiểm chung bằng QR riêng</h2>
   <p><a href="https://thienkim.id.vn/apps/kiem-ke/?mau=chung"><b>Thử ngay với 1.000 SKU</b></a>. Chọn NV01 và nhập TK0001, ghi nhận 1. Chuyển sang NV02, nhập lại TK0001 để xem cảnh báo rồi thử TK0002. Chuyển sang Quản lý để kiểm tra 2 dòng. Trang thử chỉ mô phỏng trên một máy và xóa kết quả khi tải lại.</p>

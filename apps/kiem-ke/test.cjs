@@ -196,6 +196,7 @@ test('Apps Script giả lập dùng chung quy tắc, nhật ký qua ranh giới 
   assert.equal(scan(1).event.user,'NV02');
   assert.equal(scan(2).first.user,'NV02');
   assert.equal(env.doGet().oneLink,true);
+  assert.equal(env.doGet().periods,true);
   const multi=[sample(),{...sample(),store:'002',shop:'Điểm B'},sample('IMEI-1')];
   const spec={label:'Kiểm chung',request:random(),door:random(),shared:true,team:C.staff(random),
     rows:multi,...C.stockScope(multi),cloud:'fixture0123456789'};
@@ -257,6 +258,20 @@ test('Apps Script giả lập dùng chung quy tắc, nhật ký qua ranh giới 
   assert.equal(send('load',badge).ok,false);
   assert.equal(send('sync',{...badge,after:2}).closed,true);
   assert.equal(send('count',{...second,row:2,code:'IMEI-1',request:random()}).ok,false);
+  const next=random(), replacement=random(), proof=random(), dbG=env.googleDb_();
+  const rotate=(key,replacement)=>send('rotateManager',{key,replacement}).ok;
+  assert.equal(rotate(ticket,next),false);
+  assert.equal(rotate(random(),next),false);
+  assert.equal(rotate(admin,next),true);
+  assert.equal(send('list',{key:admin}).ok,false);
+  assert.ok(send('list',{key:next}).sessions.some(s=>s.id===shift2.id));
+  dbG.put('managerRecovery',{proof:dbG.hash(proof),bound:dbG.get('admin'),until:0});
+  assert.equal(rotate(proof,replacement),false);
+  dbG.put('managerRecovery',{proof:dbG.hash(proof),bound:dbG.get('admin'),until:Date.now()+600000});
+  assert.equal(rotate(proof,replacement),true);
+  assert.equal(rotate(proof,random()),false);
+  assert.equal(send('list',{key:next}).ok,false);
+  assert.ok(send('list',{key:replacement}).sessions.some(s=>s.id===shift2.id));
   assert.equal(locked,false);
 });
 
