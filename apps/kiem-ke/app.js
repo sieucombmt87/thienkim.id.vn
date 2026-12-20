@@ -41,10 +41,10 @@ const canScan=()=>!manager || (deviceMode && !session?.team);
 let manager=false,key='',session,user='',fileRows=[],rows=[],events=[],state=C.summarize([]),tables,
   panel='',busy=false,syncing=false,revision=0,active=false,selection=[],pending=null,page=0,limit=40,seed=token();
 const stopCamera=inventoryCamera(found,feedback,()=>!active || panel!=='scan' || busy || !!pending ||
-  state.closed || $('confirmDialog').open, raw=>{
+  state.closed || $('codePicker').open || $('confirmDialog').open || document.activeElement===$('code'), raw=>{
     const i=C.lookup(tables,raw).ids[0];
     if((session?.shared || rows[i]?.serial) && state.last.get(i)?.kind==='count')duplicate(state.last.get(i));
-  });
+  },{rows:()=>rows,match:raw=>!!tables && C.lookup(tables,raw).ids.length>0,choose:chooseCode});
 const pendingKey=()=> (trial?'stock:trial:':deviceMode?'stock:device:pending:':'stock:pending:')+session.id+':'+user;
 const sessionLabel=s=>s.scope ? s.label+' · '+s.scope : s.label;
 function setPage(id) {
@@ -848,11 +848,11 @@ function update() {
   if(job)$('sendJob').disabled=!events.length || !!pending;
   show('pending',!!pending);
   $('pendingText').textContent=pending?'Chờ xác nhận · '+pending.code+(pending.shelf?' · Kệ '+pending.shelf:'')+(pending.kind==='exception'?' · Ngoài danh sách':' × '+number(pending.qty)):'';
-  for(const n of ['cameraToggle','photoButton','code','manual']) {
+  for(const n of ['cameraToggle','photoButton','code','manual','findSerial']) {
     const control=$(n);
     for(const b of control.elements || [control]) b.disabled=state.closed||!!pending;
   }
-  if(state.closed) {stopCamera();$('confirmDialog').close();feedback('Đợt đã chốt. Chỉ có thể xem kết quả.','warn');}
+  if(state.closed) {stopCamera();$('codePicker').close();$('confirmDialog').close();feedback('Đợt đã chốt. Chỉ có thể xem kết quả.','warn');}
   if(panel==='report')renderReport();
   if(panel==='history')renderEvents();
   const last=events.filter(e=>e.kind==='count' && state.active.has(e.id)).slice(-3).reverse();
@@ -870,7 +870,7 @@ async function sync() {
     const res=await request('sync',{after:events.length});
     if(active && revision===version) {
       if(res.identityChanged){
-        stopCamera();$('confirmDialog').close();
+        stopCamera();$('codePicker').close();$('confirmDialog').close();
         for(const id of ['cameraToggle','photoButton','code'])$(id).disabled=true;
         message('Tên của bạn đã đổi trong Sheet. Tải lại trang và chọn đúng tên trước khi tiếp tục.');
         return;
@@ -916,13 +916,66 @@ function duplicate(e){
   feedback((session.shared?'Đã kiểm bởi '+prior(e)+'\n'+e.code+' · '+e.actual+' · Số lượng '+number(e.qty):
     'Trùng IMEI · '+e.code+'\nĐã đếm bởi '+prior(e))+'. Không cộng thêm.','bad');
 }
+function codeOption(entry,parent){
+  const hit=C.lookup(tables,entry.raw),r=rows[hit.ids[0]];
+  const link=/^https?:\/\//i.test(entry.raw);
+  const b=button('',()=>{
+    if(busy || pending || state.closed)return;
+    $('codePicker').close();
+    found(entry.raw);
+  },'codeOption'+(entry.guess?' guess':r?' matched':''));
+  const previous=r && hit.ids.length===1 && !byShelf(hit.ids[0]) && state.last.get(hit.ids[0]);
+  const badge=entry.guess?'So lại đủ ký tự trên tem':r?'Có trong tồn':link?'Liên kết, không phải sê-ri':hit.requiresSerial?'Cần sê-ri':'Không khớp tồn';
+  b.append(el('small',entry.format+' · '+badge),el('b',entry.raw));
+  if(r)b.append(el('span',r.name+' · '+r.store+(hit.ids.length>1?' · '+hit.ids.length+' dòng':'')));
+  if(previous)b.append(el('small','Đã kiểm bởi '+prior(previous)));
+  if(link && !r)b.disabled=true;
+  if(entry.guess)b.append(el('small','Chọn để đối chiếu, chưa ghi số lượng'));
+  parent.append(b);
+}
+function searchTail(){
+  const suffix=C.norm($('serialEnd').value);
+  $('endChoices').replaceChildren();
+  $('endNote').textContent='';
+  if(suffix.length<3)return;
+  const results=new Set();
+  for(const row of rows)if(row.serial && C.norm(row.serial).endsWith(suffix))results.add(row.serial);
+  $('endNote').textContent=!results.size?'Không tìm thấy trong kỳ này. Kiểm tra ký tự O, 0, I và 1.':
+    results.size>20?'Có '+results.size+' kết quả. Nhập thêm ký tự để thu hẹp.':
+    results.size+' sê-ri khớp đuôi. So lại toàn bộ sê-ri trước khi chọn.';
+  if(results.size<=20)for(const raw of results)codeOption({raw,format:'Khớp đuôi',guess:true},$('endChoices'));
+}
+function chooseCode(codes=[],suffix=''){
+  if(!canScan() || busy || pending || state.closed || $('confirmDialog').open || $('codePicker').open)return;
+  show('exception',false);show('feedback',false);
+  const matched=o=>C.lookup(tables,o.raw).ids.length>0;
+  const n=codes.filter(c=>!c.guess).length;
+  $('pickerTitle').textContent=n?'Chọn mã trên tem':'Tìm sê-ri trên tem';
+  $('pickerNote').textContent=codes.some(c=>c.guess)?
+    'Vạch chưa đủ rõ. Các gợi ý chỉ là gần đúng. Kiểm tra toàn bộ ký tự dưới mã vạch trước khi chọn.':
+    n?'Đọc được '+n+' mã. Chọn đúng mã sản phẩm hoặc sê-ri. QR bảo hành không dùng để cộng tồn.':
+    'Nhập các ký tự cuối dưới mã vạch, kể cả khi tem bị xước.';
+  $('codeChoices').replaceChildren();
+  const order=o=>o.guess?1:matched(o)?0:2;
+  for(const c of codes.sort((a,b)=>order(a)-order(b)))codeOption(c,$('codeChoices'));
+  $('serialEnd').value=suffix;searchTail();
+  $('codePicker').showModal();
+  if(!codes.length)$('serialEnd').focus();
+}
+$('cancelPicker').onclick=()=>$('codePicker').close();
+$('findSerial').onclick=()=>chooseCode();
+$('serialEnd').oninput=searchTail;
 function found(raw,continuous=false) {
   if(!canScan() || busy || state.closed || pending || $('confirmDialog').open) return;
   const hit=C.lookup(tables,raw);
   if(!hit.ids.length) {
+    if(/^https?:\/\//i.test(String(raw).trim())){
+      feedback('Đã đọc QR liên kết. Hãy quét mã vạch sê-ri bên cạnh, bấm Dò tem hoặc tìm theo đuôi sê-ri.','warn');
+      return;
+    }
     feedback(hit.requiresSerial?'Sản phẩm này cần IMEI hoặc sê-ri. Hãy quét tem trên từng máy.':
-      job || individual?'Mã ngoài phiếu của bạn. Kiểm tra đúng bộ phận và tem. Báo quản lý nếu cần đối chiếu.':
-      'Mã ngoài danh sách của '+session.store+'. Kiểm tra siêu thị và tem, để riêng hàng cần xác minh.','bad');
+      job || (individual && !lobby)?'Mã ngoài phiếu của bạn. Kiểm tra đúng bộ phận và tem. Báo quản lý nếu cần đối chiếu.':
+      'Không thấy mã “'+String(raw).slice(0,80)+'” trong kỳ '+session.store+'. Thử dò mã vạch hoặc tìm theo đuôi sê-ri.','bad');
     outside=String(raw).trim();
     show('exception',!hit.requiresSerial && !!outside && outside.length<=180);
     return;
@@ -1023,7 +1076,10 @@ $('cancel').onclick=()=>$('confirmDialog').close();
 $('manual').onsubmit=e=>{
   e.preventDefault();
   if(busy||pending)return;
-  found($('code').value); $('code').value='';
+  const raw=$('code').value.trim(),hit=C.lookup(tables,raw);
+  $('code').value='';
+  if(!hit.ids.length && !hit.requiresSerial && raw.length>=3 && rows.some(r=>r.serial && C.norm(r.serial).endsWith(C.norm(raw))))chooseCode([],raw);
+  else found(raw);
 };
 $('countForm').onsubmit=e=>{
   e.preventDefault();

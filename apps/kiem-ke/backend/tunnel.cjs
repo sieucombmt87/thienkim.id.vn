@@ -4,7 +4,7 @@ const fs=require('node:fs'), path=require('node:path'), http=require('node:http'
 const {spawn}=require('node:child_process');
 const crypto=require('node:crypto');
 const base='/apps/kiem-ke/', upstream='http://127.0.0.1:4794'+base;
-const assets=new Set(['index.html','style.css','core.js','app.js','camera.js','icon.svg','vendor/zxing.min.js','vendor/xlsx-0.20.3.min.js']);
+const assets=new Set(['index.html','style.css','core.js','app.js','camera.js','stripes.js','vendor/JsBarcode.code128.min.js','vendor/zxing-reader-3.1.9.js','vendor/zxing_reader.wasm','icon.svg','vendor/zxing.min.js','vendor/xlsx-0.20.3.min.js']);
 const actions=new Set(['identify','load','sync','count','exception']);
 const stores=new Set(['4794','12740']);
 const root=path.resolve(__dirname,'..');
@@ -16,17 +16,17 @@ const address='127.0.0.1';
 const consolePort=4796;
 function send(res,mime,body,status=200) {
   res.writeHead(status,{
-    'Content-Type':mime+'; charset=utf-8','Cache-Control':'private,no-store,no-transform',
+    'Content-Type':mime+(mime==='application/wasm'?'':'; charset=utf-8'),'Cache-Control':'private,no-store,no-transform',
     'X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer',
     'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY',
     'Permissions-Policy':'camera=(self), microphone=(), geolocation=()',
-    'Content-Security-Policy':"default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    'Content-Security-Policy':"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
   });
   res.end(body);
 }
 const json=(res,data,code)=>send(res,'application/json',JSON.stringify(data),code);
 function file(res,name) {
-  const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'}[path.extname(name)];
+  const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.wasm':'application/wasm'}[path.extname(name)];
   send(res,mime,fs.readFileSync(path.join(root,name)));
 }
 async function getJoin() {

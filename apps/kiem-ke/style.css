@@ -221,3 +221,12 @@ hr{border:none;border-top:1px solid var(--line);margin:23px 0}
 #periodTime{width:100%;min-width:0}
 #manageHelp{margin:12px 0}
 #sessions .item b{overflow-wrap:anywhere}
+
+#inspectLabel{width:100%;margin:0 0 12px}
+#codePicker .codeOption{display:grid;justify-content:stretch;text-align:left;gap:3px;border:1px solid var(--line);color:var(--ink);background:white;overflow-wrap:anywhere;white-space:normal;padding:12px}
+#codePicker .matched{background:#edf9f2;border-color:#84b99d}
+#codePicker .guess{background:#fff9ed;border-color:#ddc18c}
+#codePicker .codeOption:disabled{opacity:.8;background:#ecf1ef}
+.codeOption b{font-size:17px;letter-spacing:.35px}
+.codeOption span{font-size:14px;font-weight:400}
+#codeChoices:empty,#endChoices:empty,#endNote:empty{display:none}

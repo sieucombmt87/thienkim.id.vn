@@ -7,15 +7,18 @@
   <meta name="referrer" content="no-referrer">
   <title>Kiểm kê chung • Thiên Kim</title>
   <link rel="icon" href="icon.svg">
-  <link rel="stylesheet" href="style.css?v=mail7">
-  <script defer src="config.js?v=mail7"></script>
+  <link rel="stylesheet" href="style.css?v=scan8">
+  <script defer src="config.js?v=scan8"></script>
   <script defer src="vendor/xlsx-0.20.3.min.js"></script>
   <script defer src="vendor/zxing.min.js"></script>
-  <script defer src="core.js?v=mail7"></script>
-  <script defer src="backend/service.js?v=mail7"></script>
-  <script defer src="device.js?v=mail7"></script>
-  <script defer src="camera.js"></script>
-  <script defer src="app.js?v=mail7"></script>
+  <script defer src="core.js?v=scan8"></script>
+  <script defer src="backend/service.js?v=scan8"></script>
+  <script defer src="device.js?v=scan8"></script>
+  <script defer src="vendor/zxing-reader-3.1.9.js"></script>
+  <script defer src="vendor/JsBarcode.code128.min.js"></script>
+  <script defer src="stripes.js?v=scan8"></script>
+  <script defer src="camera.js?v=scan8"></script>
+  <script defer src="app.js?v=scan8"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -216,6 +219,7 @@
         <button id="photoButton" class="light">Ảnh mã</button>
         <input id="photo" type="file" hidden accept="image/*" capture="environment"></div>
       <div id="streamControls" hidden>
+        <button class="light" type="button" id="inspectLabel">Dò tem trong khung</button>
         <div id="speeds" class="switch" aria-label="Tốc độ quét">
           <button data-speed="fast">Nhanh</button><button data-speed="inventory">Kiểm kê</button><button data-speed="safe">Chính xác</button>
         </div>
@@ -224,7 +228,8 @@
         <label class="agree"><input id="leftHand" type="checkbox">Nút tạm dừng bên trái</label>
       </div>
       <form id="manual" class="actions"><input aria-label="Mã quét" id="code" autocomplete="off" autocapitalize="off" required maxlength="400" placeholder="IMEI / sê-ri / mã sản phẩm"><button>Tra mã</button></form>
-      <p class="hint">Đưa một tem vào khung. Hàng có IMEI phải quét đúng IMEI. Chỉ cất hàng sau khi máy báo đã ghi.</p>
+      <button class="link" type="button" id="findSerial">Tìm theo đuôi sê-ri / IMEI</button>
+      <p class="hint">Nếu QR dẫn tới trang bảo hành, đưa mã vạch vào giữa khung và bấm Dò tem. Chỉ cất hàng khi máy báo đã ghi.</p>
       <div id="latest"></div>
     </section>
     <section class="card" id="report" hidden>
@@ -265,6 +270,16 @@
     <p class="hint" role="status" id="keyStatus"></p>
     <button id="replaceKey" disabled>Xác nhận đổi khóa</button>
   </form>
+</dialog>
+<dialog id="codePicker" aria-labelledby="pickerTitle">
+  <div class="stack">
+    <div class="bar"><h2 id="pickerTitle">Chọn mã trên tem</h2><button class="link" type="button" id="cancelPicker">Đóng</button></div>
+    <p id="pickerNote" class="hint"></p>
+    <div class="stack" id="codeChoices"></div>
+    <label>Tìm theo đuôi sê-ri / IMEI<input id="serialEnd" autocomplete="off" autocapitalize="characters" maxlength="80" placeholder="Nhập ít nhất 3 ký tự cuối"></label>
+    <small id="endNote" role="status"></small>
+    <div class="stack" id="endChoices"></div>
+  </div>
 </dialog>
 <dialog id="confirmDialog">
   <form id="countForm" class="stack">

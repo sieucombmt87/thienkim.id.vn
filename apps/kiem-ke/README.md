@@ -83,3 +83,7 @@ Cần một dự án Apps Script độc lập cho dịch vụ này, được qu�
 Tham khảo [triển khai web app](https://developers.google.com/apps-script/guides/web), [khóa khi ghi Sheets](https://developers.google.com/apps-script/reference/lock/lock), [hạn mức Apps Script](https://developers.google.com/apps-script/guides/services/quotas) và [điều kiện mở camera](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia).
 
 Thư viện cục bộ gồm SheetJS 0.20.3 và ZXing JS 0.21.3. Giấy phép đi cùng trong vendor/.
+
+## Đọc tem
+- Camera và tệp ảnh dùng BarcodeDetector, ZXing WASM 3.1.9 và ZXing JS dự phòng trên thiết bị. Mã nguồn và giấy phép ở vendor, gồm bản reader của zxing-wasm (MIT) và ZXing-C++ (Apache-2.0).
+- Dò tem và Ảnh mã dùng JsBarcode CODE128 3.12.1 (MIT) để so sánh hình vạch với danh sách được cấp cho nhân viên. Kết quả gần đúng chỉ hiện để đối chiếu bằng mắt. Không tự gửi lượt từ gợi ý.

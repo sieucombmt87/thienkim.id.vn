@@ -48,8 +48,8 @@ function database(file,key) {
   return db;
 }
 const base='/apps/kiem-ke/';
-const files=['index.html','style.css','core.js','backend/service.js','device.js','app.js','camera.js','icon.svg','vendor/zxing.min.js','vendor/xlsx-0.20.3.min.js','guide.html','setup.js','backend/Google.gs'];
-const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.gs':'text/plain'};
+const files=['index.html','style.css','core.js','backend/service.js','device.js','app.js','camera.js','stripes.js','vendor/JsBarcode.code128.min.js','vendor/zxing-reader-3.1.9.js','vendor/zxing_reader.wasm','icon.svg','vendor/zxing.min.js','vendor/xlsx-0.20.3.min.js','guide.html','setup.js','backend/Google.gs'];
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.wasm':'application/wasm','.gs':'text/plain'};
 function wifiNetwork() {
   const all=Object.entries(os.networkInterfaces()).flatMap(([name,addresses])=>
     addresses.filter(a=>a.family==='IPv4' && !a.internal && !a.address.startsWith('169.254.')).map(a=>({...a,name})));
@@ -63,9 +63,9 @@ function wifiNetwork() {
 function server(db,wifi=null,secure=false) {
   const handler=async(req,res)=>{
     const send=(type,data,status=200)=>{
-      res.writeHead(status,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store',
+      res.writeHead(status,{'Content-Type':type+(type==='application/wasm'?'':'; charset=utf-8'),'Cache-Control':'no-store',
         'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY',
-        'Content-Security-Policy':"default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'"});
+        'Content-Security-Policy':"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'"});
       res.end(data);
     };
     const loopback=req.socket.remoteAddress==='127.0.0.1';
