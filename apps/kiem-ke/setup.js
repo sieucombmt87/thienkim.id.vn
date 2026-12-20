@@ -14,7 +14,7 @@
         return res.text();
       }));
       if(!code[0].includes('function divisions(') || !code[1].includes('function stockService(') ||
-         !code[1].includes('sharedLimit:20') || !code[2].includes('function setupInventory(') || !code[2].includes('function doPost('))throw Error();
+         !code[0].includes('function stockScope(') || !code[1].includes('oneLink:true') || !code[2].includes('oneLink:true') || !code[2].includes('function setupInventory(') || !code[2].includes('function doPost('))throw Error();
       source.value=code.join('\n\n');
       fallback.hidden=false;
       try {

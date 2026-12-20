@@ -91,6 +91,12 @@ var TKStock = (function () {
     return validate(raw);
   }
 
+  function stockScope(rows){
+    check(rows.length>0,'Chọn ít nhất một dòng tồn.');
+    const stores=[...new Set(rows.map(r=>r.store))].sort((a,b)=>a.localeCompare(b,'vi',{numeric:true}));
+    return stores.length===1 ? {store:stores[0],shop:rows[0].shop} :
+      {store:stores.join('+'),shop:'Kiểm chung '+stores.length+' siêu thị',stores};
+  }
   function selectStock(rows,store,status) {
     const target=norm(status);
     return rows.filter(row=>row.store===store && (!target || norm(row.status)===target));
@@ -200,15 +206,18 @@ var TKStock = (function () {
     const delta=state.totals.get(i)-units(row.expected);
     return delta===0?'ok':delta>0?'over':'short';
   }
+  function staff(random) {
+    return Array.from({length:20},(_,i)=>({name:'NV'+String(i+1).padStart(2,'0'),key:random()}));
+  }
   function pilot(random) {
     const rows=Array.from({length:1000},(_,i)=>{
       const id=String(i+1).padStart(4,'0');
       return {store:'001',shop:'Siêu thị mẫu',department:'Bộ phận '+String(1+Math.floor(i/100)).padStart(2,'0'),
         group:'Kệ '+(1+Math.floor(i%100/25)),sku:'TK'+id,name:'Sản phẩm mẫu '+id,serial:'',status:'Mới',expected:1};
     });
-    const team=Array.from({length:20},(_,i)=>({name:'NV'+String(i+1).padStart(2,'0'),key:random()}));
+    const team=staff(random);
     return {request:random(),action:'create',store:'001',shop:rows[0].shop,label:'THỬ · 1.000 SKU · kiểm chung',rows,shared:true,team};
   }
-  return {pilot,headers,fields,norm,check,validate,quantity,units,scale,readSheet,selectStock,stockByStatus,divisions,index,lookup,summarize,outcome};
+  return {stockScope,staff,pilot,headers,fields,norm,check,validate,quantity,units,scale,readSheet,selectStock,stockByStatus,divisions,index,lookup,summarize,outcome};
 })();
 if(typeof module!=='undefined') module.exports=TKStock;

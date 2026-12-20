@@ -31,7 +31,7 @@ function options(id,items,caption) {
     ...Array.from(new Set(items)).sort((a,b)=>a.localeCompare(b,'vi',{numeric:true})).map(v=>new Option(v,v)));
 }
 const validUrl=url=>/^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec$/.test(url);
-const endpoint=window.STOCK_API || localStorage.getItem('tkStockEndpoint') || '';
+const endpoint=window.STOCK_API || localStorage.getItem('tkStockEndpoint') || window.STOCK_DEFAULT || '';
 const local=endpoint==='./api';
 let deviceMode=false,job=null,teamVersion=0,sharedAvailable=false;
 const trial=!local && !location.hash && new URLSearchParams(location.search).get('mau')==='chung';
@@ -117,6 +117,8 @@ if(qrCode && /^(?:[a-f0-9]{10}\.)?[a-f0-9]{32}$/.test(qrCode)){
 const accessParams=new URLSearchParams(sessionStorage.getItem('tkInvite:'+route)||'');
 const join=accessParams.get('join') || host?.join || sessionStorage.getItem(joinSlot) || '';
 const individual=join.includes('.');
+const lobby=individual && accessParams.get('chung')==='1';
+let fastAvailable=false,quickRequested=new URLSearchParams(location.search).get('chung')==='1';
 const workerCloud=!local && accessParams.has('cloud') ?
   'https://script.google.com/macros/s/'+accessParams.get('cloud')+'/exec':'';
 if(!local && !validUrl(endpoint) && !workerCloud && !window.STOCK_API){
@@ -137,17 +139,34 @@ if(individual || workerCloud){
   }
 }
 $('username').value=localStorage.getItem('tkStockUser')||'';
+show('oneStart',!join && !local && validUrl(endpoint));
+show('oneLead',!join && !local && validUrl(endpoint));
+function showFastLogin(){
+  quickRequested=true;setRole(true);
+  $('enter').textContent='Mở quản lý kiểm chung →';
+  $('service').textContent='Google Sheets · Một kho chung';
+  show('deviceEntry',false);document.querySelector('.switch').hidden=true;
+  $('key').focus();
+}
+$('oneStart').onclick=showFastLogin;
+if(!join && !local && validUrl(endpoint) && quickRequested)showFastLogin();
+if(lobby){
+  show('login',false);show('ticketNote',false);show('doorEntry');
+  $('service').textContent='Kiểm kê chung';
+  key=join;
+}
 if(local && !host){
   document.querySelector('.switch').hidden=true;
   $('service').textContent='Kiểm kê qua Wi-Fi';
   if(!join)message('Quét QR chung trên máy chủ để bắt đầu.');
 }
 let shareURL='';
-function configureQR(address,code,certificate=false,person=null){
+function configureQR(address,code,certificate=false,person=null,commonLink=false){
   if(!address || !code || !window.ZXing)return;
   const params=new URLSearchParams({join:code});
   if(!local && !window.STOCK_API && validUrl(endpoint))params.set('cloud',endpoint.split('/')[5]);
   if(person)params.set('store',session.store);
+  if(commonLink)params.set('chung','1');
   shareURL=certificate ? address : address+'#'+params.toString();
   $('copyLink').textContent='Sao chép liên kết';
   $('joinTitle').textContent=person?'Phiếu của '+person.name:'Quét để vào kiểm kê';
@@ -171,7 +190,14 @@ function configureQR(address,code,certificate=false,person=null){
     $('qrHint').textContent=(session.shared?'Kiểm chung · ':'')+session.store+' · '+sessionLabel(session)+' · '+person.size+' dòng';
     $('downloadQR').download='QR-'+(session.team.indexOf(person)+1)+'-'+fileName(person.name)+'-'+session.id+'.png';
   }
-  show('showQR',!person);
+  if(commonLink){
+    show('qrMode',false);
+    $('joinTitle').textContent='QR chung · '+session.label;
+    $('joinHint').textContent='Mở bằng Chrome hoặc Safari. Chọn mã nhân viên rồi bấm Quét hàng.';
+    $('qrHint').textContent=session.store+' · '+number(session.size)+' dòng · Chỉ gửi trong nhóm kiểm kê';
+    $('downloadQR').download='QR-chung-'+session.id+'.png';
+  }
+  show('showQR',!person && !commonLink);
 }
 $('showQR').onclick=()=>$('joinDialog').showModal();
 $('hideQR').onclick=()=>{$('joinDialog').close();if(location.hash==='#qr')history.replaceState(null,'',location.pathname);};
@@ -237,9 +263,39 @@ async function run(btn,fn) {
   finally {
     busy=false;
     if(btn){btn.disabled=false;btn.textContent=label;}
+    if(btn===$('makeCommon') && !ready)btn.disabled=true;
     if(btn===$('createButton') && !$('pick').value)btn.disabled=true;
   }
 }
+function openDoor(){
+  if(!lobby)return;
+  run(null,async()=>{
+    show('retryDoor',false);
+    try{
+      const res=await request('roster');
+      C.check(res.session?.shared && res.names?.length,'Liên kết không hợp lệ.');
+      session=res.session;
+      $('doorInfo').textContent=session.label+' · '+session.store+'\n'+number(session.size)+' dòng · '+session.shop;
+      $('badge').replaceChildren(new Option('Chọn mã của bạn',''),...res.names.map(n=>new Option(n,n)));
+      const recent=localStorage.getItem('tkBadge:'+session.id);
+      if(res.names.includes(recent))$('badge').value=recent;
+      show('doorName');$('scanNow').disabled=false;
+    }catch(error){
+      $('doorInfo').textContent='Chưa mở được ca.';show('retryDoor');throw error;
+    }
+  });
+}
+$('retryDoor').onclick=openDoor;
+$('doorEntry').onsubmit=e=>{
+  e.preventDefault();
+  if(!session || !$('badge').value)return;
+  run($('scanNow'),async()=>{
+    user=$('badge').value;
+    localStorage.setItem('tkBadge:'+session.id,user);
+    await openSession('scan');
+    if(scanAtEntry && active && !document.hidden && !pending && !state.closed)$('cameraToggle').click();
+  });
+};
 $('login').onsubmit=e=>{
   e.preventDefault();
   run($('enter'),async()=>{
@@ -267,9 +323,10 @@ $('join').onclick=()=>run($('join'),async()=>{
 $('joinManual').onclick=()=>run($('joinManual'),()=>openSession('scan'));
 $('back').onclick=()=>run(null,desk);
 async function desk() {
-  const {sessions,join:access,teamVersion:version,sharedLimit}=await request('list');
+  const {sessions,join:access,teamVersion:version,sharedLimit,oneLink}=await request('list');
   sharedAvailable=!deviceMode && sharedLimit===20 && (!local || !!host?.url);
-  show('liveSample',sharedAvailable);show('commonMode',sharedAvailable);
+  fastAvailable=!!oneLink && sharedAvailable;
+  show('fastDesk',fastAvailable);show('commonMode',sharedAvailable);
   $('common').checked=sharedAvailable;
   $('split').checked=sharedAvailable;
   teamVersion=version||0;
@@ -281,7 +338,7 @@ async function desk() {
     sharedAvailable?'Kiểm chung cho 2–20 người. Mọi người cùng quét, mỗi mã được ghi một lần theo trạng thái.':
     local?'Khởi động lại bằng chế độ Wi-Fi để dùng nhiều điện thoại.':'Cập nhật Apps Script nếu muốn kiểm chung 20 QR.';
   $('split').disabled=teamVersion!==1 || !fileRows.length;
-  setPage('desk');
+  setPage('desk');setDeskMode(fastAvailable && quickRequested);
   $('sessions').replaceChildren();
   if(!sessions.length)$('sessions').append(el('p','Chưa có đợt nào. Chọn file Excel để bắt đầu.','hint'));
   for(const s of sessions) {
@@ -291,6 +348,77 @@ async function desk() {
     $('sessions').append(node);
   }
 }
+
+function setDeskMode(fast){
+  $('desk').classList.toggle('fast',fast);
+  show('quickCreate',fast);show('create',!fast);show('liveSample',!fast && sharedAvailable);
+  $('modeSwitch').textContent=fast?'Tùy chọn khác':'Nhập nhanh · Một link chung';
+  if(fast)show('showQR',false);
+}
+$('modeSwitch').onclick=()=>{
+  if(!busy){quickRequested=!$('desk').classList.contains('fast');setDeskMode(quickRequested);}
+};
+let original=[],ready=null;
+function prepareQuick(){
+  ready=null;$('makeCommon').disabled=true;
+  if(!original.length)return;
+  const pick=$('stores').value,selected=original.filter(r=>!pick || r.store===pick);
+  const identity=C.stockScope(selected);
+  C.check(!identity.stores || identity.stores.length<=20,'Mỗi ca nhận tối đa 20 siêu thị.');
+  const label=('Kiểm chung · '+$('oneExcel').files[0].name.replace(/\.xlsx$/i,'')).slice(0,65);
+  ready={store:identity.store,shop:identity.shop,rows:selected,label,shared:true,team:C.staff(token),door:token(),request:token(),
+    cloud:!local && validUrl(endpoint)?endpoint.split('/')[5]:''};
+  const ids=new Set(selected.map(r=>C.norm(r.sku)));
+  $('oneSummary').textContent=identity.store+' · '+number(selected.length)+' dòng · '+number(ids.size)+' SKU\n'+
+    number(selected.filter(r=>r.serial).length)+' IMEI / sê-ri · '+C.stockByStatus(selected).length+' trạng thái\n'+
+    number(selected.filter(r=>r.expected<0).length)+' dòng tồn âm · '+number(selected.filter(r=>!Number.isInteger(r.expected)).length)+' dòng số lẻ'+
+    (identity.stores?'\nMã hàng trùng sẽ hiện lựa chọn siêu thị và trạng thái.':'');
+  $('makeCommon').disabled=false;
+}
+$('stores').onchange=prepareQuick;
+$('oneExcel').onchange=async()=>{
+  const file=$('oneExcel').files[0];
+  original=[];ready=null;$('makeCommon').disabled=true;
+  show('chooseStores',false);show('oneSummary',!!file);message();
+  if(!file)return;
+  $('oneSummary').textContent='Đang đọc Excel trên máy…';
+  try{
+    C.check(/\.xlsx$/i.test(file.name) && file.size<=12000000,'Chọn tệp .xlsx tối đa 12 MB.');
+    const bytes=await file.arrayBuffer();
+    if(file!==$('oneExcel').files[0])return;
+    original=C.readSheet(window.XLSX,new Uint8Array(bytes));
+    const places=new Map(original.map(r=>[r.store,r.shop]));
+    $('stores').replaceChildren(new Option('Tất cả siêu thị trong file',''),
+      ...[...places].map(([code,name])=>new Option(code+' · '+name,code)));
+    show('chooseStores',places.size>1);prepareQuick();
+  }catch(e){$('oneSummary').textContent=e.publicMessage||'Không đọc được file Excel, kiểm tra lại 9 tiêu đề gốc.';}
+};
+$('quickCreate').onsubmit=e=>{
+  e.preventDefault();
+  if(!fastAvailable || !manager || !ready)return;
+  run($('makeCommon'),async()=>{
+    const payload=ready;
+    $('oneExcel').disabled=$('stores').disabled=true;
+    try{
+      session=(await request('create',payload)).session;
+      C.check(session.door,'Máy chủ chưa hỗ trợ liên kết chung. Hãy kiểm tra lại phiên bản.');
+      await openSession('report');
+      $('quickCreate').reset();ready=null;original=[];show('oneSummary',false);show('chooseStores',false);
+    }finally{
+      $('oneExcel').disabled=$('stores').disabled=false;
+    }
+  });
+};
+function configureDoor(){
+  C.check(manager && session?.door && !state.closed,'Ca này không còn nhận lượt quét.');
+  configureQR(local?host.url:location.origin+location.pathname,session.id+'.'+session.door,false,null,true);
+}
+$('showDoor').onclick=()=>{configureDoor();$('joinDialog').showModal();};
+$('copyDoor').onclick=async()=>{
+  configureDoor();
+  try{await navigator.clipboard.writeText(shareURL);$('copyDoor').textContent='Đã sao chép link chung';}
+  catch{prompt('Sao chép liên kết để gửi nội bộ',shareURL);}
+};
 
 // Prepare a single, non-overlapping assignment before creating the session.
 let parts=[],staff=[],suggested=[];
@@ -401,7 +529,7 @@ function renderRoster(){
     card.append(bar(el('b',person.name),el('small',stats.skus+' SKU')),el('small',stats.departments),
       progress,el('span',stats.counted+' / '+person.size+' dòng · '+stats.matched+' khớp'));
     }
-    if(!state.closed && !trial)card.append(button(deviceMode?'Tải phiếu riêng':'QR riêng',()=>{
+    if(!state.closed && !trial && !session.door)card.append(button(deviceMode?'Tải phiếu riêng':'QR riêng',()=>{
       if(deviceMode){
         saveFile('Phieu-'+(session.team.indexOf(person)+1)+'-'+fileName(person.name)+'-'+session.id,{type:'TK-work-v1',name:person.name,
           ticket:person.key,session:session.id,store:session.store,shop:session.shop,
@@ -547,12 +675,15 @@ async function openSession(start) {
   $('tabs').querySelector('[data-panel="scan"]').hidden=!canScan();
   if(session.team)show('showQR',false);
   show('roster',!!session.team);
+  $('teamDetails').open=!session.door;
   show('commonNotice',!!session.shared && !manager);
   show('trial',trial);
   show('sheetLink',!!session.team && !!session.sheetUrl && manager);
   if(manager && session.sheetUrl && /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\/edit$/.test(session.sheetUrl))$('sheetLink').href=session.sheetUrl;
   if(session.shared && !manager)$('autoSave').checked=false;
   $('autoSave').parentElement.hidden=!!session.shared;
+  show('siteFilter',!!session.stores);options('siteFilter',session.stores||[],'Mọi siêu thị');
+  $('copyDoor').textContent='Sao chép link chung';
   show('staffFilter',!!session.team);
   show('importNote',false);
   options('staffFilter',(session.team||[]).map(p=>p.name),'Mọi nhân viên');
@@ -560,7 +691,7 @@ async function openSession(start) {
   if(job)$('jobName').textContent='Phiếu của '+job.name;
   if(session.team)$('teamHint').textContent=deviceMode?'Gửi riêng từng file phiếu qua kênh nội bộ. Chọn các file kết quả bên dưới để gộp.':
     'Gửi QR riêng cho từng người. Số liệu cập nhật sau khi dịch vụ xác nhận.';
-  if(session.shared && session.team)$('teamHint').textContent=trial?'Mô phỏng trên một trình duyệt.':
+  if(session.shared && session.team)$('teamHint').textContent=session.door?'Dùng chung một danh sách. Số liệu được tổng hợp theo mã nhân viên tự chọn.':trial?'Mô phỏng trên một trình duyệt.':
     'Mỗi QR nhận diện một người. Mọi người cùng kiểm toàn bộ danh sách. Chỉ gửi từng QR cho đúng nhân viên.';
   show('back',manager && !trial);$('workerName').textContent=manager?'':'User · '+user;show('download',manager);
   feedback('');
@@ -580,6 +711,7 @@ function selectPanel(p) {
 for(const b of $('tabs').children)b.onclick=()=>selectPanel(b.dataset.panel);
 function update() {
   state=C.summarize(events);
+  if(session.closed)state.closed=true;
   const counted=state.last.size, matched=rows.filter((r,i)=>C.outcome(r,i,state)==='ok').length;
   $('operator').textContent=sessionLabel(session)+(trial?' · Mô phỏng':deviceMode?(session.team?' · Nhận bằng file':' · Trên máy này'):local?' · Wi-Fi':' · Trực tuyến');
   $('progress').style.width=counted/rows.length*100+'%';
@@ -587,6 +719,7 @@ function update() {
     el('b',state.closed?'Đã chốt':number(matched)+' khớp'));
   $('refresh').textContent='↻ '+new Date().toLocaleTimeString('vi-VN');
   show('controls',manager && !state.closed);
+  show('oneInvite',!!session.door && manager && !state.closed);
   if(session.team)renderRoster();
   if(session.shared && $('confirmDialog').open && $('choose').value!==''){
     const first=state.last.get(+$('choose').value);
@@ -616,6 +749,7 @@ async function sync() {
   try {
     const res=await request('sync',{after:events.length});
     if(active && revision===version) {
+      if(res.closed){session.closed=true;update();$('refresh').textContent='Ca đã chốt';return;}
       if(res.events.length)merge(res);
       else $('refresh').textContent='↻ '+new Date().toLocaleTimeString('vi-VN');
     }
@@ -663,10 +797,11 @@ function found(raw,continuous=false) {
   $('kind').textContent=row.serial?'IMEI / SÊ-RI':'MÃ SẢN PHẨM';
   $('product').replaceChildren(el('h3',row.name),el('div',row.sku+(row.serial?' · '+row.serial:'')),
     el('small',row.department+' › '+row.group));
-  $('choose').replaceChildren(...selection.map(i=>new Option(rows[i].status,String(i))));
+  $('chooseCaption').textContent=session.stores?'Siêu thị và trạng thái':'Trạng thái trong file';
+  $('choose').replaceChildren(...selection.map(i=>new Option((session.stores?rows[i].store+' · ':'')+rows[i].status,String(i))));
   show('chooseLabel',selection.length>1);
   if(selection.length>1) {
-    $('choose').prepend(new Option('Chọn trạng thái trên tem',''));$('choose').value='';
+    $('choose').prepend(new Option(session.stores?'Chọn siêu thị và trạng thái':'Chọn trạng thái trên tem',''));$('choose').value='';
   }
   show('qtyHelp',!!session.shared && !row.serial);
   $('qty').value='1';$('qty').readOnly=!!row.serial;
@@ -677,9 +812,14 @@ function found(raw,continuous=false) {
 function configureRow() {
   const selected=$('choose').value;
   if(session.shared && selected!=='' && state.last.has(+selected))sync();
+  if(selected!==''){
+    const row=rows[selected];
+    $('product').replaceChildren(el('h3',row.name),el('div',row.sku+(row.serial?' · '+row.serial:'')),
+      el('small',row.department+' › '+row.group));
+  }
   $('actual').disabled=selected==='';
   $('actual').value=selected===''?'':rows[selected].status;
-  $('reference').textContent=selected===''?'Có nhiều trạng thái cho mã này.':rows[selected].status+
+  $('reference').textContent=selected===''?'Mã có nhiều dòng. Chọn đúng dòng tồn trước khi ghi.':(session.stores?rows[selected].store+' · '+rows[selected].shop+' · ':'')+rows[selected].status+
     ' · Tồn '+number(rows[selected].expected)+' · Đã đếm '+number((state.totals.get(+selected)||0)/C.scale);
   const last=selected!=='' && state.last.get(+selected);
   show('lastCount',!!last);
@@ -758,7 +898,7 @@ $('retry').onclick=()=>run($('retry'),submitPending);
 function groupOptions() {
   options('group',rows.filter(r=>!$('department').value||r.department===$('department').value).map(r=>r.group),'Mọi nhóm hàng');
 }
-for(const id of ['department','group','status','resultFilter','search','staffFilter'])$(id).oninput=()=>{
+for(const id of ['department','group','status','resultFilter','search','staffFilter','siteFilter'])$(id).oninput=()=>{
   if(id==='department')groupOptions();page=0;renderReport();
 };
 $('prev').onclick=()=>{page--;renderReport();};
@@ -769,6 +909,7 @@ function renderReport(){
   const categories=['department','group','status'].map(k=>[k,$(k).value]);
   let uncounted=0,check=0;
   rows.forEach((r,i)=>{
+    if($('siteFilter').value && $('siteFilter').value!==r.store)return;
     if($('staffFilter').value && (session.shared?state.last.get(i)?.user:ownerOf(i)?.name)!==$('staffFilter').value)return;
     if(categories.some(([k,v])=>v && r[k]!==v))return;
     if(q && !clean(r.sku+' '+r.serial+' '+r.name).includes(q))return;
@@ -785,7 +926,7 @@ function renderReport(){
   $('results').replaceChildren(...result.slice(page*20,page*20+20).map(([i,kind])=>{
     const r=rows[i], div=el('article','','item'), last=state.last.get(i);
     div.append(bar(el('b',r.name),el('span',labels[kind],'tag '+kind)),
-      el('small',r.sku+(r.serial?' · '+r.serial:'')),el('small',r.department+' › '+r.group),
+      el('small',r.sku+(r.serial?' · '+r.serial:'')),el('small',(session.stores?r.store+' · ':'')+r.department+' › '+r.group),
       el('span',r.status+' · Tồn '+number(r.expected)+' · Đếm '+(last?number(count(i)):'—')));
     if(session.team && !session.shared)div.append(el('small','Phụ trách · '+ownerOf(i).name));
     if(last)div.append(el('small',prior(last)+(last.changed?' · Thực tế '+last.actual:'')));
@@ -890,4 +1031,5 @@ if(trial){
   });
   select.onchange();
 }
+if(lobby)openDoor();
 })();

@@ -191,3 +191,15 @@ hr{border:none;border-top:1px solid var(--line);margin:23px 0}
 #trial select,#liveSample button{margin:8px 0 0}
 #commonMode input{min-height:0;width:18px;height:18px}
 #trial p{margin:6px 0 12px}
+
+#oneStart{margin:4px 0 6px}
+#oneLead{margin-bottom:13px}
+#fastDesk,#oneInvite{margin:0 0 18px}
+#fastDesk>.bar{margin-bottom:8px}
+#oneInvite .actions{flex-wrap:wrap}
+#oneSummary,#doorInfo{white-space:pre-line;overflow-wrap:anywhere}
+#desk.fast .columns{grid-template-columns:minmax(0,1fr)}
+#desk.fast #sessions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:10px}
+#desk.fast #sessions article{min-width:0;overflow-wrap:anywhere}
+#doorEntry select{font-size:18px}
+#siteFilter{grid-column:1/-1}

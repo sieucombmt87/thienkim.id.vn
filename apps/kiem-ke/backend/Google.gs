@@ -45,7 +45,10 @@ function googleDb_() {
       const log=ss.insertSheet('NhatKy');
       const header=['JSON',m.shared?'Thời gian VN':'Thời gian UTC','User','Thao tác',
         'Mã quét','Số lượng','Trạng thái thực','Ghi chú','Mã lượt','Lượt bị hủy'];
-      if(m.shared)header.push('Còn hiệu lực','Số QR','Dòng tồn gốc');
+      if(m.shared){
+        header.push('Còn hiệu lực','Số QR','Dòng tồn gốc','Mã siêu thị','Trạng thái gốc');
+        m.logVersion=2;
+      }
       log.getRange(1,1,1,header.length).setValues([header]);
       log.setFrozenRows(1);
       log.hideColumns(1);
@@ -56,7 +59,7 @@ function googleDb_() {
         const data=[
           ['MÃ SIÊU THỊ', 'DÒNG TỒN', 'ĐÃ KIỂM', 'CÒN LẠI', 'SỐ LƯỢNG ĐẾM'],
           [safe(m.store),m.size,'=COUNTIF(NhatKy!K2:K,"count")+COUNTIF(NhatKy!K2:K,"empty")','=B2-C2','=SUMIF(NhatKy!K2:K,"count",NhatKy!F2:F)'],
-          ['SỐ QR','NHÂN VIÊN','DÒNG ĐÃ ĐẾM','SỐ LƯỢNG','NGOÀI DANH SÁCH']
+          [m.door?'STT':'SỐ QR','NHÂN VIÊN','DÒNG ĐÃ ĐẾM','SỐ LƯỢNG','NGOÀI DANH SÁCH']
         ];
         m.team.forEach((person,i)=>{
           const ref='A'+(i+4);
@@ -69,10 +72,16 @@ function googleDb_() {
         summary.getRange(4,2,m.team.length,1).setNumberFormat('@');
         summary.getRange(1,1,data.length,5).setValues(data);
         summary.setFrozenRows(3);
+        if(m.door && m.cloud){
+          const url='https://thienkim.id.vn/apps/kiem-ke/#join='+m.id+'.'+m.door+'&cloud='+m.cloud+'&chung=1';
+          summary.getRange(data.length+2,1,2,2).setValues([
+            ['Link quét chung',url],['Chỉ gửi link cho nhân viên','Chọn NV01–NV20 rồi bấm Quét hàng. Giữ riêng bảng tính.']
+          ]);
+        }
         summary.setColumnWidths(1,5,174);summary.setColumnWidth(2,248);
-        log.setColumnWidths(2,12,155);log.setColumnWidth(2,200);log.setColumnWidth(8,250);
+        log.setColumnWidths(2,14,155);log.setColumnWidth(2,200);log.setColumnWidth(8,250);
         stock.setColumnWidths(1,9,165);stock.setColumnWidth(6,300);
-        for(const [sheet,row,width] of [[summary,1,5],[summary,3,5],[stock,1,10],[log,1,13]]){
+        for(const [sheet,row,width] of [[summary,1,5],[summary,3,5],[stock,1,10],[log,1,15]]){
           sheet.getRange(row,1,1,width).setBackground('#edf0f2').setFontWeight('bold');
         }
         ss.setActiveSheet(summary);
@@ -119,6 +128,8 @@ function googleDb_() {
             // An undo is a new row. Let Sheets recalculate without updating any previous record.
             a.push('=IF(COUNTIF(J$2:J,I'+r+')>0,"undo",D'+r+')',e.slot==null?'':e.slot+1,e.line??'');
           }
+          if(m.logVersion===2)a.push(safe(e.store||''),safe(e.sourceStatus||''));
+          if(m.logVersion===2)log.getRange(n+2,14,1,2).setNumberFormat('@');
           log.getRange(n+2,5).setNumberFormat('@');
           log.getRange(n+2,1,1,a.length).setValues([a]);
         }
@@ -127,7 +138,7 @@ function googleDb_() {
   };
 }
 function doGet() {
-  return ContentService.createTextOutput(JSON.stringify({ok:true,service:'TK-Inventory',teamVersion:1,sharedLimit:20}))
+  return ContentService.createTextOutput(JSON.stringify({ok:true,service:'TK-Inventory',teamVersion:1,sharedLimit:20,oneLink:true}))
     .setMimeType(ContentService.MimeType.JSON);
 }
 function doPost(e) {

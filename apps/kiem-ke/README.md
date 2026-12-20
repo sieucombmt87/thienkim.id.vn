@@ -2,6 +2,12 @@
 
 Ứng dụng độc lập trong `apps/kiem-ke/`. Xem [quy trình cho người kiểm kê](guide.html). Trang `app/kiem-ke/` chuyển đến trang này. Không dùng API đăng nhập và cơ sở dữ liệu của các ứng dụng cũ.
 
+## Nhập nhanh từ Excel
+
+[Quản lý mở ca](https://thienkim.id.vn/apps/kiem-ke/?chung=1) bằng khóa kiểm kê, chọn một file .xlsx, kiểm tra phạm vi rồi bấm **Mở ca kiểm chung**. Hệ thống giữ nguyên siêu thị, trạng thái, số dòng nguồn và IMEI. Xem [hướng dẫn](guide.html#one).
+
+Một liên kết chung cho cả ca, nhân viên tự chọn NV01–NV20. Đây là mã ghi nhận, không xác thực danh tính. Người có link xem được tồn và lịch sử ca. Giữ riêng Sheet của quản lý. Khi dùng Web App, link cho nhân viên có trong TongHop. Chốt ca để ngừng nhận quét. Muốn cố định danh tính theo QR, dùng tùy chọn QR riêng.
+
 ## Kiểm chung 2–20 người
 
 - [Mô phỏng không ghi dữ liệu](https://thienkim.id.vn/apps/kiem-ke/?mau=chung) và [hướng dẫn ca thật](guide.html#shared). Chọn Wi-Fi hoặc Google Sheets. Dùng QR riêng, không chia ngành. Nhân viên được xem toàn bộ tồn và nhật ký của ca. QR đại diện người cầm liên kết, không xác thực danh tính cá nhân.

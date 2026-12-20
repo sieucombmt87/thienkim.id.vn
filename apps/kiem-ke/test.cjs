@@ -194,6 +194,38 @@ test('Apps Script giả lập dùng chung quy tắc, nhật ký qua ranh giới 
   assert.ok(send('undo',{id:common.id,shop:pilot.shop,request:random(),target:one.event.id,note:'Kiểm lại',after:2}).ok);
   assert.equal(scan(1).event.user,'NV02');
   assert.equal(scan(2).first.user,'NV02');
+  assert.equal(env.doGet().oneLink,true);
+  const multi=[sample(),{...sample(),store:'002',shop:'Điểm B'},sample('IMEI-1')];
+  const spec={label:'Kiểm chung',request:random(),door:random(),shared:true,team:C.staff(random),
+    rows:multi,...C.stockScope(multi),cloud:'fixture0123456789'};
+  const shift2=send('create',spec).session;
+  assert.equal(send('create',spec).session.id,shift2.id);
+  const ticket=shift2.id+'.'+spec.door;
+  assert.equal(sheets.TongHop.rows[24][1],'https://thienkim.id.vn/apps/kiem-ke/#join='+ticket+'&cloud='+spec.cloud+'&chung=1');
+  const badge={key:ticket,id:shift2.id,...C.stockScope(multi)};
+  const roster=send('roster',badge);
+  assert.equal(roster.names.length,20);
+  for(const name of ['door','team','sheetUrl'])assert.equal(roster.session[name],undefined);
+  assert.equal(send('roster',{...badge,key:shift2.id+'.'+random()}).ok,false);
+  assert.equal(send('load',{...badge,id:common.id}).ok,false);
+  assert.equal(send('load',{...badge,key}).ok,false);
+  assert.equal(send('load',{...badge,user:'NV21'}).ok,false);
+  assert.equal(send('load',badge).rows.length,3);
+  assert.equal(send('list',badge).ok,false);
+  assert.equal(send('close',{...badge,request:random(),after:0}).ok,false);
+  const first={...badge,request:random(),row:0,code:'0203',actual:'Mới',qty:1,after:0};
+  assert.equal(send('count',first).event.user,'NV01');
+  assert.equal(send('count',first).replay,true);
+  const second={...first,user:'NV20',request:random()};
+  assert.equal(send('count',second).first.user,'NV01');
+  assert.equal(send('count',{...second,row:1,request:random()}).event.store,'002');
+  assert.deepEqual(Array.from(sheets.NhatKy.rows[1]).slice(13),['001','Mới']);
+  assert.deepEqual(Array.from(sheets.NhatKy.rows[2]).slice(13),['002','Mới']);
+  assert.equal(send('close',{...badge,key:admin,request:random(),after:2}).ok,true);
+  assert.equal(send('roster',badge).ok,false);
+  assert.equal(send('load',badge).ok,false);
+  assert.equal(send('sync',{...badge,after:2}).closed,true);
+  assert.equal(send('count',{...second,row:2,code:'IMEI-1',request:random()}).ok,false);
   assert.equal(locked,false);
 });
 

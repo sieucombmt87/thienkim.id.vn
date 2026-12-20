@@ -7,15 +7,15 @@
   <meta name="referrer" content="no-referrer">
   <title>Kiểm kê • Thiên Kim</title>
   <link rel="icon" href="icon.svg">
-  <link rel="stylesheet" href="style.css?v=shared2">
-  <script defer src="config.js"></script>
+  <link rel="stylesheet" href="style.css?v=one1">
+  <script defer src="config.js?v=one1"></script>
   <script defer src="vendor/xlsx-0.20.3.min.js"></script>
   <script defer src="vendor/zxing.min.js"></script>
-  <script defer src="core.js?v=shared2"></script>
-  <script defer src="backend/service.js?v=shared2"></script>
-  <script defer src="device.js?v=shared2"></script>
+  <script defer src="core.js?v=one1"></script>
+  <script defer src="backend/service.js?v=one1"></script>
+  <script defer src="device.js?v=one1"></script>
   <script defer src="camera.js"></script>
-  <script defer src="app.js?v=shared2"></script>
+  <script defer src="app.js?v=one1"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -64,8 +64,10 @@
       <div class="eyebrow" id="service"></div>
       <h2>Vào đợt kiểm kê</h2>
       <div id="deviceEntry" hidden>
+        <button id="oneStart" type="button" hidden>Kiểm chung từ Excel</button>
+        <p id="oneLead" class="hint" hidden>Quản lý nhập một lần. Cả đội mở một liên kết và cùng quét.</p>
         <a id="demoLink" href="?mau=chung">Thử kiểm chung · 20 người, 1.000 SKU</a>
-        <button id="deviceStart" type="button">Kiểm kê bằng file Excel</button>
+        <button id="deviceStart" type="button" class="light">Kiểm kê bằng file Excel</button>
         <p class="hint">Chế độ file riêng cho 2–10 người. Muốn báo trùng giữa các điện thoại, chọn Google Sheets hoặc máy chủ Wi-Fi.</p>
         <button id="takeJob" type="button" class="light">Nhận phiếu kiểm trên điện thoại</button>
         <input type="file" id="jobFile" accept=".json,application/json" hidden>
@@ -73,6 +75,13 @@
       </div>
       <p id="ticketNote" class="note" hidden>Phiếu kiểm riêng. Xác nhận đúng người phụ trách và siêu thị trước khi quét.</p>
       <div class="switch"><button id="worker" aria-pressed="true">Nhân viên</button><button id="manager" aria-pressed="false">Quản lý</button></div>
+      <form id="doorEntry" class="stack" hidden>
+        <div class="note" id="doorInfo">Đang tải thông tin ca…</div>
+        <label id="doorName" hidden>Mã nhân viên của bạn<select id="badge" required></select></label>
+        <p class="hint">Mỗi người dùng một mã riêng suốt ca. Chọn đúng mã của mình. Cả nhóm kiểm chung tất cả các mặt hàng.</p>
+        <button id="scanNow" disabled>Quét hàng</button>
+        <button id="retryDoor" type="button" class="light" hidden>Tải lại ca</button>
+      </form>
       <form id="login" class="stack">
         <label id="storeField">Mã siêu thị<input id="store" required inputmode="numeric" maxlength="24" placeholder="Nhập mã tại điểm đếm"></label>
         <label id="userField">User<input id="username" type="text" required maxlength="100" autocomplete="off" autocapitalize="off" placeholder="Nhập tên hoặc mã nhân viên"></label>
@@ -95,6 +104,17 @@
     <h1>Quản lý kiểm kê</h1>
     <p id="deviceNote" hidden class="note">Kiểm kê trên máy này. Đợt và nhật ký lưu trong trình duyệt. Hãy xuất Excel trước khi xóa dữ liệu trình duyệt hoặc đóng cửa sổ riêng tư.</p>
     <button class="link" id="stopServer" hidden>Dừng máy chủ trên máy này</button>
+    <section id="fastDesk" hidden>
+      <div class="bar"><h2>Một file cho cả ca</h2><button type="button" class="link" id="modeSwitch">Tùy chọn khác</button></div>
+      <form id="quickCreate" class="card stack" hidden>
+        <p>Chọn file tồn gốc. Hệ thống tạo bảng theo dõi và một liên kết chung cho NV01–NV20. Bạn có thể dùng ít hơn 20 mã.</p>
+        <label>File tồn kho Excel<input type="file" accept=".xlsx" id="oneExcel" required></label>
+        <label id="chooseStores" hidden>Phạm vi kiểm<select id="stores"></select></label>
+        <div id="oneSummary" class="note" role="status" hidden></div>
+        <p class="hint">Tất cả trạng thái được giữ nguyên. Người có liên kết xem được tồn và IMEI trong ca và tự chọn mã nhân viên. Chỉ gửi link nội bộ.</p>
+        <button id="makeCommon" disabled>Mở ca kiểm chung</button>
+      </form>
+    </section>
     <div id="liveSample" class="note" hidden>
       <b>Hàng lẫn nhiều nhóm</b> · Dùng QR riêng để mọi người kiểm cùng một danh sách.
       <button type="button" class="light small" id="createPilot">Tạo đợt thử 20 QR</button>
@@ -151,12 +171,19 @@
       <label>Vai trò thử nghiệm<select id="testUser"></select></label>
       <a href="./">Về kiểm kê thật</a>
     </div>
-    <p id="commonNotice" class="note" hidden>Kiểm chung · Mỗi IMEI ghi một lần. Với mã hàng thông thường, nhập tổng số lượng cùng trạng thái một lần. Nếu phát hiện thêm hàng, báo quản lý kiểm lại.</p>
+    <p id="commonNotice" class="note" hidden>Kiểm chung · Mỗi IMEI ghi một lần. Hàng không có IMEI cần cộng đủ số lượng ở mọi vị trí cùng siêu thị và trạng thái. Nếu phát hiện thêm hàng, báo quản lý kiểm lại.</p>
+    <div class="card stack" id="oneInvite" hidden>
+      <h2>Gửi một liên kết cho cả đội</h2>
+      <p>Mỗi người mở liên kết, chọn đúng mã nhân viên rồi bấm Quét hàng. Không cần nhận file hoặc chia nhóm hàng.</p>
+      <div class="actions"><button type="button" id="copyDoor">Sao chép link chung</button>
+      <button type="button" class="light" id="showDoor">Hiện QR chung</button></div>
+      <p class="hint">Giữ kín liên kết. Mọi người trong ca nhìn thấy toàn bộ tồn và nhật ký chung.</p>
+    </div>
     <section class="card stack" id="roster" hidden>
       <div class="bar"><h2 id="rosterTitle">Phân công &amp; tiến độ</h2><span id="headcount"></span></div>
       <p id="teamHint" class="hint"></p>
       <a id="sheetLink" target="_blank" rel="noopener noreferrer" hidden>Mở Google Sheets theo dõi trực tiếp ↗</a>
-      <div id="workers"></div>
+      <details id="teamDetails" open><summary>Xem tiến độ từng nhân viên</summary><div id="workers"></div></details>
       <div id="receive" hidden>
         <label>Nhập kết quả của nhân viên (.json)<input id="returned" type="file" multiple accept=".json,application/json"></label>
         <p class="note" id="importNote" role="status" hidden></p>
@@ -194,6 +221,7 @@
     <section class="card" id="report" hidden>
       <div class="bar"><h2>Đối chiếu</h2><button id="download" class="light small">Xuất Excel</button></div>
       <div class="filters">
+        <select id="siteFilter" aria-label="Lọc theo siêu thị" hidden></select>
         <select id="staffFilter" aria-label="Người phụ trách" hidden></select>
         <input id="search" type="search" placeholder="Tên hàng, mã, IMEI" aria-label="Tìm sản phẩm">
         <select id="resultFilter" aria-label="Kết quả"><option value="">Mọi kết quả</option><option value="unseen">Chưa đếm</option>
@@ -216,8 +244,8 @@
   <form id="countForm" class="stack">
     <div class="bar"><div class="eyebrow" id="kind"></div><button type="button" id="cancel" class="light small">Bỏ qua</button></div>
     <div id="product"></div>
-    <label id="chooseLabel">Trạng thái trong file<select id="choose" required></select></label>
-    <p id="qtyHelp" class="note" hidden>Nhập tổng số lượng thực đếm cho mã và trạng thái đã chọn. Lượt sau sẽ bị chặn.</p>
+    <label id="chooseLabel"><span id="chooseCaption">Trạng thái trong file</span><select id="choose" required></select></label>
+    <p id="qtyHelp" class="note" hidden>Cộng đủ số lượng ở mọi vị trí của mã hàng này trong cùng siêu thị và trạng thái. Mỗi dòng chỉ được ghi một lần.</p>
     <div id="reference"></div><div id="lastCount" class="note warn" hidden></div>
     <label>Trạng thái thực tế<select id="actual" required></select></label>
     <label>Số lượng đếm thêm<input id="qty" required inputmode="decimal" autocomplete="off"></label>
