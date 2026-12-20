@@ -28,14 +28,28 @@ function stockService(db, p) {
   const ok = data=>Object.assign({ok:true},data);
   const info = m=>({
     id:m.id,store:m.store,shop:m.shop,time:m.time,size:member?member.size:m.size,label:m.label,scope:m.scope||'',
+    ...(m.shared?{shared:true}:{}),
+    ...(manager && db.sheetUrl && m.location?{sheetUrl:db.sheetUrl(m)}:{}),
     ...(manager && m.team?{team:m.team}:{}),...(member?{assigned:member.name}:{})
   });
   const safe = f=>db.lock(f);
-  if(manager && p.action==='list') return ok({teamVersion:1,join:db.join,sessions:db.list().map(info).sort((a,b)=>b.time.localeCompare(a.time))});
+  if(manager && p.action==='list') return ok({teamVersion:1,sharedLimit:20,join:db.join,sessions:db.list().map(info).sort((a,b)=>b.time.localeCompare(a.time))});
   if(manager && p.action==='create') {
     let rows = C.validate(p.rows);
     let team;
-    if(p.team!=null){
+    const shared=p.shared===true;
+    if(shared){
+      check(Array.isArray(p.team) && p.team.length>=2 && p.team.length<=20 && p.slots==null,
+        'Kiểm chung cần 2–20 QR riêng và không chia dòng.');
+      const names=new Set([norm('Quản lý')]),keys=new Set();
+      team=p.team.map(person=>{
+        const name=text(person.name,40,'tên nhân viên');
+        check(!names.has(norm(name)) && !/^[=+@'-]/.test(name),'Dùng mã nhân viên khác nhau, bắt đầu bằng chữ hoặc số.');
+        check(typeof person.key==='string' && /^[a-f0-9]{32}$/.test(person.key) && !keys.has(person.key),'Mỗi người cần một QR khác nhau.');
+        names.add(norm(name));keys.add(person.key);
+        return {name,key:person.key,size:rows.length};
+      });
+    }else if(p.team!=null){
       check(Array.isArray(p.team) && p.team.length>=2 && p.team.length<=10,'Cần từ 2 đến 10 nhân viên.');
       const buckets=p.team.map(()=>[]), owners=new Map();
       check(Array.isArray(p.slots) && p.slots.length===rows.length,'Thiếu phân công.');
@@ -67,10 +81,10 @@ function stockService(db, p) {
       const id=db.hash('import:'+seed).slice(0,10);
       const old=db.get('session:'+id);
       if(old) {
-        check(old.seed===seed && old.store===p.store && old.label===label && (old.scope||"")===scope && JSON.stringify(old.team)===JSON.stringify(team),'Trùng mã đợt. Thử lại.');
+        check(old.seed===seed && !!old.shared===shared && old.store===p.store && old.label===label && (old.scope||"")===scope && JSON.stringify(old.team)===JSON.stringify(team),'Trùng mã đợt. Thử lại.');
         return ok({session:info(old)});
       }
-      const m={id,seed,team,store:p.store,shop:p.shop,label,scope,time:new Date().toISOString(),size:rows.length};
+      const m={id,seed,team,shared,store:p.store,shop:p.shop,label,scope,time:new Date().toISOString(),size:rows.length};
       m.location=db.create(m,rows);
       db.put('session:'+id,m);
       return ok({session:info(m)});
@@ -85,7 +99,8 @@ function stockService(db, p) {
   // A worker has private row numbers and a private event cursor.
   const open=()=>{
     const full=db.open(meta);
-    if(!member)return full;
+    // Shared shifts use the same row numbers and log for every QR.
+    if(!member || meta.shared)return full;
     const offset=member.offset;
     let length;
     return {
@@ -141,6 +156,11 @@ function stockService(db, p) {
       const actual=text(p.actual,100,'trạng thái thực tế');
       const qty=C.quantity(p.qty);
       check(typeof p.qty==='number' && qty>0 && qty===p.qty && (!row.serial || qty===1),'Số đếm không hợp lệ.');
+      // Validate under the same lock as the append, even for stale mobile clients.
+      if(meta.shared && state.last.has(p.row)){
+        const first=state.last.get(p.row);
+        return {ok:false,code:'duplicate',error:'Đã kiểm bởi '+first.user,first,after:p.after,events:events.slice(p.after)};
+      }
       if(row.serial && state.last.get(p.row)?.kind==='count') {
         return {ok:false,code:'duplicate',error:'Trùng IMEI',first:state.last.get(p.row)};
       }
@@ -168,7 +188,9 @@ function stockService(db, p) {
     } else {
       check(p.after===events.length,'Vừa có lượt mới. Đồng bộ rồi xác nhận chốt lại.');
     }
-    if(meta.team && manager && event.kind!=='close') {
+    if(meta.shared && row)event.line=row.line;
+    if(meta.shared && member)event.slot=slot;
+    if(meta.team && !meta.shared && manager && event.kind!=='close') {
       event.slot=event.kind==='undo' ? state.active.get(event.target).slot :
         meta.team.findIndex(a=>event.row>=a.offset && event.row<a.offset+a.size);
     }

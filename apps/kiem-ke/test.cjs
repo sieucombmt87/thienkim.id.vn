@@ -93,21 +93,23 @@ test('Apps Script giả lập dùng chung quy tắc, nhật ký qua ranh giới 
     constructor(){this.rows=[];}
     setName(n){sheets[n]=this;return this;}
     setFrozenRows(){}
+    setColumnWidths(){}
+    setColumnWidth(){}
     hideColumns(){}
     getMaxRows(){return 1000;}
     getLastRow(){return this.rows.length;}
     getRange(r,c,h=1,w=1){
       const rows=this.rows;
-      return {setNumberFormat(){return this;},
+      return {setNumberFormat(){return this;},setBackground(){return this;},setFontWeight(){return this;},
         setValues(values){values.forEach((v,i)=>{rows[r-1+i]=v;});return this;},
         getValue(){return rows[r-1][c-1];},
         getValues(){return rows.slice(r-1,r+h-1).map(a=>a.slice(c-1,c+w-1));}};
     }
   }
   let admin,locked=false;
-  const book={getId:()=>1,getSheets:()=>[new Sheet()],insertSheet:n=>new Sheet().setName(n),getSheetByName:n=>sheets[n]};
+  const book={setSpreadsheetLocale(){},setSpreadsheetTimeZone(){},setActiveSheet(){},getId:()=>1,getSheets:()=>[new Sheet()],insertSheet:n=>new Sheet().setName(n),getSheetByName:n=>sheets[n]};
   const env={
-    console:{log:t=>{admin=t.split(' ').pop();}},
+    console:{log:t=>{if(!admin)admin=t.split(' ').pop();}},
     PropertiesService:{getScriptProperties:()=>({
       getProperty:k=>properties.get(k),setProperty:(k,v)=>properties.set(k,v),
       deleteProperty:k=>properties.delete(k),getProperties:()=>Object.fromEntries(properties)
@@ -122,6 +124,8 @@ test('Apps Script giả lập dùng chung quy tắc, nhật ký qua ranh giới 
   vm.createContext(env);
   for(const file of ['core.js','backend/service.js','backend/Google.gs'])vm.runInContext(fs.readFileSync(path.join(__dirname,file),'utf8'),env);
   env.setupInventory();
+  assert.equal(sheets.TongHop.rows[22][1],'NV20');
+  assert.throws(()=>env.setupInventory(),/Đã có khóa/);
   const send=(action,data={})=>env.doPost({postData:{length:500,contents:JSON.stringify({action,key:admin,user:'NV01',store:'001',shop:'Điểm A',...data})}});
   const {id}=send('create',{request:random(),label:'Test',scope:'Mới',rows:[sample('X1'),sample('','Mới',100)]}).session;
   const key=send('list').join;
@@ -162,6 +166,34 @@ test('Apps Script giả lập dùng chung quy tắc, nhật ký qua ranh giới 
   const gathered=send('load',{id:shift.id});
   assert.equal(gathered.events.length,10);
   gathered.events.forEach((v,i)=>assert.equal(v.row,100*i));
+  assert.equal(locked,false);
+  cache.clear();
+  const pilot=C.pilot(random);
+  const common=send('create',pilot).session;
+  assert.equal(common.shared,true);
+  assert.ok(common.sheetUrl.includes('/spreadsheets/d/'));
+  assert.equal(sheets.TongHop.rows.length,23);
+  assert.equal(sheets.TongHop.rows[1][1],1000);
+  assert.equal(sheets.TongHop.rows[22][1],'NV20');
+  const scan=(who,code='TK0001',row=0)=>send('count',{...e,id:common.id,request:random(),after:0,
+    key:common.id+'.'+pilot.team[who].key,shop:pilot.shop,row,code});
+  const one=scan(0);
+  assert.equal(one.event.user,'NV01');
+  for(let i=1;i<20;i++){
+    const dupe=scan(i);
+    assert.equal(dupe.code,'duplicate');
+    assert.equal(dupe.first.user,'NV01');
+    assert.equal(dupe.first.time,one.event.time);
+    assert.equal(dupe.events.length,1);
+  }
+  assert.equal(scan(19,'TK0002',1).event.user,'NV20');
+  assert.equal(sheets.NhatKy.rows.length,3);
+  assert.equal(sheets.NhatKy.rows[2][11],20);
+  assert.match(sheets.NhatKy.rows[2][10],/COUNTIF/);
+  assert.equal(sheets.NhatKy.rows[2][12],3);
+  assert.ok(send('undo',{id:common.id,shop:pilot.shop,request:random(),target:one.event.id,note:'Kiểm lại',after:2}).ok);
+  assert.equal(scan(1).event.user,'NV02');
+  assert.equal(scan(2).first.user,'NV02');
   assert.equal(locked,false);
 });
 
@@ -287,4 +319,48 @@ test('10 điện thoại gửi đồng thời bằng 10 mã riêng qua HTTP nộ
   assert.equal(replies.filter(r=>r.replay).length,10);
   assert.equal(call('load').events.length,10);
   replies.forEach((r,i)=>{assert.equal(r.event.user,session.team[i%10].name);assert.equal(r.events.length,1);});
+});
+
+test('20 QR kiểm chung, cùng gửi một mã, gửi lại sau mất mạng, hủy và chốt',async t=>{
+  const admin=random(),db=database(':memory:',admin),http=server(db);
+  await new Promise(r=>http.listen(0,'127.0.0.1',r));
+  t.after(()=>{http.close();db.close();});
+  const url='http://127.0.0.1:'+http.address().port+base+'api';
+  const spec=C.pilot(random);
+  spec.rows[0].expected=10;
+  spec.rows.push({...spec.rows[0],status:'Cũ'});
+  spec.rows[5].serial='X-A';
+  const {session}=service(db,{...spec,key:admin});
+  const {id,store,shop}=session;
+  assert.throws(()=>service(db,{...spec,request:random(),key:admin,team:spec.team.concat(spec.team[0])}));
+  const post=async(action,key,more={})=>(await fetch(url,{method:'POST',body:JSON.stringify({
+    action,id,key,store,shop,user:'Ghi đè tên',after:0,request:random(),...more
+  })})).json();
+  const keys=spec.team.map(p=>id+'.'+p.key);
+  const who=await post('identify',keys[19]);
+  assert.ok(who.session.shared);assert.equal(who.user,'NV20');assert.equal(who.session.team,undefined);
+  assert.equal(who.session.sheetUrl,undefined);
+  assert.equal((await post('load',keys[0])).rows.length,1001);
+  assert.equal((await post('load',keys[19])).rows.length,1001);
+  for(const act of ['close','list','undo','empty','create'])assert.equal((await post(act,keys[0])).ok,false);
+  for(const bad of [db.join,id+'.'+random()])assert.equal((await post('load',bad)).ok,false);
+  const scan={row:0,qty:3,code:'TK0001',actual:'Mới'};
+  const race=await Promise.all(keys.map(k=>post('count',k,scan)));
+  const winner=race.findIndex(r=>r.ok),first=race[winner].event;
+  assert.equal(race.filter(r=>r.ok).length,1);
+  assert.equal(race.filter(r=>r.code==='duplicate' && r.first.id===first.id && r.first.user===first.user).length,19);
+  assert.equal((await post('count',keys[winner],{...scan,request:first.id})).replay,true);
+  const again=await post('count',keys[winner],scan);
+  assert.equal(again.code,'duplicate');
+  assert.ok((await post('count',keys[0],{...scan,row:1000,actual:'Cũ'})).ok);
+  const imei={...scan,row:5,code:'X-A',qty:1};
+  assert.ok((await post('count',keys[6],imei)).ok);
+  assert.equal((await post('count',keys[2],imei)).first.user,'NV07');
+  assert.ok((await post('undo',admin,{target:first.id,note:'Kiểm lại'})).ok);
+  assert.ok((await post('count',keys[10],scan)).ok);
+  const log=(await post('sync',admin)).events;
+  assert.equal(log.length,5);assert.equal(C.summarize(log).last.size,3);
+  assert.equal(C.summarize(log).totals.get(0),3*C.scale);
+  assert.ok((await post('close',admin,{after:5})).ok);
+  assert.equal((await post('count',keys[15],scan)).ok,false);
 });

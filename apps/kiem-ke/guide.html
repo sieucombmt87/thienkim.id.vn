@@ -2,21 +2,32 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Hướng dẫn kiểm kê • Thiên Kim</title><link rel="stylesheet" href="style.css?v=team1"><link rel="icon" href="icon.svg">
-  <script defer src="setup.js?v=team1"></script>
+  <title>Hướng dẫn kiểm kê • Thiên Kim</title><link rel="stylesheet" href="style.css?v=shared2"><link rel="icon" href="icon.svg">
+  <script defer src="setup.js?v=shared2"></script>
 </head>
 <body><main class="wrap"><article class="card guide">
   <a href="./">← Về trang kiểm kê</a>
   <h1>Kiểm kê theo ca</h1>
   <p class="note">Chọn một siêu thị, một mốc tồn và một cách nhận kết quả cho cả đợt. Khi bạn không thể để máy tính chạy suốt ca, hãy dùng phiếu file hoặc Google Sheets.</p>
-  <p><a href="#team">Chia cho 10 nhân viên</a> · <a href="#apps-script">Đồng bộ trực tuyến</a> · <a href="#https">Chạy máy chủ Wi-Fi nội bộ</a></p>
+  <p><a href="#shared">Kiểm chung cho 20 người</a> · <a href="#team">Chia phiếu file</a> · <a href="#apps-script">Đồng bộ trực tuyến</a> · <a href="#https">Chạy máy chủ Wi-Fi nội bộ</a></p>
+  <h2 id="shared">Hàng để lẫn · kiểm chung bằng QR riêng</h2>
+  <p><a href="https://thienkim.id.vn/apps/kiem-ke/?mau=chung"><b>Thử ngay với 1.000 SKU</b></a>. Chọn NV01 và nhập TK0001, ghi nhận 1. Chuyển sang NV02, nhập lại TK0001 để xem cảnh báo rồi thử TK0002. Chuyển sang Quản lý để kiểm tra 2 dòng. Trang thử chỉ mô phỏng trên một máy và xóa kết quả khi tải lại.</p>
+  <ol>
+    <li><b>Chọn một nơi nhận kết quả cho cả ca.</b> Dùng <a href="#apps-script">Google Sheets</a> nếu muốn xem từ xa. Nếu cùng Wi-Fi, trên máy tính mở <b>Chay-kiem-ke.cmd</b> trong thư mục apps/kiem-ke, nhấn <b>2</b> rồi mở <a href="http://127.0.0.1:4794/apps/kiem-ke/">trang quản lý trên máy chủ</a>. Nhập khóa từ tệp <code>%LOCALAPPDATA%\ThienKim-KiemKe\khoa-quan-ly.txt</code>. Giữ máy tính thức và cửa sổ máy chủ chạy đến hết ca. Dữ liệu Wi-Fi lưu riêng trên máy, không tự chuyển lên Google.</li>
+    <li>Đăng nhập <b>Quản lý</b>. Mở ca THỬ đã có hoặc bấm <b>Tạo đợt thử 20 QR</b> để thử bằng nhiều điện thoại. Ca thật chọn tệp Excel, mã siêu thị và trạng thái. Giữ cả hai ô <b>Dùng nhiều điện thoại</b> và <b>Kiểm chung</b>. Chọn số người, điền tên hoặc mã nhân viên riêng, xác nhận và tạo đợt.</li>
+    <li>Trong <b>Kiểm chung &amp; tiến độ</b>, mở lần lượt <b>QR riêng</b> để từng người quét hoặc gửi riêng liên kết. Nhân viên xác nhận đúng ca, cửa hàng và tên. Bất kỳ ai giữ QR đều có thể quét dưới tên người đó, xem danh sách, số tồn và nhật ký chung. Không gửi khóa quản lý hay bảng Google cho nhóm.</li>
+    <li>Mọi người kiểm được mọi bộ phận. Quét IMEI riêng từng máy. Nếu chỉ có mã SKU chung, đếm đủ số chiếc cùng trạng thái ở mọi kệ trước khi ghi tổng <b>một lần</b>. Hai chiếc thật có cùng mã vạch không thể phân biệt bằng mã đó. Khi gặp hàng cùng mã ở vị trí khác, báo quản lý đối chiếu thay vì tự cộng.</li>
+    <li>Lượt ghi đầu tiên thắng. Khi trùng, máy báo <b>Đã kiểm bởi</b>, tên, giờ và số lượng. Lượt trùng không cộng. Để sửa, quản lý mở <b>Nhật ký → Hủy lượt</b>, ghi lý do. Nhân viên đồng bộ rồi ghi lại tổng đúng. Nếu mất mạng, chọn <b>Gửi lại cùng lượt</b> đến khi thấy <b>Đã ghi</b>.</li>
+    <li>Kiểm tra tổng ở đầu trang, lọc tên nhân viên trong Đối chiếu. Với Google, bấm <b>Mở Google Sheets theo dõi trực tiếp</b>. Với Wi-Fi, xem tiến độ ở máy quản lý và xuất Excel. Đợi mọi người gửi xong mới chốt vì không thể hủy sau khi chốt.</li>
+  </ol>
+  <p class="note warn">Nếu điện thoại không kết nối được, kiểm tra cùng mạng nội bộ, chế độ cách ly thiết bị và quyền truy cập mạng riêng của máy chủ. Chỉ dùng mạng tin cậy. Xem <a href="#https">hướng dẫn camera Wi-Fi</a> nếu điện thoại chưa tin cậy HTTPS. Không chuyển tiếp cổng Internet.</p>
   <h2 id="team">Kiểm bằng file trên nhiều điện thoại</h2>
   <p><b>Quản lý chỉ cần máy tính lúc chia việc và nhận kết quả.</b> Nhân viên cần mạng để mở trang. Giữ trang đang mở khi quét. Kết quả chỉ về máy quản lý khi bạn nhập file nhân viên gửi.</p>
   <p><b>Thử trước khi kiểm thật</b> · Trong mục <b>Tạo đợt mới</b>, mở <b>Thử với 1.000 SKU mẫu</b>. Tải và chọn lại file đó, nhập mã <code>001</code>, giữ tất cả trạng thái. Chia cho 10 người, giữ phân công mặc định. NV01 thử đếm 1 chiếc mã <code>TK0001</code>, NV02 thử <code>TK0101</code>. Sau khi nhập hai kết quả, báo cáo cần có 2 dòng khớp và 998 dòng chưa đếm.</p>
   <ol>
     <li>Trên <a href="./">trang Kiểm kê</a> bấm <b>Kiểm kê bằng file Excel</b>. Dùng trình duyệt thường trên thiết bị tin cậy. Chọn file .xlsx tối đa 12 MB và 30.000 dòng dữ liệu. Ở trang tính đầu, dòng 1 cần có đủ các cột <b>Mã siêu thị, Tên siêu thị, Ngành hàng, Nhóm hàng, Mã sản phẩm, Tên sản phẩm, IMEI_1, Trạng thái sản phẩm, Số lượng</b>. Giữ mã hàng và IMEI dạng văn bản.</li>
     <li>Nhập mã siêu thị, kiểm tra tên và chọn tất cả hoặc một trạng thái. Các trạng thái khác sẽ nằm ngoài báo cáo của đợt này. Nếu cùng mã xuất hiện ở nhiều trạng thái, hãy kiểm tra đúng tem trước khi ghi.</li>
-    <li>Bật <b>Chia việc cho nhiều điện thoại</b>, chọn 10 người rồi thay NV01…NV10 bằng mã nhân viên. Chọn <b>Ưu tiên giữ nguyên ngành, nhóm hàng</b> nếu nhân viên phụ trách từng bộ phận. Nếu cần cân việc, chọn <b>Chia đều theo số SKU</b>. Ví dụ 1.000 SKU cho 10 người là 100 SKU mỗi người trước khi điều chỉnh. Số dòng IMEI hoặc số sản phẩm thực tế có thể khác nhau.</li>
+    <li>Bật <b>Dùng nhiều điện thoại</b>, chọn 10 người rồi thay NV01…NV10 bằng mã nhân viên. Chọn <b>Ưu tiên giữ nguyên ngành, nhóm hàng</b> nếu nhân viên phụ trách từng bộ phận. Nếu cần cân việc, chọn <b>Chia đều theo số SKU</b>. Ví dụ 1.000 SKU cho 10 người là 100 SKU mỗi người trước khi điều chỉnh. Số dòng IMEI hoặc số sản phẩm thực tế có thể khác nhau.</li>
     <li>Mở <b>Điều chỉnh theo ngành, nhóm và mã</b>. Chọn người cho từng phần. Mọi trạng thái và IMEI của một mã trong đợt đi cùng nhau. Nếu chia một nhóm cho nhiều người, căn cứ vào danh sách mã trong <b>Đối chiếu</b> của từng phiếu. Đặt tên đợt, xác nhận và bấm <b>Tạo đợt kiểm kê</b>.</li>
     <li>Trong <b>Phân công &amp; tiến độ</b>, bấm <b>Tải phiếu riêng</b> cho từng người. Gửi từng file <code>Phieu-…json</code> qua kênh nội bộ được phép. Mỗi file chứa tồn của người nhận. Không gửi cả nhóm, không dùng hai máy cùng một phiếu.</li>
     <li><b>Nhân viên</b> lưu file vào điện thoại. Mở <a href="https://thienkim.id.vn/apps/kiem-ke/">thienkim.id.vn/apps/kiem-ke/</a> bằng Safari hoặc Chrome, bấm <b>Nhận phiếu kiểm trên điện thoại</b>, chọn file rồi xác nhận đúng tên và cửa hàng. Mở camera hoặc nhập mã. Muốn tiếp tục sau khi đóng trang, mở lại chính phiếu đó ở cùng trình duyệt trên cùng máy.</li>
@@ -34,10 +45,10 @@
       <p id="scriptStatus" role="status"></p>
       <details id="manualCopy" hidden><summary>Xem mã hoặc sao chép thủ công</summary><textarea id="source" rows="10" aria-label="Mã Apps Script kiểm kê" readonly spellcheck="false"></textarea></details>
     </li>
-    <li>Chọn hàm <code>setupInventory</code>, bấm <b>Chạy</b>. Kiểm tra tài khoản, mã và quyền Google yêu cầu trước khi chấp thuận. Chỉ chạy thiết lập một lần. Lưu khóa quản lý từ <b>Nhật ký thực thi</b> trong nơi riêng an toàn. Không gửi khóa, ảnh nhật ký hay quyền sửa dự án cho nhân viên.</li>
+    <li>Chọn hàm <code>setupInventory</code>, bấm <b>Chạy</b>. Kiểm tra tài khoản, mã và quyền Google yêu cầu trước khi chấp thuận. Chỉ chạy thiết lập một lần. Hàm tạo ca THỬ 1.000 SKU, 20 QR và bảng Google riêng. Lưu khóa quản lý từ <b>Nhật ký thực thi</b> trong nơi riêng an toàn. Không gửi khóa, ảnh nhật ký hay quyền sửa dự án cho nhân viên.</li>
     <li>Chọn <b>Triển khai → Tùy chọn triển khai mới → Ứng dụng web</b> (Deploy → New deployment → Web app). Chạy dưới tài khoản triển khai. Giao diện gửi yêu cầu không kèm phiên Google. Chỉ chọn <b>Anyone</b> khi quy định của đơn vị cho phép. Giữ bảng và dự án ở chế độ hạn chế. Nếu đơn vị không cho phép điểm truy cập này, dùng phiếu file.</li>
-    <li>Sao chép URL ứng dụng kết thúc bằng <code>/exec</code>. Khi mở thử URL này phải thấy <code>TK-Inventory</code> và <code>teamVersion</code> bằng 1. Nếu đã có dự án kiểm kê, sao lưu mã, cập nhật mã rồi chọn <b>Manage deployments → Edit → New version → Deploy</b>. Giữ khóa cũ và bỏ qua bước tạo khóa.</li>
-    <li>Trên <a href="./">trang Kiểm kê</a>, mở <b>Kết nối Google Sheets</b>. Dán URL vừa kiểm tra và bấm <b>Lưu kết nối trên máy này</b>. Sau khi tải lại, bấm <b>Quản lý</b> và nhập khóa. Chọn Excel, siêu thị và phân công như ở trên. Tạo đợt. Dịch vụ tạo một bảng gồm <code>TonGoc</code> và <code>NhatKy</code>. Không sửa trực tiếp hay sắp xếp hai tab.</li>
+    <li>Sao chép URL ứng dụng kết thúc bằng <code>/exec</code>. Khi mở thử URL này phải thấy <code>TK-Inventory</code> và <code>sharedLimit</code> bằng 20. Nếu đã có dự án kiểm kê, sao lưu mã, cập nhật mã rồi chọn <b>Manage deployments → Edit → New version → Deploy</b>. Giữ khóa cũ và bỏ qua bước tạo khóa.</li>
+    <li>Trên <a href="./">trang Kiểm kê</a>, mở <b>Kết nối Google Sheets</b>. Dán URL vừa kiểm tra và bấm <b>Lưu kết nối trên máy này</b>. Sau khi tải lại, bấm <b>Quản lý</b> và nhập khóa. Mở ca <b>THỬ</b> hoặc tạo mới theo <a href='#shared'>kiểm chung</a>. Mỗi đợt kiểm chung có bảng riêng với <code>TongHop</code> tự tổng hợp các lượt còn hiệu lực, <code>TonGoc</code> chứa tồn ban đầu và <code>NhatKy</code> ghi từng lượt theo giờ Việt Nam. Không sửa, sắp xếp hay xóa dòng trực tiếp.</li>
     <li>Gửi <b>QR riêng</b> hoặc liên kết trong thẻ của từng người qua kênh riêng. Nhân viên mở bằng trình duyệt điện thoại, kiểm tra cửa hàng và người phụ trách rồi quét. Ai có liên kết đều có thể dùng phiếu đó. QR chung không vào được đợt đã chia. Không đăng QR công khai.</li>
     <li>Chạy thử một đợt bằng dữ liệu giả trên các điện thoại trước ca thật. Thử quét sai phần, đếm trùng, mất mạng rồi gửi lại, hủy lượt và chốt. Khi có nhiều lượt cùng lúc, Sheets có thể chờ. Chỉ chuyển sang mã tiếp theo khi thấy <b>Đã ghi</b>. Kiểm tra đủ người đã gửi xong trước khi chốt.</li>
   </ol>

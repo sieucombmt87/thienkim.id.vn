@@ -6,6 +6,9 @@ function setupInventory() {
   props.setProperty('stockJoin',googleRandom_());
   props.setProperty('admin',JSON.stringify(googleHash_(key)));
   console.log('Lưu riêng khóa quản lý kiểm kê: '+key);
+  const trial=stockService(googleDb_(),Object.assign(TKStock.pilot(googleRandom_),{key}));
+  if(!trial.ok)throw new Error('Đã tạo khóa. Tạo ca mẫu từ trang Quản lý.');
+  console.log('Bảng theo dõi mẫu: '+trial.session.sheetUrl);
 }
 function googleRandom_() { return Utilities.getUuid().replace(/-/g,''); }
 function googleHash_(s) {
@@ -16,6 +19,7 @@ function googleDb_() {
   const props=PropertiesService.getScriptProperties();
   const safe=v=>typeof v==='string' && /^[=+\-@']/.test(v) ? "'"+v : v;
   return {
+    sheetUrl:m=>'https://docs.google.com/spreadsheets/d/'+m.location+'/edit',
     join:props.getProperty('stockJoin'), hash:googleHash_,
     get:k=>JSON.parse(props.getProperty(k)||'null'),
     put:(k,v)=>props.setProperty(k,JSON.stringify(v)),
@@ -39,10 +43,40 @@ function googleDb_() {
       stock.setFrozenRows(1);
       stock.hideColumns(10);
       const log=ss.insertSheet('NhatKy');
-      log.getRange(1,1,1,10).setValues([['JSON','Thời gian UTC','User','Thao tác',
-        'Mã quét','Số lượng','Trạng thái thực','Ghi chú','Mã lượt','Lượt bị hủy']]);
+      const header=['JSON',m.shared?'Thời gian VN':'Thời gian UTC','User','Thao tác',
+        'Mã quét','Số lượng','Trạng thái thực','Ghi chú','Mã lượt','Lượt bị hủy'];
+      if(m.shared)header.push('Còn hiệu lực','Số QR','Dòng tồn gốc');
+      log.getRange(1,1,1,header.length).setValues([header]);
       log.setFrozenRows(1);
       log.hideColumns(1);
+      if(m.shared){
+        ss.setSpreadsheetLocale('en_US');
+        ss.setSpreadsheetTimeZone('Asia/Ho_Chi_Minh');
+        const summary=ss.insertSheet('TongHop',0);
+        const data=[
+          ['MÃ SIÊU THỊ', 'DÒNG TỒN', 'ĐÃ KIỂM', 'CÒN LẠI', 'SỐ LƯỢNG ĐẾM'],
+          [safe(m.store),m.size,'=COUNTIF(NhatKy!K2:K,"count")+COUNTIF(NhatKy!K2:K,"empty")','=B2-C2','=SUMIF(NhatKy!K2:K,"count",NhatKy!F2:F)'],
+          ['SỐ QR','NHÂN VIÊN','DÒNG ĐÃ ĐẾM','SỐ LƯỢNG','NGOÀI DANH SÁCH']
+        ];
+        m.team.forEach((person,i)=>{
+          const ref='A'+(i+4);
+          data.push([i+1,safe(person.name),
+            '=COUNTIFS(NhatKy!L2:L,'+ref+',NhatKy!K2:K,"count")',
+            '=SUMIFS(NhatKy!F2:F,NhatKy!L2:L,'+ref+',NhatKy!K2:K,"count")',
+            '=COUNTIFS(NhatKy!L2:L,'+ref+',NhatKy!D2:D,"exception")']);
+        });
+        summary.getRange(2,1).setNumberFormat('@');
+        summary.getRange(4,2,m.team.length,1).setNumberFormat('@');
+        summary.getRange(1,1,data.length,5).setValues(data);
+        summary.setFrozenRows(3);
+        summary.setColumnWidths(1,5,174);summary.setColumnWidth(2,248);
+        log.setColumnWidths(2,12,155);log.setColumnWidth(2,200);log.setColumnWidth(8,250);
+        stock.setColumnWidths(1,9,165);stock.setColumnWidth(6,300);
+        for(const [sheet,row,width] of [[summary,1,5],[summary,3,5],[stock,1,10],[log,1,13]]){
+          sheet.getRange(row,1,1,width).setBackground('#edf0f2').setFontWeight('bold');
+        }
+        ss.setActiveSheet(summary);
+      }
       SpreadsheetApp.flush();
       return ss.getId();
     },
@@ -77,8 +111,14 @@ function googleDb_() {
         },
         append:(e,n)=>{
           if(log.getMaxRows()<n+2) log.insertRowsAfter(log.getMaxRows(),1000);
-          const a=[JSON.stringify(e),e.time,e.user,e.kind,e.code||'',e.qty||'',
+          const time=m.shared?new Date(Date.parse(e.time)+7*3600000).toISOString().slice(0,19).replace('T',' '):e.time;
+          const a=[JSON.stringify(e),time,e.user,e.kind,e.code||'',e.qty??'',
             e.actual||'',e.note||'',e.id,e.target||''].map(safe);
+          if(m.shared){
+            const r=n+2;
+            // An undo is a new row. Let Sheets recalculate without updating any previous record.
+            a.push('=IF(COUNTIF(J$2:J,I'+r+')>0,"undo",D'+r+')',e.slot==null?'':e.slot+1,e.line??'');
+          }
           log.getRange(n+2,5).setNumberFormat('@');
           log.getRange(n+2,1,1,a.length).setValues([a]);
         }
@@ -87,7 +127,7 @@ function googleDb_() {
   };
 }
 function doGet() {
-  return ContentService.createTextOutput(JSON.stringify({ok:true,service:'TK-Inventory',teamVersion:1}))
+  return ContentService.createTextOutput(JSON.stringify({ok:true,service:'TK-Inventory',teamVersion:1,sharedLimit:20}))
     .setMimeType(ContentService.MimeType.JSON);
 }
 function doPost(e) {

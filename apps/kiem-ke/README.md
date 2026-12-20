@@ -2,9 +2,16 @@
 
 Ứng dụng độc lập trong `apps/kiem-ke/`. Xem [quy trình cho người kiểm kê](guide.html). Trang `app/kiem-ke/` chuyển đến trang này. Không dùng API đăng nhập và cơ sở dữ liệu của các ứng dụng cũ.
 
+## Kiểm chung 2–20 người
+
+- [Mô phỏng không ghi dữ liệu](https://thienkim.id.vn/apps/kiem-ke/?mau=chung) và [hướng dẫn ca thật](guide.html#shared). Chọn Wi-Fi hoặc Google Sheets. Dùng QR riêng, không chia ngành. Nhân viên được xem toàn bộ tồn và nhật ký của ca. QR đại diện người cầm liên kết, không xác thực danh tính cá nhân.
+- Khi nhiều máy cùng kiểm, giao dịch SQLite hoặc khóa Apps Script chỉ chấp nhận lượt đầu cho mỗi dòng. Một IMEI tương ứng một dòng. Với hàng tính số lượng, ghi tổng theo SKU và trạng thái. Hủy lượt cũ trước khi đếm lại. Khóa quản lý và các mã QR phải lưu riêng.
+- Chạy setupInventory một lần trên dự án riêng. Thiết lập mới tạo ca THỬ gồm 20 QR. Các đợt kiểm chung trên Google có TongHop, TonGoc và NhatKy. Với dự án đã có khóa, cập nhật deployment rồi tạo ca thử ngay từ trang quản lý. Không chạy lại thiết lập.
+- Chọn một hệ thống ghi nhận cho từng ca. Chế độ file riêng không phát hiện được trùng giữa nhiều điện thoại theo thời gian thực.
+
 ## Kiểm kê theo bộ phận, không cần máy chủ tại cửa hàng
 
-- Mở [Kiểm kê](https://thienkim.id.vn/apps/kiem-ke/) → **Kiểm kê bằng file Excel**. Chọn siêu thị, trạng thái và **Chia việc cho nhiều điện thoại**. Phân công 2–10 người theo ngành, nhóm hoặc chia đều theo số SKU. Mọi dòng của một SKU trong đợt luôn thuộc cùng một người. Quản lý có thể chỉnh từng phần trước khi tạo đợt.
+- Mở [Kiểm kê](https://thienkim.id.vn/apps/kiem-ke/) → **Kiểm kê bằng file Excel**. Chọn siêu thị, trạng thái và **Dùng nhiều điện thoại**. Phân công 2–10 người theo ngành, nhóm hoặc chia đều theo số SKU. Mọi dòng của một SKU trong đợt luôn thuộc cùng một người. Quản lý có thể chỉnh từng phần trước khi tạo đợt.
 - [Dùng phiếu file](guide.html#team) khi không có dịch vụ chung. Tải và gửi riêng từng phiếu JSON cho từng người. Nhân viên nhận phiếu trên điện thoại, quét rồi xuất tệp kết quả. Quản lý mở lại đúng đợt trong cùng trình duyệt, nhập nhiều tệp kết quả và xuất Excel. Tệp cập nhật cùng lịch sử chỉ bổ sung lượt mới. Tiến độ chỉ thay đổi sau khi nhập. Không dùng cửa sổ riêng tư hoặc xóa dữ liệu trình duyệt. Giữ kín phiếu và kiểm tra nguồn gửi vì tệp không xác thực người dùng.
 - [Dùng Google Sheets](guide.html#apps-script) để nhận từng lượt qua Internet. Tạo đợt mới trên dịch vụ. Mỗi người dùng QR riêng, chỉ tải và ghi phần được giao. Giữ kín liên kết vì ai giữ nó đều dùng được phiếu. Với đợt phân công, QR chung không dùng được. Các đợt lưu trên thiết bị, SQLite và Google Sheets độc lập với nhau.
 - Trước ca chính, thử 2 điện thoại với dữ liệu giả rồi thử đủ số máy dự kiến. Kiểm tra cả trường hợp nhầm phiếu, gửi lại, mất kết nối, hủy lượt và chốt. Không đưa phiếu, tệp tồn, kết quả hay khóa vào kho mã nguồn.

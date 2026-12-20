@@ -74,7 +74,7 @@ function mergeTeamResults(meta,rows,log,file) {
   const {check,summarize}=typeof module!=='undefined'?require('./core'):TKStock;
   const service=typeof module!=='undefined'?require('./backend/service'):stockService;
   const slot=meta?.team?.findIndex(person=>person.key===file?.ticket) ?? -1;
-  check(file?.type==='TK-count-v1' && meta?.id===file.session && slot>=0,'Sai đợt hoặc sai phiếu kiểm kê.');
+  check(!meta?.shared && file?.type==='TK-count-v1' && meta?.id===file.session && slot>=0,'Sai đợt hoặc sai phiếu kiểm kê.');
   check(!summarize(log).closed,'Đợt đã chốt.');
   const entries=file.events, person=meta.team[slot];
   check(Array.isArray(entries) && entries.length>0 && entries.length<=30000,'Phiếu chưa có lượt đếm hoặc vượt 30.000 lượt.');

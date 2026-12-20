@@ -185,3 +185,9 @@ hr{border:none;border-top:1px solid var(--line);margin:23px 0}
 .guide ol{padding-inline-start:24px}
 .guide code{background:#edf5ef;padding:1px 4px;border-radius:4px}
 #roster{margin-top:16px}
+
+#demoLink,#sheetLink,#trial a{display:block;color:var(--green);font-weight:650;margin:8px 0 14px}
+#trial,#commonNotice,#liveSample{margin:12px 0 16px}
+#trial select,#liveSample button{margin:8px 0 0}
+#commonMode input{min-height:0;width:18px;height:18px}
+#trial p{margin:6px 0 12px}
