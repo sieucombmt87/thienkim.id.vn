@@ -267,7 +267,7 @@ async function request(action,body={}) {
   try {
     const response=await fetch(target,{method:'POST',signal:controller.signal,
       headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit',cache:'no-store',
-      body:JSON.stringify({id:session?.id,store:session?.store,shop:session?.shop,...body,action,key,user})});
+      body:JSON.stringify(action==='requestRecovery'?{action}:action==='resetManager'?{action,...body}:{id:session?.id,store:session?.store,shop:session?.shop,...body,action,key,user})});
     result=await response.json();
     if(typeof result?.ok!=='boolean') throw Error();
   } catch {throw Error('Chưa nhận phản hồi. Kiểm tra mạng và kết nối máy chủ.');}
@@ -289,46 +289,94 @@ async function run(btn,fn) {
     if(btn===$('createButton') && !$('pick').value)btn.disabled=true;
   }
 }
-function beginKeyChange(){
+// Browser-side stretching keeps the legacy 32-hex API compatible with existing keys.
+async function managerToken(input) {
+  const value=input.trim().normalize('NFC');
+  if(!value)throw Error('Hãy nhập khóa quản lý.');
+  if(local || endpoint!==window.STOCK_DEFAULT || /^[a-f0-9]{32}$/.test(value))return value;
+  if(!crypto.subtle)throw Error('Dùng trang HTTPS để nhập khóa tự đặt.');
+  const encode=s=>new TextEncoder().encode(s);
+  const secret=await crypto.subtle.importKey('raw',encode(value),'PBKDF2',false,['deriveBits']);
+  const result=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:600000,
+    salt:encode('TK-Inventory/manager/v1/'+endpoint)},secret,128);
+  return Array.from(new Uint8Array(result),n=>n.toString(16).padStart(2,'0')).join('');
+}
+let usingEmail=false;
+function beginKeyChange(mail=false){
   if(!manager || lobby || join || endpoint!==window.STOCK_DEFAULT || busy)return;
+  usingEmail=mail;
   $('keyForm').reset();$('keyStatus').textContent='';
-  $('replacement').type='password';$('replacement').value=token();
-  $('replaceKey').disabled=true;$('showKey').textContent='Hiện khóa';
-  $('ownerProject').href='https://script.google.com/home';
+  $('proofCaption').textContent=mail?'Mã nhận qua email':'Khóa hiện tại hoặc mã khôi phục';
+  $('proof').autocomplete=mail?'one-time-code':'current-password';
+  $('proof').inputMode=mail?'numeric':'text';
+  $('proof').type=mail?'text':'password';
+  $('replacement').type=$('repeatKey').type='password';
+  $('showKey').textContent='Hiện khóa mới';
+  show('emailHint',mail);show('sendCode',mail);
+  $('sendCode').textContent='Gửi mã qua email';
   message();
   $('keyDialog').showModal();
+  $('proof').focus();
 }
-$('recover').onclick=$('changeKey').onclick=beginKeyChange;
+function sendRecovery(){
+  if(busy || !usingEmail || !$('keyDialog').open || !manager || join || endpoint!==window.STOCK_DEFAULT)return;
+  run(null,async()=>{
+    $('sendCode').disabled=true;
+    $('keyStatus').textContent='Đang yêu cầu gửi mã đến email chủ kho…';
+    try{
+      const r=await request('requestRecovery');
+      if(typeof r.sent!=='boolean')throw Error('Chưa bật gửi thư tự động cho kho này.');
+      const delay=Math.ceil(r.seconds/60);
+      $('keyStatus').textContent=r.sent?'Đã gửi mã 8 số tới email chủ kho. Mã hết hạn sau 10 phút.':
+        r.exhausted?'Đã nhập sai 5 lần. Thử lại sau '+delay+' phút.':'Đã có mã còn hạn khoảng '+delay+' phút. Kiểm tra thư mới nhất, kể cả thư rác.';
+      $('proof').focus();
+    }catch(error){
+      $('keyStatus').textContent=/liên kết kiểm kê|Liên kết đã thay đổi/.test(error.result?.error||'')?
+        'Chủ kho cần cấp quyền gửi thư một lần cho Apps Script. Khóa đang dùng vẫn có hiệu lực.':error.message;
+    }finally{$('sendCode').disabled=false;}
+  });
+}
+$('forgotKey').onclick=()=>{if(!busy){beginKeyChange(true);sendRecovery();}};
+$('sendCode').onclick=sendRecovery;
+$('recover').onclick=$('changeKey').onclick=()=>beginKeyChange();
 $('cancelKey').onclick=()=>{if(!busy)$('keyDialog').close();};
 $('keyDialog').oncancel=e=>{if(busy)e.preventDefault();};
-$('keyDialog').onclose=()=>{$('proof').value=$('replacement').value='';};
+$('keyDialog').onclose=()=>{$('keyForm').reset();};
 $('showKey').onclick=()=>{
   const reveal=$('replacement').type==='password';
-  $('replacement').type=reveal?'text':'password';
-  $('showKey').textContent=reveal?'Ẩn khóa':'Hiện khóa';
+  $('replacement').type=$('repeatKey').type=reveal?'text':'password';
+  $('showKey').textContent=reveal?'Ẩn khóa mới':'Hiện khóa mới';
 };
-$('copyKey').onclick=async()=>{
-  try{await navigator.clipboard.writeText($('replacement').value);$('keyStatus').textContent='Đã sao chép. Hãy lưu vào nơi riêng trước khi xác nhận.';}
-  catch{$('keyStatus').textContent='Bấm Hiện khóa để sao chép bằng tay.';}
-};
-$('savedKey').onchange=()=>{$('replaceKey').disabled=!$('savedKey').checked;};
 $('keyForm').onsubmit=e=>{
   e.preventDefault();
-  if(!manager || join || endpoint!==window.STOCK_DEFAULT || !$('savedKey').checked || busy)return;
+  if(!manager || join || endpoint!==window.STOCK_DEFAULT || busy)return;
+  const value=$('replacement').value.normalize('NFC'),proof=$('proof').value.trim();
+  if(value.trim()!==value || value.length<10 || /[\x00-\x1f]/.test(value)){
+    $('keyStatus').textContent='Nhập ít nhất 10 ký tự, không có khoảng trắng ở hai đầu.';return;
+  }
+  if(value!==$('repeatKey').value.normalize('NFC')){
+    $('keyStatus').textContent='Hai lần nhập khóa mới chưa khớp.';return;
+  }
+  if(usingEmail && !/^\d{8}$/.test(proof)){
+    $('keyStatus').textContent='Hãy nhập đúng 8 số trong email.';return;
+  }
   run($('replaceKey'),async()=>{
-    const prev=key,replacement=$('replacement').value;
-    key=$('proof').value.trim();
+    const prev=key;
+    $('keyStatus').textContent='Đang đổi khóa…';
     try{
-      const result=await request('rotateManager',{replacement});
+      const replacement=await managerToken(value);
+      key=usingEmail?'':await managerToken(proof);
+      const result=await request(usingEmail?'resetManager':'rotateManager',usingEmail?{replacement,code:proof}:{replacement});
       if(!result.rotated)throw Error('Máy chủ chưa hỗ trợ đổi khóa.');
+      key=replacement;
     }catch(error){
       key=prev;
-      $('keyStatus').textContent=error.message+' Nếu bị ngắt mạng, hãy thử đăng nhập bằng khóa mới đã lưu.';
+      $('keyStatus').textContent=error.message;
       return;
     }
-    key=replacement;$('key').value='';$('keyDialog').close();
+    $('key').value='';$('keyDialog').close();
     await desk();
-    message('Đã đổi khóa quản lý. Từ nay dùng khóa mới cho tất cả kỳ kiểm.');
+    message('Đã đổi khóa quản lý. Dùng khóa mới trên các thiết bị của bạn.');
   });
 };
 function openDoor(){
@@ -369,13 +417,13 @@ $('doorEntry').onsubmit=e=>{
 $('login').onsubmit=e=>{
   e.preventDefault();
   run($('enter'),async()=>{
-    key=manager?$('key').value.trim():join;
+    key=manager?await managerToken($('key').value):join;
     if(manager){
       $('key').value='';
       try { await desk(); }
       catch(error){
         if(!local && endpoint===window.STOCK_DEFAULT && error.result?.error==='Liên kết đã thay đổi. Hãy quét lại QR trên máy chủ.')
-          throw Error('Khóa quản lý không đúng. Nếu có mã qua email, hãy chọn “Đổi hoặc quên khóa”.');
+          throw Error('Khóa quản lý không đúng. Chọn “Quên khóa” nếu cần nhận mã.');
         throw error;
       }
       return;
@@ -1271,4 +1319,5 @@ if(trial){
 }
 if(lobby)openDoor();
 if(publicEntry && quickRequested && location.hash==='#doi-khoa')beginKeyChange();
+if(publicEntry && quickRequested && location.hash==='#ma-email')beginKeyChange(true);
 })();

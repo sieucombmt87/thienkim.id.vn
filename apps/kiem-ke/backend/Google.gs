@@ -176,7 +176,9 @@ function doPost(e) {
   let result;
   try {
     TKStock.check(e.postData.length<=10000000,'Dữ liệu quá lớn. Tách file theo siêu thị.');
-    result=stockService(googleDb_(),JSON.parse(e.postData.contents));
+    const payload=JSON.parse(e.postData.contents);
+    result=(payload.action==='requestRecovery' || payload.action==='resetManager') && typeof khoiPhucKho_==='function'
+      ? khoiPhucKho_(payload) : stockService(googleDb_(),payload);
   } catch(err) {
     result={ok:false,error:err.publicMessage||'Chưa xác nhận từ Google Sheets. Thử lại cùng lượt.',retry:!err.publicMessage};
   }

@@ -2,8 +2,8 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Hướng dẫn kiểm kê • Thiên Kim</title><link rel="stylesheet" href="style.css?v=scan8"><link rel="icon" href="icon.svg">
-  <script defer src="setup.js?v=scan8"></script>
+  <title>Hướng dẫn kiểm kê • Thiên Kim</title><link rel="stylesheet" href="style.css?v=own9"><link rel="icon" href="icon.svg">
+  <script defer src="setup.js?v=own9"></script>
 </head>
 <body><main class="wrap"><article class="card guide">
   <a href="./">← Về trang kiểm kê</a>
@@ -23,9 +23,9 @@
   <h2 id="period">Phát link, sửa số và quản lý khóa</h2>
   <p><b>Link cho nhân viên.</b> Mỗi kỳ tạo một link mới. Dùng nút <b>Sao chép link chung</b>, QR hoặc ô <b>TongHop!B25</b> của kỳ đó. Địa chỉ có <code>?phieu=</code> trên thanh trình duyệt là mã phiên tạm trên thiết bị. Khi thiếu phiên, quay về Kiểm kê chung để dán link do quản lý cấp.</p>
   <p><b>Sửa lượt sai.</b> Trước khi chốt, quản lý mở kỳ, chọn Đối chiếu, tìm SKU hoặc IMEI, bấm Xem hoặc hủy lượt. Chọn đúng kệ, giờ và nhân viên, bấm Hủy lượt rồi ghi lý do. Chỉ số lượng của lượt này được trừ. Kiểm lại bằng QR cũ. Giữ nguyên tab NhatKy kể cả cột A ẩn. Xóa ô bằng tay có thể làm Google Sheets lệch với ứng dụng.</p>
-  <p><b>Khóa quản lý.</b> Khóa được cấp khi chạy setupInventory lần đầu, dùng cho tất cả kỳ của cùng Web App Google Sheets. Người có khóa xem toàn bộ tồn, tạo kỳ, hủy lượt và chốt kỳ. Giữ khóa trong trình quản lý mật khẩu. Nếu còn khóa, mở <a href="./?chung=1">trang quản lý</a>, bấm Đổi hoặc quên khóa rồi nhập khóa hiện tại.</p>
-  <p><b>Nếu quên khóa</b> và đã có mã qua email, chọn <a href="./?chung=1#doi-khoa">Đổi hoặc quên khóa</a>, dán mã, sao chép khóa mới vào trình quản lý mật khẩu, đánh dấu đã lưu rồi xác nhận. Mã chỉ có hiệu lực một lần trong 10 phút. Sau khi đổi, dùng khóa mới cho mọi kỳ. QR nhân viên vẫn dùng được.</p>
-  <p><b>Để nhận mã mới</b>, chủ kho mở dự án kiểm kê trong <a href="https://script.google.com/home" target="_blank" rel="noopener noreferrer">Apps Script</a>, chọn <b>KhoaEmail.gs</b>, chạy <code>guiMaDoiKhoaQuaEmail</code>. Lần đầu Google có thể yêu cầu quyền gửi thư. Kiểm tra hộp thư của chủ kho, kể cả thư rác. Chỉ dùng mã mới nhất. Không chạy lại <code>setupInventory</code>.</p>
+  <p><b>Đổi khóa quản lý</b> áp dụng cho mọi kỳ cùng kho. Mở <a href="./?chung=1#doi-khoa">Đổi khóa</a>, nhập khóa hiện tại, tự đặt khóa mới từ 10 ký tự rồi nhập lại. Giữ đúng chữ hoa, chữ thường, chữ số và dấu. Dùng khóa vừa đặt để đăng nhập trên thiết bị khác. QR nhân viên không thay đổi.</p>
+  <p><b>Quên khóa</b> trên <a href="./?chung=1">trang quản lý</a> yêu cầu gửi mã đến email cố định của chủ kho nếu dịch vụ đã được Google cấp quyền. Nhập mã 8 số và đặt khóa mới. Mã hết hạn sau 10 phút hoặc 5 lần nhập sai. Khi có mã còn hạn, dùng thư đã nhận. Kiểm tra cả thư rác.</p>
+  <p>Quản trị viên tự triển khai cần thêm tệp KhoaEmail.gs, đặt thuộc tính tập lệnh inventoryRecoveryEmail, chạy kiemTraQuyenGuiThu để cấp quyền rồi cập nhật phiên bản Web App. Nếu chưa bật gửi thư tự động, hãy liên hệ chủ dự án. Không chạy lại setupInventory.</p>
   <p><a href="#shared">Kiểm chung cho 20 người</a> · <a href="#team">Chia phiếu file</a> · <a href="#apps-script">Đồng bộ trực tuyến</a> · <a href="#https">Chạy máy chủ Wi-Fi nội bộ</a></p>
   <h2 id="shared">Hàng để lẫn · kiểm chung bằng QR riêng</h2>
   <p><a href="https://thienkim.id.vn/apps/kiem-ke/?mau=chung"><b>Thử ngay với 1.000 SKU</b></a>. Chọn NV01 và nhập TK0001, ghi nhận 1. Chuyển sang NV02, nhập lại TK0001 để xem cảnh báo rồi thử TK0002. Chuyển sang Quản lý để kiểm tra 2 dòng. Trang thử chỉ mô phỏng trên một máy và xóa kết quả khi tải lại.</p>

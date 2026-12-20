@@ -7,18 +7,18 @@
   <meta name="referrer" content="no-referrer">
   <title>Kiểm kê chung • Thiên Kim</title>
   <link rel="icon" href="icon.svg">
-  <link rel="stylesheet" href="style.css?v=scan8">
-  <script defer src="config.js?v=scan8"></script>
+  <link rel="stylesheet" href="style.css?v=own9">
+  <script defer src="config.js?v=own9"></script>
   <script defer src="vendor/xlsx-0.20.3.min.js"></script>
   <script defer src="vendor/zxing.min.js"></script>
-  <script defer src="core.js?v=scan8"></script>
-  <script defer src="backend/service.js?v=scan8"></script>
-  <script defer src="device.js?v=scan8"></script>
+  <script defer src="core.js?v=own9"></script>
+  <script defer src="backend/service.js?v=own9"></script>
+  <script defer src="device.js?v=own9"></script>
   <script defer src="vendor/zxing-reader-3.1.9.js"></script>
   <script defer src="vendor/JsBarcode.code128.min.js"></script>
-  <script defer src="stripes.js?v=scan8"></script>
-  <script defer src="camera.js?v=scan8"></script>
-  <script defer src="app.js?v=scan8"></script>
+  <script defer src="stripes.js?v=own9"></script>
+  <script defer src="camera.js?v=own9"></script>
+  <script defer src="app.js?v=own9"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -95,10 +95,10 @@
       <form id="login" class="stack">
         <label id="storeField">Mã siêu thị<input id="store" required inputmode="numeric" maxlength="24" placeholder="Nhập mã tại điểm đếm"></label>
         <label id="userField">User<input id="username" type="text" required maxlength="100" autocomplete="off" autocapitalize="off" placeholder="Nhập tên hoặc mã nhân viên"></label>
-        <label id="adminField" hidden>Khóa quản lý<input id="key" type="password" maxlength="100" autocomplete="off" placeholder="Khóa riêng của người quản lý"></label>
+        <label id="adminField" hidden>Khóa quản lý<input id="key" type="password" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Khóa riêng của người quản lý"></label>
         <button id="enter">Kiểm tra siêu thị <span>→</span></button>
       </form>
-      <p id="manageHelp" class="hint" hidden>Chỉ chủ kho cần khóa quản lý. <button type="button" class="link" id="recover">Đổi hoặc quên khóa</button></p>
+      <p id="manageHelp" class="hint" hidden><button type="button" class="link" id="forgotKey">Quên khóa</button> · <button type="button" class="link" id="recover">Đổi khóa</button></p>
       <div id="verify" hidden class="stack"><div id="identity" class="note"></div>
         <button id="join">Đúng siêu thị, bắt đầu đếm</button>
         <button id="joinManual" class="light" hidden>Vào đợt không mở camera</button><button id="edit" class="light">Nhập lại</button>
@@ -257,18 +257,15 @@
 <dialog id="keyDialog">
   <form id="keyForm" class="stack" autocomplete="off">
     <div class="bar"><h2>Đổi khóa quản lý</h2><button id="cancelKey" type="button" class="link">Đóng</button></div>
-    <p>Áp dụng cho toàn bộ kỳ kiểm của Web App. Không ảnh hưởng đến link và QR nhân viên.</p>
-    <label>Khóa hiện tại hoặc mã nhận qua email<input type="password" id="proof" required autocomplete="off" maxlength="32" spellcheck="false"></label>
-    <p class="hint">Nếu đã nhận email, dán mã vào ô trên. Mã chỉ dùng một lần trong 10 phút. Lưu khóa mới trước khi xác nhận.</p>
-    <details><summary>Cách nhận mã mới qua email</summary>
-      <p>Chủ kho mở <a id="ownerProject" target="_blank" rel="noopener noreferrer">Apps Script</a> bằng tài khoản quản lý, chọn dự án kiểm kê → <b>KhoaEmail.gs</b> → <b>guiMaDoiKhoaQuaEmail</b> → <b>Chạy</b>. Lần đầu Google có thể yêu cầu quyền gửi thư.</p>
-      <small>Mã gửi đến email chủ kho đã cấu hình. Chỉ mã mới nhất có hiệu lực. Không chạy lại setupInventory hoặc chia sẻ mã.</small>
-    </details>
-    <label>Khóa mới do trình duyệt tạo<input type="password" id="replacement" readonly autocomplete="off"></label>
-    <div class="actions"><button type="button" id="showKey" class="light small">Hiện khóa</button><button type="button" id="copyKey" class="light small">Sao chép khóa mới</button></div>
-    <label class="agree"><input type="checkbox" required id="savedKey">Tôi đã lưu khóa mới an toàn. Khóa cũ sẽ ngừng hoạt động.</label>
+    <p class="hint">Dùng cùng một khóa trên mọi thiết bị. QR nhân viên vẫn giữ nguyên.</p>
+    <p id="emailHint" class="hint" hidden>Mã chỉ gửi đến email đã đăng ký của chủ kho. Không chia sẻ mã cho người khác.</p>
+    <button id="sendCode" type="button" class="light" hidden>Gửi mã qua email</button>
+    <label><span id="proofCaption">Khóa hiện tại hoặc mã khôi phục</span><input type="password" id="proof" required maxlength="100" autocomplete="current-password" spellcheck="false" autocapitalize="off"></label>
     <p class="hint" role="status" id="keyStatus"></p>
-    <button id="replaceKey" disabled>Xác nhận đổi khóa</button>
+    <label>Khóa mới bạn tự đặt<input type="password" id="replacement" required minlength="10" maxlength="100" placeholder="Ít nhất 10 ký tự" autocomplete="new-password" autocapitalize="off" spellcheck="false"></label>
+    <label>Nhập lại khóa mới<input type="password" id="repeatKey" required minlength="10" maxlength="100" autocomplete="new-password" autocapitalize="off" spellcheck="false"></label>
+    <button type="button" id="showKey" class="light small">Hiện khóa mới</button>
+    <button id="replaceKey">Xác nhận đổi khóa</button>
   </form>
 </dialog>
 <dialog id="codePicker" aria-labelledby="pickerTitle">
