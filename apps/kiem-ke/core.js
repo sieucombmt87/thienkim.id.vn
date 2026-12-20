@@ -108,6 +108,64 @@ var TKStock = (function () {
     return Array.from(groups.values()).sort((a,b)=>a.status.localeCompare(b.status,'vi',{numeric:true}));
   }
 
+  // Keep all serial numbers and statuses of a SKU in a single assignment.
+  function divisions(rows,count,balanced=false) {
+    const skus=new Map(),departments=new Set(),groups=new Map();
+    rows.forEach((row,i)=>{
+      const sku=norm(row.sku);
+      if(!skus.has(sku))skus.set(sku,{sku,department:row.department,group:row.group,ids:[]});
+      skus.get(sku).ids.push(i);
+      departments.add(row.department);
+    });
+    check(Number.isInteger(count) && count>=2 && count<=Math.min(10,skus.size),'Chọn từ 2 đến 10 người, không vượt số SKU.');
+    for(const item of skus.values()) {
+      const k=JSON.stringify([item.department,item.group]);
+      if(!groups.has(k))groups.set(k,[]);
+      groups.get(k).push(item);
+    }
+    const compare=(a,b)=>a.localeCompare(b,'vi',{numeric:true});
+    const list=[...groups.values()].map(g=>g.sort((a,b)=>compare(a.sku,b.sku)));
+    if(balanced || list.length===1){
+      const ordered=list.sort((a,b)=>compare(a[0].department,b[0].department)||compare(a[0].group,b[0].group)).flat();
+      const blocks=[];
+      for(let slot=0;slot<count;slot++){
+        const chunk=ordered.slice(Math.floor(slot*ordered.length/count),Math.floor((slot+1)*ordered.length/count));
+        let block;
+        for(const item of chunk){
+          const name=item.department+' / '+item.group;
+          if(!block || block.name!==name){
+            block={name,slot,skus:0,ids:[],first:item.sku,range:item.sku};
+            blocks.push(block);
+          }
+          block.skus++;
+          for(const i of item.ids)block.ids.push(i);
+          if(block.skus>1)block.range=block.first+' – '+item.sku;
+        }
+      }
+      return blocks;
+    }
+    while(list.length<count) {
+      list.sort((a,b)=>b.length-a.length);
+      list.push(list[0].splice(Math.ceil(list[0].length/2)));
+    }
+    const loads=Array(count).fill(0), pools=new Map(), blocks=[];
+    for(const g of list) {
+      const key=departments.size>=count?g[0].department:g;
+      if(!pools.has(key))pools.set(key,{size:0,parts:[]});
+      const pool=pools.get(key);
+      pool.size+=g.length;pool.parts.push(g);
+    }
+    for(const pool of [...pools.values()].sort((a,b)=>b.size-a.size)) {
+      const slot=loads.indexOf(Math.min(...loads));
+      loads[slot]+=pool.size;
+      for(const g of pool.parts)blocks.push({
+        name:g[0].department+' / '+g[0].group,slot,skus:g.length,ids:g.flatMap(item=>item.ids),
+        range:g[0].sku+(g.length>1?' – '+g[g.length-1].sku:'')
+      });
+    }
+    return blocks.sort((a,b)=>compare(a.name,b.name)||compare(a.range,b.range));
+  }
+
   function index(rows) {
     const codes = new Map(), needsSerial = new Set();
     rows.forEach((row,i)=>{
@@ -142,6 +200,6 @@ var TKStock = (function () {
     const delta=state.totals.get(i)-units(row.expected);
     return delta===0?'ok':delta>0?'over':'short';
   }
-  return {headers,fields,norm,check,validate,quantity,units,scale,readSheet,selectStock,stockByStatus,index,lookup,summarize,outcome};
+  return {headers,fields,norm,check,validate,quantity,units,scale,readSheet,selectStock,stockByStatus,divisions,index,lookup,summarize,outcome};
 })();
 if(typeof module!=='undefined') module.exports=TKStock;

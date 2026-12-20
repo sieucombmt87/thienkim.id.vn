@@ -141,5 +141,150 @@ test('Apps Script giả lập dùng chung quy tắc, nhật ký qua ranh giới 
   const state=C.summarize(log);
   assert.equal(state.totals.get(1),68*C.scale);
   assert.equal(state.totals.get(0),C.scale);
+  assert.equal(env.doGet().teamVersion,1);
+  const rows=Array.from({length:1000},(_,i)=>({...sample(),sku:'P'+i}));
+  const team=Array.from({length:10},(_,i)=>({key:random(),name:'NV'+i}));
+  const slots=rows.map((_,i)=>i%10);
+  const shift=send('create',{request:random(),label:'Thử nhóm',rows,slots,team}).session;
+  assert.equal(send('load',{id:shift.id,key}).ok,false);
+  team.forEach((person,i)=>{
+    const args={id:shift.id,key:shift.id+'.'+person.key};
+    const who=send('identify',args);
+    assert.equal(who.user,person.name);
+    assert.equal(who.session.team,undefined);
+    const part=send('load',args);
+    assert.equal(part.rows.length,100);
+    assert.equal(part.events.length,0);
+    assert.equal(part.rows[0].sku,'P'+i);
+    assert.equal(send('count',{...e,...args,after:0,code:'P'+((i+1)%10),request:random()}).ok,false);
+    assert.ok(send('count',{...e,...args,after:0,code:'P'+i,request:random()}).ok);
+  });
+  const gathered=send('load',{id:shift.id});
+  assert.equal(gathered.events.length,10);
+  gathered.events.forEach((v,i)=>assert.equal(v.row,100*i));
   assert.equal(locked,false);
+});
+
+const service=require('./backend/service');
+const importLog=require('./device');
+function makeShift(){
+  const rows=Array.from({length:1000},(_,i)=>({...sample(),sku:'SKU-'+i,department:'Ngành '+(i%10),group:'Kệ '+(i%20)}));
+  const slots=Array(rows.length),team=Array.from({length:10},(_,i)=>({key:random(),name:'NV'+(i+1)}));
+  C.divisions(rows,10).forEach(block=>block.ids.forEach(i=>{slots[i]=block.slot;}));
+  const admin=random(),db=database(':memory:',admin);
+  const args={key:admin,store:'001',shop:'Điểm A',user:'A'};
+  const call=(action,p={})=>service(db,{...args,action,...p});
+  const request={request:random(),label:'Ca 1',rows,team,slots};
+  const {session}=call('create',request);
+  args.id=session.id;
+  const access=i=>session.id+'.'+team[i].key;
+  return {call,access,session,request,db};
+}
+test('1.000 SKU · 10 QR riêng, chỉ xem và ghi đúng phần đã chia',t=>{
+  const {call,access,session,request,db}=makeShift();t.after(()=>db.close());
+  assert.equal(session.team.length,10);
+  assert.equal(call('list').teamVersion,1);
+  assert.throws(()=>call('load',{key:db.join}),/QR riêng/);
+  assert.throws(()=>call('identify',{key:db.join}),/QR riêng/);
+  assert.throws(()=>call('load',{key:access(1),id:'ff'}));
+  assert.throws(()=>call('load',{key:session.id+'.'+random()}));
+  assert.throws(()=>call('create',{...request,request:random(),team:request.team.map(p=>({...p,name:'Trùng'}))}));
+  const unique=new Set();
+  const data=Array.from({length:10},(_,i)=>{
+    const key=access(i);
+    const who=call('identify',{key,id:undefined,user:'Tên khác'});
+    assert.equal(who.user,session.team[i].name);
+    assert.equal(who.session.team,undefined);
+    const {rows}=call('load',{key});
+    assert.equal(rows.length,100);assert.equal(new Set(rows.map(r=>r.department)).size,1);
+    rows.forEach(r=>unique.add(r.sku));return rows;
+  });
+  assert.equal(unique.size,1000);
+  const input={key:access(0),row:0,code:data[1][0].sku,qty:1,actual:'Mới',request:random(),after:0};
+  assert.throws(()=>call('count',input));
+  assert.throws(()=>call('count',{...input,row:100}));
+  assert.throws(()=>call('close',input));assert.throws(()=>call('list',input));
+  const log=[];
+  for(let row=0;row<100;row++)for(let i=0;i<10;i++){
+    const attempt={...input,key:access(i),row,code:data[i][row].sku,request:random(),after:row};
+    const res=call('count',attempt);
+    assert.equal(res.event.user,session.team[i].name);
+    assert.equal(res.events.length,1);
+    assert.equal(res.event.row,row);
+    if(!row)assert.equal(call('count',attempt).replay,true);
+    log.push(res.event);
+  }
+  const all=call('load');
+  assert.equal(all.events.length,1000);
+  assert.equal(C.summarize(all.events).last.size,1000);
+  all.events.forEach(e=>assert.equal(all.rows[e.row].sku,e.code));
+  const undo=call('undo',{target:log[4].id,note:'Lỗi',request:random(),after:1000});
+  assert.equal(undo.ok,true);
+  assert.equal(call('sync',{key:access(4),after:100}).events.length,1);
+  assert.equal(call('sync',{key:access(0),after:100}).events.length,0);
+  call('close',{after:1001,request:random()});
+  assert.equal(call('sync',{key:access(1),after:100}).events[0].kind,'close');
+  assert.throws(()=>call('count',{...input,code:data[0][0].sku,request:random()}),/chốt/);
+});
+test('Gộp 10 phiếu không máy chủ, chống nhầm đợt, trùng file, sai người và khác lịch sử',t=>{
+  const {call,session,db}=makeShift();t.after(()=>db.close());
+  const {rows}=call('load');
+  const log=[];
+  for(const p of session.team){
+    const file={type:'TK-count-v1',session:session.id,ticket:p.key,
+      events:rows.slice(p.offset,p.offset+p.size).map((r,row)=>({id:random(),kind:'count',row,code:r.sku,qty:1,actual:r.status,time:new Date().toISOString()}))};
+    assert.throws(()=>importLog(session,rows,log,{...file,session:'other'}));
+    assert.throws(()=>importLog(session,rows,log,{...file,ticket:random()}));
+    assert.throws(()=>importLog(session,rows,log,{...file,events:[file.events[0],{...file.events[1],row:p.size}]}));
+    assert.throws(()=>importLog(session,rows,log,{...file,events:[{...file.events[0],kind:'close'}]}));
+    const first=importLog(session,rows,log,{...file,events:file.events.slice(0,5)});
+    assert.equal(first.length,5);log.push(...first);
+    const extra=importLog(session,rows,log,file);assert.equal(extra.length,95);log.push(...extra);
+    assert.equal(importLog(session,rows,log,file).length,0);
+    assert.throws(()=>importLog(session,rows,log,{...file,events:[{...file.events[0],id:random()}]}),/lịch sử/);
+  }
+  assert.equal(log.length,1000);
+  assert.equal(C.summarize(log).last.size,1000);
+  log.forEach(e=>assert.equal(e.code,rows[e.row].sku));
+});
+test('Một ngành vẫn chia được 10 phần, không tách IMEI và trạng thái cùng SKU',()=>{
+  const input=Array.from({length:10},(_,i)=>({...sample(),sku:''+i}));
+  input.push({...input[0],status:'Cũ'},sample('AA'),sample('BB'));
+  const rows=C.validate(input),parts=C.divisions(rows,10);
+  const slot=i=>parts.find(part=>part.ids.includes(i)).slot;
+  assert.equal(slot(0),slot(10));assert.equal(slot(11),slot(12));
+  assert.equal(new Set(parts.map(p=>p.slot)).size,10);
+  assert.throws(()=>C.divisions(rows,11));
+});
+
+test('Chia đều 1.000 SKU dù ngành lệch, giữ chung IMEI và trạng thái',()=>{
+  const rows=Array.from({length:1000},(_,i)=>({...sample(),sku:''+i,department:i<915?'A':'B'}));
+  rows[2].serial='a';
+  rows.push({...rows[0],status:'Cũ'},{...rows[2],serial:'b'});
+  C.validate(rows);
+  const loads=Array(10).fill(0),slots=[];
+  for(const part of C.divisions(rows,10,true)){
+    loads[part.slot]+=part.skus;
+    for(const i of part.ids){assert.equal(slots[i],undefined);slots[i]=part.slot;}
+  }
+  assert.deepEqual(loads,Array(10).fill(100));
+  assert.equal(slots.filter(i=>i!==undefined).length,rows.length);
+  assert.equal(slots[0],slots[1000]);assert.equal(slots[2],slots[1001]);
+});
+
+test('10 điện thoại gửi đồng thời bằng 10 mã riêng qua HTTP nội bộ',async t=>{
+  const {call,access,session,db}=makeShift(),http=server(db);
+  await new Promise(r=>http.listen(0,'127.0.0.1',r));
+  t.after(()=>{http.close();db.close();});
+  const url='http://127.0.0.1:'+http.address().port+base+'api';
+  const requests=session.team.map((person,i)=>({
+    id:session.id,store:session.store,shop:session.shop,key:access(i),
+    action:'count',after:0,request:random(),row:0,qty:1,actual:'Mới',code:call('load',{key:access(i)}).rows[0].sku
+  }));
+  const send=async data=>(await fetch(url,{method:'POST',body:JSON.stringify(data)})).json();
+  const replies=await Promise.all(requests.concat(requests).map(send));
+  assert.equal(replies.filter(r=>r.ok).length,20);
+  assert.equal(replies.filter(r=>r.replay).length,10);
+  assert.equal(call('load').events.length,10);
+  replies.forEach((r,i)=>{assert.equal(r.event.user,session.team[i%10].name);assert.equal(r.events.length,1);});
 });

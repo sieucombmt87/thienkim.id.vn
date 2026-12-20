@@ -86,6 +86,10 @@ function googleDb_() {
     }
   };
 }
+function doGet() {
+  return ContentService.createTextOutput(JSON.stringify({ok:true,service:'TK-Inventory',teamVersion:1}))
+    .setMimeType(ContentService.MimeType.JSON);
+}
 function doPost(e) {
   let result;
   try {

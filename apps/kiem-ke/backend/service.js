@@ -9,20 +9,55 @@ function stockService(db, p) {
   const deny = 'Không tìm thấy đợt kiểm kê của siêu thị này.';
   const key = text(p.key,100,'liên kết kiểm kê. Hãy quét lại QR chung');
   const manager = db.hash(key)===db.get('admin');
-  check(manager || (db.join && key===db.join),'Liên kết đã thay đổi. Hãy quét lại QR trên máy chủ.');
-  const user = manager ? 'Quản lý' : text(p.user,100,'User');
-  let id=p.id;
-  if(!manager && p.action==='identify') {
+  const ticket=/^([a-f0-9]{10})\.([a-f0-9]{32})$/.exec(key);
+  let member,slot=-1;
+  if(ticket) {
+    const m=db.get('session:'+ticket[1]);
+    slot=m?.team?.findIndex(person=>person.key===ticket[2]) ?? -1;
+    check(slot>=0 && (!p.id || p.id===ticket[1]),deny);
+    member=m.team[slot];
+  }
+  check(manager || member || (db.join && key===db.join),'Liên kết đã thay đổi. Hãy quét lại QR trên máy chủ.');
+  const user = manager ? 'Quản lý' : member ? member.name : text(p.user,100,'User');
+  let id=member?ticket[1]:p.id;
+  if(!manager && !member && p.action==='identify') {
     const latest=db.list().filter(m=>m.store===p.store).sort((a,b)=>b.time.localeCompare(a.time))[0];
     check(latest,deny);
     id=latest.id;
   }
   const ok = data=>Object.assign({ok:true},data);
-  const info = m=>({id:m.id,store:m.store,shop:m.shop,time:m.time,size:m.size,label:m.label,scope:m.scope||""});
+  const info = m=>({
+    id:m.id,store:m.store,shop:m.shop,time:m.time,size:member?member.size:m.size,label:m.label,scope:m.scope||'',
+    ...(manager && m.team?{team:m.team}:{}),...(member?{assigned:member.name}:{})
+  });
   const safe = f=>db.lock(f);
-  if(manager && p.action==='list') return ok({join:db.join,sessions:db.list().map(info).sort((a,b)=>b.time.localeCompare(a.time))});
+  if(manager && p.action==='list') return ok({teamVersion:1,join:db.join,sessions:db.list().map(info).sort((a,b)=>b.time.localeCompare(a.time))});
   if(manager && p.action==='create') {
-    const rows = C.validate(p.rows);
+    let rows = C.validate(p.rows);
+    let team;
+    if(p.team!=null){
+      check(Array.isArray(p.team) && p.team.length>=2 && p.team.length<=10,'Cần từ 2 đến 10 nhân viên.');
+      const buckets=p.team.map(()=>[]), owners=new Map();
+      check(Array.isArray(p.slots) && p.slots.length===rows.length,'Thiếu phân công.');
+      rows.forEach((row,i)=>{
+        const ix=p.slots[i],sku=norm(row.sku);
+        check(Number.isInteger(ix) && ix>=0 && ix<buckets.length,'Dòng tồn chưa có người phụ trách.');
+        check(!owners.has(sku) || owners.get(sku)===ix,'Không thể chia một SKU cho hai người.');
+        owners.set(sku,ix); buckets[ix].push(row);
+      });
+      const names=new Set(),keys=new Set();
+      let offset=0;
+      team=p.team.map((person,i)=>{
+        const name=text(person.name,40,'tên nhân viên'),size=buckets[i].length;
+        check(size>0 && !names.has(norm(name)),'Mỗi người phải có việc và tên riêng.');
+        check(typeof person.key==='string' && /^[a-f0-9]{32}$/.test(person.key) && !keys.has(person.key),'Lỗi cấp phiếu riêng.');
+        names.add(norm(name));keys.add(person.key);
+        const item={name,key:person.key,size,offset};
+        offset+=size;
+        return item;
+      });
+      rows=buckets.flat();
+    }
     check(rows.every(r=>r.store===p.store && r.shop===p.shop),'Dữ liệu không khớp siêu thị đã xác nhận.');
     const label=text(p.label,65,'tên đợt');
     const scope=p.scope ? text(p.scope,400,'trạng thái cần kiểm') : '';
@@ -32,10 +67,10 @@ function stockService(db, p) {
       const id=db.hash('import:'+seed).slice(0,10);
       const old=db.get('session:'+id);
       if(old) {
-        check(old.seed===seed && old.store===p.store && old.label===label && (old.scope||"")===scope,'Trùng mã đợt. Thử lại.');
+        check(old.seed===seed && old.store===p.store && old.label===label && (old.scope||"")===scope && JSON.stringify(old.team)===JSON.stringify(team),'Trùng mã đợt. Thử lại.');
         return ok({session:info(old)});
       }
-      const m={id,seed,store:p.store,shop:p.shop,label,scope,time:new Date().toISOString(),size:rows.length};
+      const m={id,seed,team,store:p.store,shop:p.shop,label,scope,time:new Date().toISOString(),size:rows.length};
       m.location=db.create(m,rows);
       db.put('session:'+id,m);
       return ok({session:info(m)});
@@ -44,10 +79,33 @@ function stockService(db, p) {
   check(typeof id==='string' && /^[a-f0-9]{10}$/.test(id),deny);
   const meta=db.get('session:'+id);
   check(meta && p.store===meta.store,deny);
+  check(!meta.team || manager || member,'Đợt phân công cần mã QR riêng của nhân viên.');
   if(p.action==='identify') return ok({session:info(meta),user});
   check(p.shop===meta.shop,'Hãy xác nhận đúng tên siêu thị.');
+  // A worker has private row numbers and a private event cursor.
+  const open=()=>{
+    const full=db.open(meta);
+    if(!member)return full;
+    const offset=member.offset;
+    let length;
+    return {
+      rows:()=>full.rows().slice(offset,offset+member.size),
+      row:i=>Number.isInteger(i) && i>=0 && i<member.size?full.row(offset+i):null,
+      events:after=>{
+        const all=full.events(0);
+        length=all.length;
+        return all.filter(e=>e.slot===slot || e.kind==='close').slice(after)
+          .map(e=>e.row===undefined?e:{...e,row:e.row-offset});
+      },
+      append:event=>{
+        const global={...event,slot};
+        if(event.row!==undefined)global.row+=offset;
+        full.append(global,length);
+      }
+    };
+  };
   if(p.action==='load' || p.action==='sync') {
-    const repo=db.open(meta);
+    const repo=open();
     const after=p.action==='load'?0:p.after;
     check(Number.isSafeInteger(after) && after>=0,'Sai vị trí đồng bộ.');
     const events=repo.events(after);
@@ -57,7 +115,7 @@ function stockService(db, p) {
     'Tài khoản không có quyền thực hiện.');
   // Only the server decides acceptance. A single append commits each mutation.
   return safe(()=>{
-    const repo=db.open(meta);
+    const repo=open();
     const row=['count','empty'].includes(p.action) && Number.isInteger(p.row) && p.row>=0 && p.row<meta.size
       ? repo.row(p.row) : null;
     const events=repo.events(0);
@@ -109,6 +167,10 @@ function stockService(db, p) {
       event.note=text(p.note,180,'lý do hủy');
     } else {
       check(p.after===events.length,'Vừa có lượt mới. Đồng bộ rồi xác nhận chốt lại.');
+    }
+    if(meta.team && manager && event.kind!=='close') {
+      event.slot=event.kind==='undo' ? state.active.get(event.target).slot :
+        meta.team.findIndex(a=>event.row>=a.offset && event.row<a.offset+a.size);
     }
     repo.append(event,events.length);
     return ok({event,after:p.after,events:events.slice(p.after).concat(event)});

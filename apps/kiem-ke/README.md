@@ -2,6 +2,13 @@
 
 Ứng dụng độc lập trong `apps/kiem-ke/`. Xem [quy trình cho người kiểm kê](guide.html). Trang `app/kiem-ke/` chuyển đến trang này. Không dùng API đăng nhập và cơ sở dữ liệu của các ứng dụng cũ.
 
+## Kiểm kê theo bộ phận, không cần máy chủ tại cửa hàng
+
+- Mở [Kiểm kê](https://thienkim.id.vn/apps/kiem-ke/) → **Kiểm kê bằng file Excel**. Chọn siêu thị, trạng thái và **Chia việc cho nhiều điện thoại**. Phân công 2–10 người theo ngành, nhóm hoặc chia đều theo số SKU. Mọi dòng của một SKU trong đợt luôn thuộc cùng một người. Quản lý có thể chỉnh từng phần trước khi tạo đợt.
+- [Dùng phiếu file](guide.html#team) khi không có dịch vụ chung. Tải và gửi riêng từng phiếu JSON cho từng người. Nhân viên nhận phiếu trên điện thoại, quét rồi xuất tệp kết quả. Quản lý mở lại đúng đợt trong cùng trình duyệt, nhập nhiều tệp kết quả và xuất Excel. Tệp cập nhật cùng lịch sử chỉ bổ sung lượt mới. Tiến độ chỉ thay đổi sau khi nhập. Không dùng cửa sổ riêng tư hoặc xóa dữ liệu trình duyệt. Giữ kín phiếu và kiểm tra nguồn gửi vì tệp không xác thực người dùng.
+- [Dùng Google Sheets](guide.html#apps-script) để nhận từng lượt qua Internet. Tạo đợt mới trên dịch vụ. Mỗi người dùng QR riêng, chỉ tải và ghi phần được giao. Giữ kín liên kết vì ai giữ nó đều dùng được phiếu. Với đợt phân công, QR chung không dùng được. Các đợt lưu trên thiết bị, SQLite và Google Sheets độc lập với nhau.
+- Trước ca chính, thử 2 điện thoại với dữ liệu giả rồi thử đủ số máy dự kiến. Kiểm tra cả trường hợp nhầm phiếu, gửi lại, mất kết nối, hủy lượt và chốt. Không đưa phiếu, tệp tồn, kết quả hay khóa vào kho mã nguồn.
+
 ## Chạy nội bộ
 
 - Windows dùng `Chay-kiem-ke.cmd`. Trên hệ thống khác chạy Node.js 24 với `node backend/local.cjs` từ thư mục này. Không cần npm hay CDN. Mở http://127.0.0.1:4794/apps/kiem-ke/ và chọn Quản lý.
@@ -28,7 +35,7 @@ Khởi động lại chế độ Wi-Fi. Khi có hostname.txt, app kiểm tra tê
 - Chứng chỉ dùng 7 ngày cho địa chỉ IPv4 Wi-Fi của máy. Khóa của bên cấp chứng chỉ được dùng một lần rồi loại bỏ. Tệp CA công khai ThienKim-KiemKe.cer, chứng chỉ máy chủ và khóa riêng máy chủ nằm bên ngoài repo trong thư mục tls-<IP> cạnh cơ sở dữ liệu. Chỉ phân phối tệp .cer qua kênh tin cậy cho máy được phép và đối chiếu SHA-256 bằng máy chủ. Tuyệt đối không gửi server-key.pem. Không tự động cài chứng chỉ trên điện thoại. Gỡ chứng chỉ nội bộ sau khi kiểm thử. Xem [các bước trên điện thoại](guide.html#https).
 - Tường lửa cần cho phép kết nối từ mạng Wi-Fi thử nghiệm đến TCP 4795 và TCP 4794 nếu tải chứng chỉ tại chỗ. Nếu máy tính đổi IP, phải khởi động lại và cập nhật phạm vi tường lửa. Không mở ra Internet. Ưu tiên triển khai HTTPS được thiết bị tin cậy sẵn khi dùng lâu dài.
 
-## Phương án Google Sheets khi cần triển khai sau này
+## Thiết lập Google Sheets
 
 Cần một dự án Apps Script độc lập cho dịch vụ này, được quản lý bởi tài khoản có quyền lưu dữ liệu tồn kho. Không ghép vào dự án Apps Script đăng nhập hiện tại vì cả hai có doPost. Dữ liệu nội bộ trên SQLite và dữ liệu Google là hai nguồn riêng. Chọn một nguồn chung cho cả đợt.
 
@@ -38,9 +45,9 @@ Cần một dự án Apps Script độc lập cho dịch vụ này, được qu�
    (Get-Content -LiteralPath core.js,backend/service.js,backend/Google.gs -Raw) -join [Environment]::NewLine | Set-Clipboard
    ```
 
-2. Đặt múi giờ Việt Nam. Chạy hàm setupInventory một lần, cấp các quyền cần thiết và lưu riêng khóa quản lý từ nhật ký thực thi. Chỉ cấp quyền chỉnh sửa dự án cho quản trị viên tin cậy. Máy chủ giữ giá trị băm của khóa. Nhân viên quét QR chung do quản lý mở sau khi đăng nhập. QR dùng giá trị stockJoin của dự án, có thể thay bằng chuỗi ngẫu nhiên 32 ký tự hex thường để thu hồi liên kết cũ.
+2. Đặt múi giờ Việt Nam. Chạy hàm setupInventory một lần, cấp các quyền cần thiết và lưu riêng khóa quản lý từ nhật ký thực thi. Chỉ cấp quyền chỉnh sửa dự án cho quản trị viên tin cậy. Máy chủ giữ giá trị băm của khóa. Đợt chia việc dùng QR riêng cho từng người. Riêng đợt không phân công, nhân viên quét QR chung do quản lý mở sau khi đăng nhập. QR chung dùng giá trị stockJoin của dự án, có thể thay bằng chuỗi ngẫu nhiên 32 ký tự hex thường để thu hồi liên kết cũ.
 3. Chọn Deploy → New deployment → Web app, chạy với tư cách chủ sở hữu. Giao diện gửi POST không có cookie Google. Chỉ chọn quyền truy cập Anyone khi quy định của đơn vị cho phép. Người có URL vẫn phải có mã ứng dụng hợp lệ. Nếu tổ chức cấm truy cập ẩn danh, giữ máy chủ nội bộ hoặc dùng máy chủ HTTPS có xác thực riêng.
-4. Dán URL /exec vào `config.js` để các điện thoại dùng chung một địa chỉ. Cấu hình file này để bật QR chung trên trang quản lý. Không điền khóa quản lý vào mã nguồn. Không đăng file tồn, IMEI, nhật ký hoặc thư mục dữ liệu lên Git.
+4. Trên website mở **Kết nối Google Sheets**, lưu URL /exec trên trình duyệt quản lý. QR sẽ mang thông tin kết nối cho điện thoại. Nếu đã cấu hình dịch vụ cố định trong `config.js`, ứng dụng ưu tiên cấu hình đó. Không điền khóa quản lý vào mã nguồn. Không đăng file tồn, IMEI, nhật ký hoặc thư mục dữ liệu lên Git.
 5. Đưa giao diện tĩnh lên HTTPS sau khi được phép. Ở chế độ Node nội bộ, config.js luôn trỏ về SQLite. Để thử Google cần dùng giao diện tĩnh. Thử dữ liệu giả trước. Tạo đợt, quét QR trên hai máy với hai User, thử bắn cùng IMEI, mất kết nối, hủy và chốt. Xác nhận nhật ký trên Sheets rồi kiểm tra hiệu năng với số máy dự kiến.
 6. Mỗi đợt tạo một bảng tính riêng với TonGoc và NhatKy. Các cột JSON ẩn dùng để đọc lại dữ liệu. Không sắp xếp, sửa trực tiếp hoặc mở quyền chỉnh sửa bảng cho nhân viên. Dùng file Excel xuất để phân tích. Khi cập nhật mã Apps Script, cập nhật phiên bản của bản triển khai.
 

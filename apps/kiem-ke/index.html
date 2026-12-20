@@ -7,15 +7,15 @@
   <meta name="referrer" content="no-referrer">
   <title>Kiểm kê • Thiên Kim</title>
   <link rel="icon" href="icon.svg">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=team1">
   <script defer src="config.js"></script>
   <script defer src="vendor/xlsx-0.20.3.min.js"></script>
   <script defer src="vendor/zxing.min.js"></script>
-  <script defer src="core.js"></script>
-  <script defer src="backend/service.js"></script>
-  <script defer src="device.js"></script>
+  <script defer src="core.js?v=team1"></script>
+  <script defer src="backend/service.js?v=team1"></script>
+  <script defer src="device.js?v=team1"></script>
   <script defer src="camera.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="app.js?v=team1"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -26,7 +26,7 @@
 <main class="wrap">
   <div id="notice" role="alert" hidden></div>
   <dialog id="joinDialog">
-    <div class="bar"><h2>Quét để vào kiểm kê</h2><button id="hideQR" class="light small">Đóng</button></div>
+    <div class="bar"><h2 id="joinTitle">Quét để vào kiểm kê</h2><button id="hideQR" class="light small">Đóng</button></div>
     <div id="qrMode" class="switch" hidden><button type="button" id="qrTrust">1. Chứng chỉ</button><button type="button" id="qrLive">2. Mở camera</button></div>
     <div id="qr"></div>
     <p id="qrHint" class="hint"></p>
@@ -64,9 +64,13 @@
       <div class="eyebrow" id="service"></div>
       <h2>Vào đợt kiểm kê</h2>
       <div id="deviceEntry" hidden>
-        <button id="deviceStart" type="button" class="light">Kiểm kê bằng file Excel</button>
-        <p class="hint">Một thiết bị · Lưu riêng trong trình duyệt, không cần Google Sheets.</p>
+        <button id="deviceStart" type="button">Kiểm kê bằng file Excel</button>
+        <p class="hint">Kiểm cá nhân hoặc chia phiếu cho 2–10 người. Gộp file kết quả sau khi quét.</p>
+        <button id="takeJob" type="button" class="light">Nhận phiếu kiểm trên điện thoại</button>
+        <input type="file" id="jobFile" accept=".json,application/json" hidden>
+        <p class="hint"><a href="guide.html#team" target="_blank" rel="noopener">Cách chia ca</a> · <a href="guide.html#apps-script" target="_blank" rel="noopener">Dùng QR và Google Sheets để đồng bộ trực tiếp</a></p>
       </div>
+      <p id="ticketNote" class="note" hidden>Phiếu kiểm riêng. Xác nhận đúng người phụ trách và siêu thị trước khi quét.</p>
       <div class="switch"><button id="worker" aria-pressed="true">Nhân viên</button><button id="manager" aria-pressed="false">Quản lý</button></div>
       <form id="login" class="stack">
         <label id="storeField">Mã siêu thị<input id="store" required inputmode="numeric" maxlength="24" placeholder="Nhập mã tại điểm đếm"></label>
@@ -95,12 +99,31 @@
         <h2>Tạo đợt mới</h2>
         <label>Tồn kho chi tiết (.xlsx)<input id="file" type="file" required accept=".xlsx"></label>
         <div id="fileInfo" class="hint">Dùng 9 cột gốc từ hệ thống. Mỗi đợt chỉ nhận một siêu thị.</div>
+        <details><summary>Thử với 1.000 SKU mẫu</summary>
+          <p class="hint">Tải file, chọn lại ở ô trên rồi nhập mã siêu thị 001. Chia 10 người để thử mỗi người một bộ phận. NV01 có thể nhập TK0001, NV02 nhập TK0101.</p>
+          <button id="demo" type="button" class="light small">Tải Excel mẫu 10 bộ phận</button>
+        </details>
         <label>Mã siêu thị<input id="pick" required maxlength="24" inputmode="numeric" placeholder="Nhập đúng mã trong file"></label>
         <label>Trạng thái sản phẩm cần kiểm
           <select id="scope" disabled><option value="">Tất cả trạng thái</option></select>
         </label>
         <div class="hint" id="scopeSummary" hidden></div>
         <div class="note" id="storeInfo" aria-live="polite" hidden></div>
+        <div id="teamSetup">
+          <label class="agree"><input type="checkbox" id="split"> Chia việc cho nhiều điện thoại</label>
+          <p class="hint" id="planHint"></p>
+          <div id="plan" class="stack" hidden>
+            <label>Số nhân viên<select id="staffCount"></select></label>
+            <label>Cách chia<select id="strategy"><option value="area">Ưu tiên giữ nguyên ngành, nhóm hàng</option>
+              <option value="balanced">Chia đều theo số SKU</option></select></label>
+            <p class="hint">Đổi tên NV01, NV02… thành mã nhân viên. Xem từng phần việc bên dưới trước khi tạo đợt.</p>
+            <div id="names"></div>
+            <details><summary>Điều chỉnh theo ngành, nhóm và mã</summary>
+              <div id="blocks"></div>
+            </details>
+            <div id="allocation" class="note" aria-live="polite"></div>
+          </div>
+        </div>
         <label>Tên đợt<input id="label" required maxlength="65" placeholder="Ví dụ Kiểm kê cuối tháng"></label>
         <label class="agree"><input id="confirmed" required type="checkbox"> Tôi đã kiểm tra đúng siêu thị, trạng thái cần kiểm và mốc tồn kho.</label>
         <button id="createButton" disabled>Tạo đợt kiểm kê</button>
@@ -115,6 +138,19 @@
       <div id="sessionTitle"></div><div id="operator"></div>
       <div class="track"><div id="progress"></div></div>
       <div class="bar" id="stats"></div>
+    </div>
+    <section class="card stack" id="roster" hidden>
+      <div class="bar"><h2>Phân công &amp; tiến độ</h2><span id="headcount"></span></div>
+      <p id="teamHint" class="hint"></p>
+      <div id="workers"></div>
+      <div id="receive" hidden>
+        <label>Nhập kết quả của nhân viên (.json)<input id="returned" type="file" multiple accept=".json,application/json"></label>
+        <p class="note" id="importNote" role="status" hidden></p>
+      </div>
+    </section>
+    <div id="jobControls" class="note" hidden><b id="jobName"></b>
+      <p>Kết quả lưu trên điện thoại. Mở lại đúng file phiếu để tiếp tục. Gửi file kết quả mới nhất cho quản lý.</p>
+      <button type="button" id="sendJob">Xuất kết quả gửi quản lý</button>
     </div>
     <nav id="tabs"><button data-panel="scan">Quét mã</button><button data-panel="report">Đối chiếu</button>
       <button data-panel="history">Nhật ký</button></nav>
@@ -144,6 +180,7 @@
     <section class="card" id="report" hidden>
       <div class="bar"><h2>Đối chiếu</h2><button id="download" class="light small">Xuất Excel</button></div>
       <div class="filters">
+        <select id="staffFilter" aria-label="Người phụ trách" hidden></select>
         <input id="search" type="search" placeholder="Tên hàng, mã, IMEI" aria-label="Tìm sản phẩm">
         <select id="resultFilter" aria-label="Kết quả"><option value="">Mọi kết quả</option><option value="unseen">Chưa đếm</option>
           <option value="short">Thiếu</option><option value="over">Dư</option><option value="review">Cần rà soát</option><option value="ok">Khớp</option></select>

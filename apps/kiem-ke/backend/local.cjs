@@ -48,8 +48,8 @@ function database(file,key) {
   return db;
 }
 const base='/apps/kiem-ke/';
-const files=['index.html','style.css','core.js','backend/service.js','device.js','app.js','camera.js','icon.svg','vendor/zxing.min.js','vendor/xlsx-0.20.3.min.js','guide.html'];
-const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
+const files=['index.html','style.css','core.js','backend/service.js','device.js','app.js','camera.js','icon.svg','vendor/zxing.min.js','vendor/xlsx-0.20.3.min.js','guide.html','setup.js','backend/Google.gs'];
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.gs':'text/plain'};
 function wifiNetwork() {
   const all=Object.entries(os.networkInterfaces()).flatMap(([name,addresses])=>
     addresses.filter(a=>a.family==='IPv4' && !a.internal && !a.address.startsWith('169.254.')).map(a=>({...a,name})));
@@ -90,7 +90,7 @@ function server(db,wifi=null,secure=false) {
           chunks.push(chunk);
         }
         const body=JSON.parse(Buffer.concat(chunks));
-        if(!local && body.key!==db.join) return send('application/json',JSON.stringify({ok:false,error:'Hãy dùng QR mới trên máy chủ để vào đợt.'}));
+        if(!local && body.key!==db.join && !/^[a-f0-9]{10}\.[a-f0-9]{32}$/.test(body.key)) return send('application/json',JSON.stringify({ok:false,error:'Hãy dùng QR mới trên máy chủ để vào đợt.'}));
         if(body.action==='stop' && req.socket.remoteAddress==='127.0.0.1' &&
             typeof body.key==='string' && hash(body.key)===db.get('admin')) {
           const app=req.socket.server;

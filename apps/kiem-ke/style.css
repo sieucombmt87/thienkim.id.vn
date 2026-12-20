@@ -156,3 +156,32 @@ hr{border:none;border-top:1px solid var(--line);margin:23px 0}
 .live .camera{height:clamp(200px,35dvh,350px)}
 #qr canvas{image-rendering:pixelated}
 @media(max-width:420px){#speeds button{font-size:13px}#scan.live{padding:12px}}
+
+#deviceEntry button{width:100%}
+#deviceEntry a,#settings a{color:var(--green);font-weight:600}
+#teamSetup{background:#f1f7f4;border:1px solid var(--line);border-radius:14px;padding:14px}
+#plan,#allocation,#planHint,#jobControls button,#importNote{margin-top:10px}
+#plan summary,#settings summary,#create summary{color:var(--green);font-weight:650;cursor:pointer}
+#blocks{max-height:365px;overflow:auto}
+#blocks label{margin-top:12px;font-size:13px}
+#names label,#teamSetup select{margin-top:6px}
+#names label{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+#names input,#plan select{min-height:39px;padding:7px 10px}
+#roster,#jobControls,#ticketNote{margin-bottom:16px}
+#blocks label,#workers article,.guide{overflow-wrap:anywhere}
+#demo{margin-top:8px}
+#headcount{font-weight:650;color:var(--green)}
+#workers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+#workers article{border:1px solid var(--line);padding:13px;border-radius:13px;min-width:0;display:grid;align-content:start;gap:7px}
+#workers progress{width:100%;accent-color:var(--green);height:8px}
+#workers small{max-height:72px;overflow:auto}
+#workers button{width:100%}
+#staffFilter{grid-column:1/-1}
+#jobControls{white-space:normal}
+#jobControls p{margin-top:5px}
+#joinTitle{font-size:18px}
+
+#source{width:100%;font:14px/1.5 Consolas,monospace}
+.guide ol{padding-inline-start:24px}
+.guide code{background:#edf5ef;padding:1px 4px;border-radius:4px}
+#roster{margin-top:16px}
