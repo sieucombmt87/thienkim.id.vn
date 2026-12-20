@@ -2,8 +2,8 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Hướng dẫn kiểm kê • Thiên Kim</title><link rel="stylesheet" href="style.css?v=ky5"><link rel="icon" href="icon.svg">
-  <script defer src="setup.js?v=ky5"></script>
+  <title>Hướng dẫn kiểm kê • Thiên Kim</title><link rel="stylesheet" href="style.css?v=mail7"><link rel="icon" href="icon.svg">
+  <script defer src="setup.js?v=mail7"></script>
 </head>
 <body><main class="wrap"><article class="card guide">
   <a href="./">← Về trang kiểm kê</a>
@@ -24,7 +24,8 @@
   <p><b>Link cho nhân viên.</b> Mỗi kỳ tạo một link mới. Dùng nút <b>Sao chép link chung</b>, QR hoặc ô <b>TongHop!B25</b> của kỳ đó. Địa chỉ có <code>?phieu=</code> trên thanh trình duyệt là mã phiên tạm trên thiết bị. Khi thiếu phiên, quay về Kiểm kê chung để dán link do quản lý cấp.</p>
   <p><b>Sửa lượt sai.</b> Trước khi chốt, quản lý mở kỳ, chọn Đối chiếu, tìm SKU hoặc IMEI, bấm Xem hoặc hủy lượt. Chọn đúng kệ, giờ và nhân viên, bấm Hủy lượt rồi ghi lý do. Chỉ số lượng của lượt này được trừ. Kiểm lại bằng QR cũ. Giữ nguyên tab NhatKy kể cả cột A ẩn. Xóa ô bằng tay có thể làm Google Sheets lệch với ứng dụng.</p>
   <p><b>Khóa quản lý.</b> Khóa được cấp khi chạy setupInventory lần đầu, dùng cho tất cả kỳ của cùng Web App Google Sheets. Người có khóa xem toàn bộ tồn, tạo kỳ, hủy lượt và chốt kỳ. Giữ khóa trong trình quản lý mật khẩu. Nếu còn khóa, mở <a href="./?chung=1">trang quản lý</a>, bấm Đổi hoặc quên khóa rồi nhập khóa hiện tại.</p>
-  <p><b>Nếu quên khóa.</b> Chủ dự án mở Apps Script của kho, chọn Mã.gs, chạy hàm <code>taoMaDoiKhoa</code>. Mã trong Nhật ký thực thi chỉ dùng một lần trong 10 phút. Quay lại trang quản lý, bấm Đổi hoặc quên khóa, nhập mã, lưu khóa mới rồi xác nhận. Không chạy lại setupInventory. Khóa mới thay khóa quản lý cũ và giữ nguyên các QR kiểm kê.</p>
+  <p><b>Nếu quên khóa</b> và đã có mã qua email, chọn <a href="./?chung=1#doi-khoa">Đổi hoặc quên khóa</a>, dán mã, sao chép khóa mới vào trình quản lý mật khẩu, đánh dấu đã lưu rồi xác nhận. Mã chỉ có hiệu lực một lần trong 10 phút. Sau khi đổi, dùng khóa mới cho mọi kỳ. QR nhân viên vẫn dùng được.</p>
+  <p><b>Để nhận mã mới</b>, chủ kho mở dự án kiểm kê trong <a href="https://script.google.com/home" target="_blank" rel="noopener noreferrer">Apps Script</a>, chọn <b>KhoaEmail.gs</b>, chạy <code>guiMaDoiKhoaQuaEmail</code>. Lần đầu Google có thể yêu cầu quyền gửi thư. Kiểm tra hộp thư của chủ kho, kể cả thư rác. Chỉ dùng mã mới nhất. Không chạy lại <code>setupInventory</code>.</p>
   <p><a href="#shared">Kiểm chung cho 20 người</a> · <a href="#team">Chia phiếu file</a> · <a href="#apps-script">Đồng bộ trực tuyến</a> · <a href="#https">Chạy máy chủ Wi-Fi nội bộ</a></p>
   <h2 id="shared">Hàng để lẫn · kiểm chung bằng QR riêng</h2>
   <p><a href="https://thienkim.id.vn/apps/kiem-ke/?mau=chung"><b>Thử ngay với 1.000 SKU</b></a>. Chọn NV01 và nhập TK0001, ghi nhận 1. Chuyển sang NV02, nhập lại TK0001 để xem cảnh báo rồi thử TK0002. Chuyển sang Quản lý để kiểm tra 2 dòng. Trang thử chỉ mô phỏng trên một máy và xóa kết quả khi tải lại.</p>
@@ -64,7 +65,7 @@
     <li>Chọn hàm <code>setupInventory</code>, bấm <b>Chạy</b>. Kiểm tra tài khoản, mã và quyền Google yêu cầu trước khi chấp thuận. Chỉ chạy thiết lập một lần. Hàm tạo ca THỬ 1.000 SKU, 20 QR và bảng Google riêng. Lưu khóa quản lý từ <b>Nhật ký thực thi</b> trong nơi riêng an toàn. Không gửi khóa, ảnh nhật ký hay quyền sửa dự án cho nhân viên.</li>
     <li>Chọn <b>Triển khai → Tùy chọn triển khai mới → Ứng dụng web</b> (Deploy → New deployment → Web app). Chạy dưới tài khoản triển khai. Giao diện gửi yêu cầu không kèm phiên Google. Chỉ chọn <b>Anyone</b> khi quy định của đơn vị cho phép. Giữ bảng và dự án ở chế độ hạn chế. Nếu đơn vị không cho phép điểm truy cập này, dùng phiếu file.</li>
     <li>Sao chép URL ứng dụng kết thúc bằng <code>/exec</code>. Khi mở thử URL này phải thấy <code>TK-Inventory</code> và <code>sharedLimit</code> bằng 20. Nếu đã có dự án kiểm kê, sao lưu mã, cập nhật mã rồi chọn <b>Manage deployments → Edit → New version → Deploy</b>. Giữ khóa cũ và bỏ qua bước tạo khóa.</li>
-    <li>Trên <a href="./">trang Kiểm kê</a>, mở <b>Kết nối Google Sheets</b>. Dán URL vừa kiểm tra và bấm <b>Lưu kết nối trên máy này</b>. Sau khi tải lại, bấm <b>Quản lý</b> và nhập khóa. Mở ca <b>THỬ</b> hoặc tạo mới theo <a href='#shared'>kiểm chung</a>. Mỗi đợt kiểm chung có bảng riêng với <code>TongHop</code> tự tổng hợp các lượt còn hiệu lực, <code>TonGoc</code> chứa tồn ban đầu và <code>NhatKy</code> ghi từng lượt theo giờ Việt Nam. Không sửa, sắp xếp hay xóa dòng trực tiếp.</li>
+    <li>Trang Thiên Kim đã kết nối sẵn. Nếu tự triển khai bản riêng, quản trị viên đặt URL trên vào <code>window.STOCK_DEFAULT</code> trong <code>config.js</code>. Vào <a href="./?chung=1">Quản lý kỳ kiểm</a> và nhập khóa. Mở ca <b>THỬ</b> hoặc tạo mới theo <a href='#shared'>kiểm chung</a>. Mỗi đợt kiểm chung có bảng riêng với <code>TongHop</code> tự tổng hợp các lượt còn hiệu lực, <code>TonGoc</code> chứa tồn ban đầu và <code>NhatKy</code> ghi từng lượt theo giờ Việt Nam. Không sửa, sắp xếp hay xóa dòng trực tiếp.</li>
     <li>Gửi <b>QR riêng</b> hoặc liên kết trong thẻ của từng người qua kênh riêng. Nhân viên mở bằng trình duyệt điện thoại, kiểm tra cửa hàng và người phụ trách rồi quét. Ai có liên kết đều có thể dùng phiếu đó. QR chung không vào được đợt đã chia. Không đăng QR công khai.</li>
     <li>Chạy thử một đợt bằng dữ liệu giả trên các điện thoại trước ca thật. Thử quét sai phần, đếm trùng, mất mạng rồi gửi lại, hủy lượt và chốt. Khi có nhiều lượt cùng lúc, Sheets có thể chờ. Chỉ chuyển sang mã tiếp theo khi thấy <b>Đã ghi</b>. Kiểm tra đủ người đã gửi xong trước khi chốt.</li>
   </ol>

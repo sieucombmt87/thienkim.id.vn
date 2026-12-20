@@ -10,19 +10,7 @@ function setupInventory() {
   if(!trial.ok)throw new Error('Đã tạo khóa. Tạo ca mẫu từ trang Quản lý.');
   console.log('Bảng theo dõi mẫu: '+trial.session.sheetUrl);
 }
-// Only run from the owner's Apps Script editor. This does not change the current key.
-function taoMaDoiKhoa() {
-  const db=googleDb_();
-  const result=db.lock(()=>{
-    const current=db.get('admin');
-    if(!current)throw Error('Chưa thiết lập quản lý kiểm kê.');
-    const code=googleRandom_();
-    db.put('managerRecovery',{bound:current,proof:googleHash_(code),until:Date.now()+600000});
-    return {ok:true,code};
-  });
-  if(!result.ok)throw Error('Đang bận. Thử lại sau.');
-  console.log('Mã đổi khóa dùng một lần trong 10 phút. Giữ riêng mã này. '+result.code);
-}
+// Optional recovery is run privately from KhoaEmail.gs, never via the public API.
 function googleRandom_() { return Utilities.getUuid().replace(/-/g,''); }
 function googleHash_(s) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,s,Utilities.Charset.UTF_8)

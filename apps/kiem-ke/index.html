@@ -7,15 +7,15 @@
   <meta name="referrer" content="no-referrer">
   <title>Kiểm kê chung • Thiên Kim</title>
   <link rel="icon" href="icon.svg">
-  <link rel="stylesheet" href="style.css?v=ky5">
-  <script defer src="config.js?v=ky5"></script>
+  <link rel="stylesheet" href="style.css?v=mail7">
+  <script defer src="config.js?v=mail7"></script>
   <script defer src="vendor/xlsx-0.20.3.min.js"></script>
   <script defer src="vendor/zxing.min.js"></script>
-  <script defer src="core.js?v=ky5"></script>
-  <script defer src="backend/service.js?v=ky5"></script>
-  <script defer src="device.js?v=ky5"></script>
+  <script defer src="core.js?v=mail7"></script>
+  <script defer src="backend/service.js?v=mail7"></script>
+  <script defer src="device.js?v=mail7"></script>
   <script defer src="camera.js"></script>
-  <script defer src="app.js?v=ky6"></script>
+  <script defer src="app.js?v=mail7"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -95,17 +95,11 @@
         <label id="adminField" hidden>Khóa quản lý<input id="key" type="password" maxlength="100" autocomplete="off" placeholder="Khóa riêng của người quản lý"></label>
         <button id="enter">Kiểm tra siêu thị <span>→</span></button>
       </form>
-      <p id="manageHelp" class="hint" hidden>Khóa quản lý do Apps Script cấp cho chủ kho. <button type="button" class="link" id="recover">Đổi hoặc quên khóa</button></p>
+      <p id="manageHelp" class="hint" hidden>Chỉ chủ kho cần khóa quản lý. <button type="button" class="link" id="recover">Đổi hoặc quên khóa</button></p>
       <div id="verify" hidden class="stack"><div id="identity" class="note"></div>
         <button id="join">Đúng siêu thị, bắt đầu đếm</button>
         <button id="joinManual" class="light" hidden>Vào đợt không mở camera</button><button id="edit" class="light">Nhập lại</button>
       </div>
-      <details id="settings" hidden><summary>Kết nối Google Sheets</summary>
-        <p><a href="guide.html#apps-script" target="_blank" rel="noopener">Hướng dẫn tạo và cấp quyền Apps Script</a></p>
-        <label>Địa chỉ Apps Script của đơn vị<input id="endpoint" type="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
-        <p class="hint">Chỉ dùng địa chỉ do quản lý cung cấp. Không dán khóa truy cập ở đây.</p>
-        <button id="saveEndpoint" class="light">Lưu kết nối trên máy này</button>
-      </details>
     </div>
   </section>
   <section id="desk" hidden>
@@ -259,10 +253,11 @@
   <form id="keyForm" class="stack" autocomplete="off">
     <div class="bar"><h2>Đổi khóa quản lý</h2><button id="cancelKey" type="button" class="link">Đóng</button></div>
     <p>Áp dụng cho toàn bộ kỳ kiểm của Web App. Không ảnh hưởng đến link và QR nhân viên.</p>
-    <label>Khóa hiện tại hoặc mã đổi khóa<input type="password" id="proof" required autocomplete="off" maxlength="32" spellcheck="false"></label>
-    <details><summary>Quên khóa quản lý?</summary>
-      <p>Chủ dự án đăng nhập Google, mở <a id="ownerProject" target="_blank" rel="noopener noreferrer">Apps Script</a>, mở dự án kiểm kê, chọn Mã.gs, chọn hàm <b>taoMaDoiKhoa</b> rồi bấm Chạy. Sao chép mã dùng một lần trong Nhật ký thực thi vào ô trên. Mã hết hạn sau 10 phút.</p>
-      <small>Không chạy lại setupInventory. Không gửi khóa hoặc mã cho người khác.</small>
+    <label>Khóa hiện tại hoặc mã nhận qua email<input type="password" id="proof" required autocomplete="off" maxlength="32" spellcheck="false"></label>
+    <p class="hint">Nếu đã nhận email, dán mã vào ô trên. Mã chỉ dùng một lần trong 10 phút. Lưu khóa mới trước khi xác nhận.</p>
+    <details><summary>Cách nhận mã mới qua email</summary>
+      <p>Chủ kho mở <a id="ownerProject" target="_blank" rel="noopener noreferrer">Apps Script</a> bằng tài khoản quản lý, chọn dự án kiểm kê → <b>KhoaEmail.gs</b> → <b>guiMaDoiKhoaQuaEmail</b> → <b>Chạy</b>. Lần đầu Google có thể yêu cầu quyền gửi thư.</p>
+      <small>Mã gửi đến email chủ kho đã cấu hình. Chỉ mã mới nhất có hiệu lực. Không chạy lại setupInventory hoặc chia sẻ mã.</small>
     </details>
     <label>Khóa mới do trình duyệt tạo<input type="password" id="replacement" readonly autocomplete="off"></label>
     <div class="actions"><button type="button" id="showKey" class="light small">Hiện khóa</button><button type="button" id="copyKey" class="light small">Sao chép khóa mới</button></div>

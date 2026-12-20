@@ -31,7 +31,7 @@ function options(id,items,caption) {
     ...Array.from(new Set(items)).sort((a,b)=>a.localeCompare(b,'vi',{numeric:true})).map(v=>new Option(v,v)));
 }
 const validUrl=url=>/^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec$/.test(url);
-const endpoint=window.STOCK_API || localStorage.getItem('tkStockEndpoint') || window.STOCK_DEFAULT || '';
+const endpoint=window.STOCK_API || window.STOCK_DEFAULT || '';
 const local=endpoint==='./api';
 let deviceMode=false,job=null,teamVersion=0,sharedAvailable=false;
 const trial=!local && !location.hash && new URLSearchParams(location.search).get('mau')==='chung';
@@ -83,13 +83,6 @@ $('stopServer').onclick=()=>{
 };
 $('edit').onclick=()=>{if(busy)return;show('login');show('verify',false);};
 $('service').textContent=local?'Máy chủ nội bộ':validUrl(endpoint)?'Google Sheets':'Excel trên máy hoặc kiểm kê chung';
-show('settings',!window.STOCK_API);
-$('endpoint').value=local?'':endpoint;
-$('saveEndpoint').onclick=()=>{
-  const url=$('endpoint').value.trim();
-  if(!validUrl(url))return message('Cần đường dẫn Google Apps Script kết thúc bằng /exec.');
-  localStorage.setItem('tkStockEndpoint',url);location.reload();
-};
 show('deviceEntry',!local && !new URLSearchParams(location.hash.slice(1)).has('join'));
 $('deviceStart').onclick=()=>run($('deviceStart'),async()=>{
   deviceMode=true;
@@ -133,7 +126,7 @@ if(!local && !validUrl(endpoint) && !workerCloud && !window.STOCK_API){
 if(individual || workerCloud){
   // Invitations can direct only worker actions, never management requests.
   show('roleSwitch',false);
-  show('settings',false);show('deviceEntry',false);
+  show('deviceEntry',false);
   $('service').textContent=local?'Kiểm kê qua Wi-Fi':'Kiểm kê trực tuyến';
   if(individual){
     show('ticketNote');show('userField',false);
@@ -302,6 +295,7 @@ function beginKeyChange(){
   $('replacement').type='password';$('replacement').value=token();
   $('replaceKey').disabled=true;$('showKey').textContent='Hiện khóa';
   $('ownerProject').href='https://script.google.com/home';
+  message();
   $('keyDialog').showModal();
 }
 $('recover').onclick=$('changeKey').onclick=beginKeyChange;
@@ -376,7 +370,16 @@ $('login').onsubmit=e=>{
   e.preventDefault();
   run($('enter'),async()=>{
     key=manager?$('key').value.trim():join;
-    if(manager){$('key').value='';return desk();}
+    if(manager){
+      $('key').value='';
+      try { await desk(); }
+      catch(error){
+        if(!local && endpoint===window.STOCK_DEFAULT && error.result?.error==='Liên kết đã thay đổi. Hãy quét lại QR trên máy chủ.')
+          throw Error('Khóa quản lý không đúng. Nếu có mã qua email, hãy chọn “Đổi hoặc quên khóa”.');
+        throw error;
+      }
+      return;
+    }
     user=individual?'Phiếu riêng':$('username').value.trim();
     if(!user)throw Error('Vui lòng nhập User.');
     if(!key)throw Error('Hãy quét QR chung trên máy chủ để vào kiểm kê.');
@@ -1211,4 +1214,5 @@ if(trial){
   select.onchange();
 }
 if(lobby)openDoor();
+if(publicEntry && quickRequested && location.hash==='#doi-khoa')beginKeyChange();
 })();
