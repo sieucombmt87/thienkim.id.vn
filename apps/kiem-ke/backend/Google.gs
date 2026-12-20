@@ -21,6 +21,14 @@ function googleDb_() {
   return {
     sheetUrl:m=>'https://docs.google.com/spreadsheets/d/'+m.location+'/edit',
     join:props.getProperty('stockJoin'), hash:googleHash_,
+    staffNames:m=>{
+      const summary=SpreadsheetApp.openById(m.location).getSheetByName('TongHop');
+      TKStock.check(summary,'Không thấy tab TongHop.');
+      return summary.getRange(4,1,m.team.length,2).getValues().map((pair,i)=>{
+        TKStock.check(Number(pair[0])===i+1,'Giữ nguyên cột STT trên TongHop.');
+        return String(pair[1]??'').trim();
+      });
+    },
     get:k=>JSON.parse(props.getProperty(k)||'null'),
     put:(k,v)=>props.setProperty(k,JSON.stringify(v)),
     remove:k=>props.deleteProperty(k),
@@ -42,11 +50,18 @@ function googleDb_() {
       stock.getRange(1,1,rows.length+1,10).setValues([TKStock.headers.concat('JSON')].concat(data));
       stock.setFrozenRows(1);
       stock.hideColumns(10);
+      if(m.door){
+        stock.insertColumnsAfter(10,3);
+        stock.getRange(1,11,1,3).setValues([['Đã kiểm','Chênh lệch','Dòng nguồn']]);
+        stock.getRange(2,13,rows.length,1).setValues(rows.map(r=>[r.line]));
+        stock.setColumnWidths(11,3,138);
+      }
       const log=ss.insertSheet('NhatKy');
       const header=['JSON',m.shared?'Thời gian VN':'Thời gian UTC','User','Thao tác',
         'Mã quét','Số lượng','Trạng thái thực','Ghi chú','Mã lượt','Lượt bị hủy'];
       if(m.shared){
         header.push('Còn hiệu lực','Số QR','Dòng tồn gốc','Mã siêu thị','Trạng thái gốc');
+        if(m.door)header.push('Vị trí kệ','Cách vào ca');
         m.logVersion=2;
       }
       log.getRange(1,1,1,header.length).setValues([header]);
@@ -68,6 +83,14 @@ function googleDb_() {
             '=SUMIFS(NhatKy!F2:F,NhatKy!L2:L,'+ref+',NhatKy!K2:K,"count")',
             '=COUNTIFS(NhatKy!L2:L,'+ref+',NhatKy!D2:D,"exception")']);
         });
+        if(m.door){
+          data[1][2]='=COUNT(TonGoc!K2:K)';
+          data[2][2]='LƯỢT ĐẾM';
+          stock.getRange(2,11,1,2).setValues([[
+            '=IF(COUNT(NhatKy!M2:M)=0,"",ARRAYFORMULA(IFNA(VLOOKUP(M2:M,QUERY(NhatKy!F2:M,"select Col8,sum(Col1) where Col8 is not null and (Col6 = \'count\' or Col6 = \'empty\') group by Col8 label sum(Col1) \'\'",0),2,FALSE),"")))',
+            '=ARRAYFORMULA(IF(ISNUMBER(K2:K),ROUND(K2:K-I2:I,4),""))'
+          ]]);
+        }
         summary.getRange(2,1).setNumberFormat('@');
         summary.getRange(4,2,m.team.length,1).setNumberFormat('@');
         summary.getRange(1,1,data.length,5).setValues(data);
@@ -75,13 +98,13 @@ function googleDb_() {
         if(m.door && m.cloud){
           const url='https://thienkim.id.vn/apps/kiem-ke/#join='+m.id+'.'+m.door+'&cloud='+m.cloud+'&chung=1';
           summary.getRange(data.length+2,1,2,2).setValues([
-            ['Link quét chung',url],['Chỉ gửi link cho nhân viên','Chọn NV01–NV20 rồi bấm Quét hàng. Giữ riêng bảng tính.']
+            ['Link quét chung',url],['Chỉ gửi link cho nhân viên','Điền tên ở cột B, giữ nguyên STT. Chỉ gửi QR cho người kiểm.']
           ]);
         }
         summary.setColumnWidths(1,5,174);summary.setColumnWidth(2,248);
-        log.setColumnWidths(2,14,155);log.setColumnWidth(2,200);log.setColumnWidth(8,250);
+        log.setColumnWidths(2,m.door?16:14,155);log.setColumnWidth(2,200);log.setColumnWidth(8,250);
         stock.setColumnWidths(1,9,165);stock.setColumnWidth(6,300);
-        for(const [sheet,row,width] of [[summary,1,5],[summary,3,5],[stock,1,10],[log,1,15]]){
+        for(const [sheet,row,width] of [[summary,1,5],[summary,3,5],[stock,1,m.door?13:10],[log,1,m.door?17:15]]){
           sheet.getRange(row,1,1,width).setBackground('#edf0f2').setFontWeight('bold');
         }
         ss.setActiveSheet(summary);
@@ -130,6 +153,10 @@ function googleDb_() {
           }
           if(m.logVersion===2)a.push(safe(e.store||''),safe(e.sourceStatus||''));
           if(m.logVersion===2)log.getRange(n+2,14,1,2).setNumberFormat('@');
+          if(m.door){
+            a.push(safe(e.shelf||''),e.access||'');
+            log.getRange(n+2,16).setNumberFormat('@');
+          }
           log.getRange(n+2,5).setNumberFormat('@');
           log.getRange(n+2,1,1,a.length).setValues([a]);
         }
@@ -138,7 +165,7 @@ function googleDb_() {
   };
 }
 function doGet() {
-  return ContentService.createTextOutput(JSON.stringify({ok:true,service:'TK-Inventory',teamVersion:1,sharedLimit:20,oneLink:true}))
+  return ContentService.createTextOutput(JSON.stringify({ok:true,service:'TK-Inventory',teamVersion:1,sharedLimit:20,oneLink:true,shelves:true}))
     .setMimeType(ContentService.MimeType.JSON);
 }
 function doPost(e) {

@@ -6,7 +6,9 @@
 
 [Quản lý mở ca](https://thienkim.id.vn/apps/kiem-ke/?chung=1) bằng khóa kiểm kê, chọn một file .xlsx, kiểm tra phạm vi rồi bấm **Mở ca kiểm chung**. Hệ thống giữ nguyên siêu thị, trạng thái, số dòng nguồn và IMEI. Xem [hướng dẫn](guide.html#one).
 
-Một liên kết chung cho cả ca, nhân viên tự chọn NV01–NV20. Đây là mã ghi nhận, không xác thực danh tính. Người có link xem được tồn và lịch sử ca. Giữ riêng Sheet của quản lý. Khi dùng Web App, link cho nhân viên có trong TongHop. Chốt ca để ngừng nhận quét. Muốn cố định danh tính theo QR, dùng tùy chọn QR riêng.
+Trong ca mở bằng Nhập nhanh, TongHop!B4:B23 là tên theo STT. Các ô trống bị ẩn. Mỗi lượt chụp lại tên, STT và kệ. Với mã hàng không IMEI, hệ thống cộng phần kiểm ở các kệ khác nhau và chặn trùng cùng dòng, cùng kệ. IMEI vẫn duy nhất toàn ca. Quản lý có thể cấp QR riêng theo STT.
+
+Một liên kết chung cho cả ca, nhân viên tự chọn tên. Đây là mã ghi nhận, không xác thực danh tính. Người có link xem được tồn và lịch sử ca. Giữ riêng Sheet của quản lý. Khi dùng Web App, link cho nhân viên có trong TongHop. Chốt ca để ngừng nhận quét. Muốn cố định danh tính theo QR, dùng tùy chọn QR riêng.
 
 ## Kiểm chung 2–20 người
 

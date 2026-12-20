@@ -94,6 +94,7 @@ test('Apps Script giả lập dùng chung quy tắc, nhật ký qua ranh giới 
     setName(n){sheets[n]=this;return this;}
     setFrozenRows(){}
     setColumnWidths(){}
+    insertColumnsAfter(){}
     setColumnWidth(){}
     hideColumns(){}
     getMaxRows(){return 1000;}
@@ -101,7 +102,7 @@ test('Apps Script giả lập dùng chung quy tắc, nhật ký qua ranh giới 
     getRange(r,c,h=1,w=1){
       const rows=this.rows;
       return {setNumberFormat(){return this;},setBackground(){return this;},setFontWeight(){return this;},
-        setValues(values){values.forEach((v,i)=>{rows[r-1+i]=v;});return this;},
+        setValues(values){values.forEach((v,i)=>{const row=rows[r-1+i]||=[];v.forEach((x,j)=>row[c-1+j]=x);});return this;},
         getValue(){return rows[r-1][c-1];},
         getValues(){return rows.slice(r-1,r+h-1).map(a=>a.slice(c-1,c+w-1));}};
     }
@@ -213,15 +214,45 @@ test('Apps Script giả lập dùng chung quy tắc, nhật ký qua ranh giới 
   assert.equal(send('load',badge).rows.length,3);
   assert.equal(send('list',badge).ok,false);
   assert.equal(send('close',{...badge,request:random(),after:0}).ok,false);
-  const first={...badge,request:random(),row:0,code:'0203',actual:'Mới',qty:1,after:0};
+  const first={...badge,request:random(),shelf:' k-01 ',row:0,code:'0203',actual:'Mới',qty:1,after:0};
+  assert.equal(send('count',{...first,shelf:''}).ok,false);
   assert.equal(send('count',first).event.user,'NV01');
+  assert.equal(send('count',{...first,shelf:'K02'}).ok,false);
   assert.equal(send('count',first).replay,true);
-  const second={...first,user:'NV20',request:random()};
+  const second={...first,user:'NV20',shelf:'K01',request:random()};
   assert.equal(send('count',second).first.user,'NV01');
   assert.equal(send('count',{...second,row:1,request:random()}).event.store,'002');
-  assert.deepEqual(Array.from(sheets.NhatKy.rows[1]).slice(13),['001','Mới']);
-  assert.deepEqual(Array.from(sheets.NhatKy.rows[2]).slice(13),['002','Mới']);
-  assert.equal(send('close',{...badge,key:admin,request:random(),after:2}).ok,true);
+  assert.deepEqual(sheets.NhatKy.rows[1].slice(13),['001','Mới','K01','Chọn tên']);
+  assert.deepEqual(sheets.NhatKy.rows[2].slice(13),['002','Mới','K01','Chọn tên']);
+  const other={...second,shelf:'k 02',request:random()};
+  assert.equal(send('count',other).code,'over');
+  const acknowledged={...other,confirmTotal:C.scale,note:'Kệ sau'};
+  assert.equal(send('count',acknowledged).event.shelf,'K02');
+  assert.equal(send('count',acknowledged).replay,true);
+  const total=()=>C.summarize(send('load',{...badge,key:admin}).events);
+  assert.equal(total().totals.get(0),2*C.scale);
+  assert.equal(total().last.size,2);
+  assert.equal(send('count',{...first,request:random()}).first.user,'NV01');
+  const renamed=sheets.TongHop.rows[3];
+  renamed[1]='An';sheets.TongHop.rows[4][1]='';
+  const roster2=send('roster',badge);
+  assert.equal(roster2.staff[0].name,'An');
+  assert.equal(roster2.staff[1].slot,2);
+  assert.equal(roster2.names.length,19);
+  assert.equal(send('sync',{...badge,slot:0,after:3}).identityChanged,true);
+  assert.equal(send('count',{...first,slot:0,request:random(),shelf:'B'}).ok,false);
+  assert.equal(send('load',{...badge,slot:0,user:'NV20'}).ok,false);
+  assert.equal(total().byRow.get(0)[0].user,'NV01');
+  assert.equal(send('undo',{...badge,key:admin,request:random(),after:3,target:first.request,note:'Nhầm vị trí'}).ok,true);
+  assert.equal(total().totals.get(0),C.scale);
+  assert.equal(total().byRow.get(0)[0].shelf,'K02');
+  const corrected={...acknowledged,slot:0,user:'An',shelf:'K01',request:random()};
+  assert.equal(send('count',corrected).event.user,'An');
+  assert.equal(send('count',{...second,request:random()}).first.user,'An');
+  const imei={...corrected,row:2,code:'IMEI-1',request:random(),shelf:'A'};
+  assert.equal(send('count',imei).ok,true);
+  assert.equal(send('count',{...imei,shelf:'B',request:random()}).code,'duplicate');
+  assert.equal(send('close',{...badge,key:admin,request:random(),after:6}).ok,true);
   assert.equal(send('roster',badge).ok,false);
   assert.equal(send('load',badge).ok,false);
   assert.equal(send('sync',{...badge,after:2}).closed,true);

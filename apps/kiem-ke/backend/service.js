@@ -10,15 +10,30 @@ function stockService(db, p) {
   const key = text(p.key,100,'liên kết kiểm kê. Hãy quét lại QR chung');
   const manager = db.hash(key)===db.get('admin');
   const ticket=/^([a-f0-9]{10})\.([a-f0-9]{32})$/.exec(key);
-  let member,slot=-1;
+  let member,slot=-1,door=false;
+  // The original slot is immutable. A name is a snapshot from the manager's sheet.
+  const staffFor=m=>{
+    const labels=db.staffNames?db.staffNames(m):m.team.map(person=>person.name);
+    const unique=new Set([norm('Quản lý')]);
+    const staff=[];
+    labels.forEach((label,index)=>{
+      if(!label.trim())return;
+      const name=text(label,80,'tên nhân viên ở TongHop');
+      check(!unique.has(norm(name)) && !/^[=+@'-]/.test(name),'Tên bị trùng hoặc không hợp lệ ở TongHop B'+(index+4)+'.');
+      unique.add(norm(name));staff.push({slot:index,name});
+    });
+    return staff;
+  };
   if(ticket) {
     const m=db.get('session:'+ticket[1]);
     // A shared door is valid for one shift only. A private badge remains fixed to one name.
-    const door=!!m?.shared && m.door===ticket[2];
+    door=!!m?.shared && m.door===ticket[2];
     check(!p.id || p.id===ticket[1],deny);
     if(door && p.action==='roster'){
       check(!m.closed,'Đợt đã chốt. Hãy xin liên kết ca mới.');
-      return {ok:true,names:m.team.map(person=>person.name),session:{
+      const staff=staffFor(m);
+      check(staff.length,'Quản lý cần điền tên nhân viên trong TongHop cột B.');
+      return {ok:true,staff,names:staff.map(person=>person.name),session:{shelves:true,
         id:m.id,store:m.store,shop:m.shop,time:m.time,size:m.size,label:m.label,scope:m.scope,shared:true,
         ...(m.stores?{stores:m.stores}:{})
       }};
@@ -27,12 +42,16 @@ function stockService(db, p) {
       if(p.action==='sync')return {ok:true,closed:true,events:[]};
       check(false,'Đợt đã chốt. Hãy xin liên kết ca mới.');
     }
-    slot=m?.team?.findIndex(person=>door?person.name===p.user:person.key===ticket[2]) ?? -1;
+    if(door) {
+      if(Number.isInteger(p.slot))slot=p.slot;
+      else slot=staffFor(m).find(person=>person.name===p.user)?.slot ?? -1;
+      check(slot>=0 && slot<m.team.length,'Danh sách đã đổi. Tải lại trang và chọn đúng tên.');
+    }else slot=m?.team?.findIndex(person=>person.key===ticket[2]) ?? -1;
     check(slot>=0 && (!p.id || p.id===ticket[1]),deny);
     member=m.team[slot];
   }
   check(manager || member || (db.join && key===db.join),'Liên kết đã thay đổi. Hãy quét lại QR trên máy chủ.');
-  const user = manager ? 'Quản lý' : member ? member.name : text(p.user,100,'User');
+  let user = manager ? 'Quản lý' : member ? member.name : text(p.user,100,'User');
   let id=member?ticket[1]:p.id;
   if(!manager && !member && p.action==='identify') {
     const latest=db.list().filter(m=>m.store===p.store).sort((a,b)=>b.time.localeCompare(a.time))[0];
@@ -43,7 +62,7 @@ function stockService(db, p) {
   const info = m=>({
     id:m.id,store:m.store,shop:m.shop,time:m.time,size:member?member.size:m.size,label:m.label,scope:m.scope||'',
     ...(m.shared?{shared:true}:{}),...(m.stores?{stores:m.stores}:{}),
-    ...(manager && m.door?{door:m.door}:{}),
+    ...(m.door?{shelves:true}:{}),...(manager && m.door?{door:m.door}:{}),
     ...(manager && db.sheetUrl && m.location?{sheetUrl:db.sheetUrl(m)}:{}),
     ...(manager && m.team?{team:m.team}:{}),...(member?{assigned:member.name}:{})
   });
@@ -119,7 +138,21 @@ function stockService(db, p) {
   const meta=db.get('session:'+id);
   check(meta && p.store===meta.store,deny);
   check(!meta.team || manager || member,'Đợt phân công cần mã QR riêng của nhân viên.');
-  if(p.action==='identify') return ok({session:info(meta),user});
+  function identity() {
+    if(!meta.door)return {};
+    const staff=staffFor(meta);
+    if(manager)return {staff,shelves:true};
+    const current=staff.find(person=>person.slot===slot);
+    const renamed=!current || ((door || p.action!=='identify') && p.user!==current.name);
+    if(renamed && p.action==='sync')return {identityChanged:true};
+    check(!renamed,'Tên trên Sheet đã thay đổi. Tải lại và chọn đúng tên trước khi ghi.');
+    user=current.name;
+    return {shelves:true,slot};
+  }
+  if(p.action==='identify') {
+    const data=identity();
+    return ok({session:{...info(meta),...(member?{assigned:user}:{})},user,...data});
+  }
   check(p.shop===meta.shop,'Hãy xác nhận đúng tên siêu thị.');
   // A worker has private row numbers and a private event cursor.
   const open=()=>{
@@ -145,16 +178,19 @@ function stockService(db, p) {
     };
   };
   if(p.action==='load' || p.action==='sync') {
+    const data=identity();
+    if(data.identityChanged)return ok({...data,events:[]});
     const repo=open();
     const after=p.action==='load'?0:p.after;
     check(Number.isSafeInteger(after) && after>=0,'Sai vị trí đồng bộ.');
     const events=repo.events(after);
-    return ok({events,after,user,rows:p.action==='load'?repo.rows():undefined});
+    return ok({...data,events,after,user,rows:p.action==='load'?repo.rows():undefined});
   }
   check(manager ? ['undo','empty','close'].includes(p.action) : ['count','exception'].includes(p.action),
     'Tài khoản không có quyền thực hiện.');
   // Only the server decides acceptance. A single append commits each mutation.
   return safe(()=>{
+    if(meta.door && member)identity();
     const repo=open();
     const row=['count','empty'].includes(p.action) && Number.isInteger(p.row) && p.row>=0 && p.row<meta.size
       ? repo.row(p.row) : null;
@@ -163,9 +199,11 @@ function stockService(db, p) {
     check(Number.isSafeInteger(p.after) && p.after>=0 && p.after<=events.length,'Vị trí đồng bộ không hợp lệ.');
     const request=text(p.request,64,'mã lượt');
     check(/^[a-f0-9]{24,64}$/.test(request),'Mã lượt không hợp lệ.');
+    const shelf=meta.door && p.action==='count' && row && !row.serial ? C.shelfCode(p.shelf) : '';
     const previous=events.find(e=>e.id===request);
     if(previous) {
-      check(previous.user===user && previous.kind===p.action &&
+      check(previous.user===user && previous.kind===p.action && (previous.shelf||'')===shelf &&
+        (!meta.door || !member || previous.slot===slot) &&
         (p.action!=='count' || (previous.row===p.row && previous.qty===p.qty &&
           previous.actual===p.actual && norm(previous.code)===norm(p.code))) &&
         (p.action!=='empty' || previous.row===p.row) &&
@@ -182,8 +220,8 @@ function stockService(db, p) {
       const qty=C.quantity(p.qty);
       check(typeof p.qty==='number' && qty>0 && qty===p.qty && (!row.serial || qty===1),'Số đếm không hợp lệ.');
       // Validate under the same lock as the append, even for stale mobile clients.
-      if(meta.shared && state.last.has(p.row)){
-        const first=state.last.get(p.row);
+      const first=meta.shared && C.conflict(state,p.row,shelf);
+      if(first){
         return {ok:false,code:'duplicate',error:'Đã kiểm bởi '+first.user,first,after:p.after,events:events.slice(p.after)};
       }
       if(row.serial && state.last.get(p.row)?.kind==='count') {
@@ -196,6 +234,7 @@ function stockService(db, p) {
       }
       const changed=actual!==row.status;
       const note=changed || exceeds ? text(p.note,180,'ghi chú chênh lệch') : '';
+      if(shelf)event.shelf=shelf;
       Object.assign(event,{row:p.row,code:row.serial||row.sku,qty,actual,changed,note});
     } else if(p.action==='empty') {
       check(row && !state.last.has(p.row),'Đã có lượt trên dòng này. Đồng bộ lại.');
@@ -215,6 +254,7 @@ function stockService(db, p) {
     }
     if(meta.shared && row){event.line=row.line;event.store=row.store;event.sourceStatus=row.status;}
     if(meta.shared && member)event.slot=slot;
+    if(meta.door && member)event.access=door?'Chọn tên':'QR riêng';
     if(meta.team && !meta.shared && manager && event.kind!=='close') {
       event.slot=event.kind==='undo' ? state.active.get(event.target).slot :
         meta.team.findIndex(a=>event.row>=a.offset && event.row<a.offset+a.size);

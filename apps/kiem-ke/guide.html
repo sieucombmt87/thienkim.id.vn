@@ -2,8 +2,8 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Hướng dẫn kiểm kê • Thiên Kim</title><link rel="stylesheet" href="style.css?v=one1"><link rel="icon" href="icon.svg">
-  <script defer src="setup.js?v=one1"></script>
+  <title>Hướng dẫn kiểm kê • Thiên Kim</title><link rel="stylesheet" href="style.css?v=ke3"><link rel="icon" href="icon.svg">
+  <script defer src="setup.js?v=ke3"></script>
 </head>
 <body><main class="wrap"><article class="card guide">
   <a href="./">← Về trang kiểm kê</a>
@@ -13,9 +13,11 @@
   <ol>
     <li><a href="./?chung=1"><b>Mở Kiểm chung từ Excel</b></a> bằng khóa quản lý kiểm kê. Dùng file .xlsx gốc, không cần đổi sang Google Sheets trước.</li>
     <li>Chọn file và xem lại số dòng, SKU, IMEI. Giữ <b>Tất cả siêu thị trong file</b> hoặc chỉ chọn một siêu thị. Khi bấm <b>Mở ca kiểm chung</b>, hệ thống mới gửi tồn đến Google và tạo một bảng tính riêng cho ca. Nếu đã mở ca, vào lại từ danh sách đợt, tránh nhập lần hai.</li>
-    <li>Gán cho mỗi người một mã từ NV01 đến NV20. Gửi <b>link chung</b> hoặc cho quét cùng một QR. Nhân viên chọn đúng mã rồi bấm <b>Quét hàng</b>. Mã tự chọn chỉ để ghi nhật ký. Người có link xem được tồn, IMEI và lịch sử trong ca. Giữ riêng khóa quản lý và bảng tính.</li>
-    <li>Quét IMEI hoặc mã hàng. Nếu có nhiều dòng cùng mã, chọn đúng siêu thị và trạng thái trên tem. Chỉ ghi một lần cho mỗi dòng. Hàng không có IMEI cần cộng đủ ở mọi kệ cùng siêu thị và trạng thái. Nếu phát hiện thêm hàng sau khi ghi, quản lý hủy lượt cũ có ghi lý do rồi nhân viên nhập lại tổng đúng.</li>
-    <li>Chọn <b>Mở Google Sheets theo dõi trực tiếp</b>. Xem tiến độ ở <b>TongHop</b>, lịch sử ở <b>NhatKy</b> và tồn ban đầu ở <b>TonGoc</b>. Giữ nguyên các tab, chỉnh lượt từ ứng dụng. Chốt xong, link chung hết hiệu lực.</li>
+    <li>Nhập tên riêng của từng người ở <b>TongHop!B4:B23</b>. Giữ nguyên cột STT. Tên trống bị ẩn. Không dùng trùng tên và không chuyển STT cho người khác giữa ca. Sửa tên xong, nhân viên bấm <b>Tải lại danh sách</b> rồi chọn lại. Nhật ký giữ nguyên tên lúc kiểm và STT.</li>
+    <li>Chia sẻ QR chung hoặc chọn <b>Xem tiến độ từng nhân viên → QR riêng</b> để gửi đúng người. Người giữ QR chung tự chọn tên, người có QR riêng được gắn với một STT. Đây đều là liên kết có thể chuyển tiếp. Chỉ phát trong nội bộ và giữ riêng khóa quản lý, bảng tính.</li>
+    <li>Đặt mã khác nhau cho từng vị trí, ví dụ A01 và B02. Cả đội dùng cùng mã trên nhãn kệ. Nhập <b>Vị trí đang kiểm</b> rồi quét mã hàng. Chọn đúng siêu thị và trạng thái nếu có nhiều dòng. Chỉ nhập số đếm ở kệ hiện tại, đổi mã khi chuyển kệ. A-01, a01 và A 01 đều được tính là A01.</li>
+    <li>A01 có 3 và B02 có 2 thì hệ thống cộng 5. Kiểm lại A01 sẽ báo ai đã kiểm, lúc nào và bao nhiêu. Nếu nhập sai, quản lý vào <b>Nhật ký</b>, tìm mã hoặc kệ, hủy đúng lượt có ghi lý do rồi đếm lại kệ đó. Dòng đã ghi tổng trước khi có chức năng kệ cần hủy tổng cũ trước khi đếm theo kệ. IMEI vẫn chỉ ghi một lần.</li>
+    <li>Trong Google Sheets, <b>TongHop</b> tính mỗi dòng đã kiểm một lần và thống kê số lượt theo STT. <b>TonGoc</b> cột K và L hiển thị số đã kiểm và chênh lệch so với cột I. <b>NhatKy</b> ghi tên, giờ, số lượng, STT, vị trí và cách vào ca. Chỉ sửa lượt bằng ứng dụng, tránh sửa trực tiếp nhật ký.</li>
   </ol>
   <p><a href="#shared">Kiểm chung cho 20 người</a> · <a href="#team">Chia phiếu file</a> · <a href="#apps-script">Đồng bộ trực tuyến</a> · <a href="#https">Chạy máy chủ Wi-Fi nội bộ</a></p>
   <h2 id="shared">Hàng để lẫn · kiểm chung bằng QR riêng</h2>

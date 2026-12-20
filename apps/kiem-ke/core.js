@@ -188,17 +188,29 @@ var TKStock = (function () {
       key=key.replace(/^(?:IMEI(?:_?1)?|S\/N|SN|SERIAL|SKU)\s*[:=]\s*/,'');
     return {key, ids:tables.codes.get(key)||[], requiresSerial:tables.needsSerial.has(key)};
   }
+  function shelfCode(value) {
+    const code=typeof value==='string' && value.length<=40 && !/[\x00-\x1f]/.test(value)
+      ? norm(value).replace(/[\s‐‑–—-]+/g,'') : '';
+    check(/^[\p{L}\p{N}][\p{L}\p{N}._/]{0,39}$/u.test(code),'Nhập mã kệ, ví dụ A01 hoặc KHO/B02.');
+    return code;
+  }
+  function conflict(state,i,shelf) {
+    const hits=state.byRow.get(i)||[];
+    return shelf ? hits.find(e=>!e.shelf || e.shelf===shelf) : hits[0];
+  }
   function summarize(events) {
     const cancelled = new Set(events.filter(e=>e.kind==='undo').map(e=>e.target));
-    const active = new Map(), totals = new Map(), last = new Map(), changed = new Set();
+    const byRow = new Map(), active = new Map(), totals = new Map(), last = new Map(), changed = new Set();
     for (const e of events) {
       if(!['count','empty'].includes(e.kind) || cancelled.has(e.id)) continue;
       active.set(e.id,e);
       totals.set(e.row, (totals.get(e.row)||0)+units(e.qty));
+      if(!byRow.has(e.row))byRow.set(e.row,[]);
+      byRow.get(e.row).push(e);
       last.set(e.row,e);
       if(e.changed) changed.add(e.row);
     }
-    return {cancelled,active,totals,last,changed,closed:events.some(e=>e.kind==='close')};
+    return {cancelled,active,byRow,totals,last,changed,closed:events.some(e=>e.kind==='close')};
   }
   function outcome(row,i,state) {
     if(row.expected<0 || state.changed.has(i)) return 'review';
@@ -218,6 +230,6 @@ var TKStock = (function () {
     const team=staff(random);
     return {request:random(),action:'create',store:'001',shop:rows[0].shop,label:'THỬ · 1.000 SKU · kiểm chung',rows,shared:true,team};
   }
-  return {stockScope,staff,pilot,headers,fields,norm,check,validate,quantity,units,scale,readSheet,selectStock,stockByStatus,divisions,index,lookup,summarize,outcome};
+  return {shelfCode,conflict,stockScope,staff,pilot,headers,fields,norm,check,validate,quantity,units,scale,readSheet,selectStock,stockByStatus,divisions,index,lookup,summarize,outcome};
 })();
 if(typeof module!=='undefined') module.exports=TKStock;

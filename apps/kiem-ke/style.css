@@ -203,3 +203,9 @@ hr{border:none;border-top:1px solid var(--line);margin:23px 0}
 #desk.fast #sessions article{min-width:0;overflow-wrap:anywhere}
 #doorEntry select{font-size:18px}
 #siteFilter{grid-column:1/-1}
+
+#shelfBox{margin-bottom:14px}
+#shelfBox small{font-weight:400}
+#activeShelf,#shelf{font-size:18px;text-transform:uppercase}
+#shelfTotal{white-space:pre-line;overflow-wrap:anywhere;max-height:9em;overflow:auto}
+#updateNames{justify-self:start;font-size:14px}

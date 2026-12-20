@@ -7,15 +7,15 @@
   <meta name="referrer" content="no-referrer">
   <title>Kiểm kê • Thiên Kim</title>
   <link rel="icon" href="icon.svg">
-  <link rel="stylesheet" href="style.css?v=one1">
-  <script defer src="config.js?v=one1"></script>
+  <link rel="stylesheet" href="style.css?v=ke3">
+  <script defer src="config.js?v=ke3"></script>
   <script defer src="vendor/xlsx-0.20.3.min.js"></script>
   <script defer src="vendor/zxing.min.js"></script>
-  <script defer src="core.js?v=one1"></script>
-  <script defer src="backend/service.js?v=one1"></script>
-  <script defer src="device.js?v=one1"></script>
+  <script defer src="core.js?v=ke3"></script>
+  <script defer src="backend/service.js?v=ke3"></script>
+  <script defer src="device.js?v=ke3"></script>
   <script defer src="camera.js"></script>
-  <script defer src="app.js?v=one1"></script>
+  <script defer src="app.js?v=ke3"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -77,9 +77,10 @@
       <div class="switch"><button id="worker" aria-pressed="true">Nhân viên</button><button id="manager" aria-pressed="false">Quản lý</button></div>
       <form id="doorEntry" class="stack" hidden>
         <div class="note" id="doorInfo">Đang tải thông tin ca…</div>
-        <label id="doorName" hidden>Mã nhân viên của bạn<select id="badge" required></select></label>
-        <p class="hint">Mỗi người dùng một mã riêng suốt ca. Chọn đúng mã của mình. Cả nhóm kiểm chung tất cả các mặt hàng.</p>
-        <button id="scanNow" disabled>Quét hàng</button>
+        <label id="doorName" hidden>Tên của bạn<select id="badge" required></select></label>
+        <p class="hint">Chọn đúng tên. Nếu quản lý vừa đổi tên, bấm tải lại danh sách.</p>
+        <button type="button" id="updateNames" class="link">Tải lại danh sách</button>
+      <button id="scanNow" disabled>Quét hàng</button>
         <button id="retryDoor" type="button" class="light" hidden>Tải lại ca</button>
       </form>
       <form id="login" class="stack">
@@ -111,7 +112,7 @@
         <label>File tồn kho Excel<input type="file" accept=".xlsx" id="oneExcel" required></label>
         <label id="chooseStores" hidden>Phạm vi kiểm<select id="stores"></select></label>
         <div id="oneSummary" class="note" role="status" hidden></div>
-        <p class="hint">Tất cả trạng thái được giữ nguyên. Người có liên kết xem được tồn và IMEI trong ca và tự chọn mã nhân viên. Chỉ gửi link nội bộ.</p>
+        <p class="hint">Tất cả trạng thái được giữ nguyên. Người có liên kết xem được tồn và IMEI trong ca và tự chọn tên nhân viên. Chỉ gửi link nội bộ.</p>
         <button id="makeCommon" disabled>Mở ca kiểm chung</button>
       </form>
     </section>
@@ -174,10 +175,10 @@
     <p id="commonNotice" class="note" hidden>Kiểm chung · Mỗi IMEI ghi một lần. Hàng không có IMEI cần cộng đủ số lượng ở mọi vị trí cùng siêu thị và trạng thái. Nếu phát hiện thêm hàng, báo quản lý kiểm lại.</p>
     <div class="card stack" id="oneInvite" hidden>
       <h2>Gửi một liên kết cho cả đội</h2>
-      <p>Mỗi người mở liên kết, chọn đúng mã nhân viên rồi bấm Quét hàng. Không cần nhận file hoặc chia nhóm hàng.</p>
+      <p>Mỗi người mở liên kết, chọn đúng tên rồi bấm Quét hàng. Không cần nhận file hoặc chia nhóm hàng.</p>
       <div class="actions"><button type="button" id="copyDoor">Sao chép link chung</button>
       <button type="button" class="light" id="showDoor">Hiện QR chung</button></div>
-      <p class="hint">Giữ kín liên kết. Mọi người trong ca nhìn thấy toàn bộ tồn và nhật ký chung.</p>
+      <p class="hint">Đặt tên ở TongHop cột B, giữ nguyên STT. Các dòng tên trống sẽ ẩn. Link chung cho phép tự chọn tên. Chỉ gửi cho nhân viên trong ca.</p>
     </div>
     <section class="card stack" id="roster" hidden>
       <div class="bar"><h2 id="rosterTitle">Phân công &amp; tiến độ</h2><span id="headcount"></span></div>
@@ -197,6 +198,10 @@
       <button data-panel="history">Nhật ký</button></nav>
     <div id="pending" hidden class="note warn"><div id="pendingText"></div><button id="retry">Gửi lại cùng lượt</button></div>
     <section class="card" id="scan">
+      <label id="shelfBox" hidden>Vị trí đang kiểm
+        <input id="activeShelf" placeholder="Ví dụ A01, B02, KHO/03" maxlength="40" autocomplete="off" autocapitalize="characters">
+        <small>Đổi mã khi chuyển kệ. Mỗi người chỉ nhập phần mình đếm tại kệ này.</small>
+      </label>
       <div id="feedback" role="status" class="note" hidden></div>
       <button class="light small" id="exception" hidden>Ghi nhận mã ngoài danh sách</button>
       <div class="camera" hidden id="camera"><video id="video" autoplay muted playsinline></video><div class="reticle"></div>
@@ -246,12 +251,16 @@
     <div id="product"></div>
     <label id="chooseLabel"><span id="chooseCaption">Trạng thái trong file</span><select id="choose" required></select></label>
     <p id="qtyHelp" class="note" hidden>Cộng đủ số lượng ở mọi vị trí của mã hàng này trong cùng siêu thị và trạng thái. Mỗi dòng chỉ được ghi một lần.</p>
+    <label id="shelfLabel" hidden>Vị trí kệ của lượt này
+      <input id="shelf" maxlength="40" placeholder="Nhập mã kệ" autocomplete="off" autocapitalize="characters">
+    </label>
     <div id="reference"></div><div id="lastCount" class="note warn" hidden></div>
     <label>Trạng thái thực tế<select id="actual" required></select></label>
     <label>Số lượng đếm thêm<input id="qty" required inputmode="decimal" autocomplete="off"></label>
     <div id="warning" hidden class="note warn"></div>
     <label id="noteLabel" hidden>Lý do chênh lệch<input id="reason" maxlength="180" placeholder="Ghi rõ điều cần đối chiếu"></label>
     <div id="countError" class="errorText" role="alert"></div>
+    <p id="shelfTotal" class="note" hidden></p>
     <button id="saveCount">Ghi nhận</button>
   </form>
 </dialog>

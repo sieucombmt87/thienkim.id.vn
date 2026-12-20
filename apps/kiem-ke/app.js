@@ -67,6 +67,7 @@ $('worker').onclick=()=>setRole(false); $('manager').onclick=()=>setRole(true);
 $('logout').onclick=()=>{
   if(busy)return;
   if(trial)return location.replace(location.pathname);
+  if(lobby && !pending){localStorage.removeItem('tkBadge:'+session.id);return location.reload();}
   if(route){sessionStorage.removeItem('tkInvite:'+route);location.replace(location.pathname);}
   else location.reload();
 };
@@ -118,6 +119,7 @@ const accessParams=new URLSearchParams(sessionStorage.getItem('tkInvite:'+route)
 const join=accessParams.get('join') || host?.join || sessionStorage.getItem(joinSlot) || '';
 const individual=join.includes('.');
 const lobby=individual && accessParams.get('chung')==='1';
+let badgeSlot=null;
 let fastAvailable=false,quickRequested=new URLSearchParams(location.search).get('chung')==='1';
 const workerCloud=!local && accessParams.has('cloud') ?
   'https://script.google.com/macros/s/'+accessParams.get('cloud')+'/exec':'';
@@ -193,7 +195,7 @@ function configureQR(address,code,certificate=false,person=null,commonLink=false
   if(commonLink){
     show('qrMode',false);
     $('joinTitle').textContent='QR chung · '+session.label;
-    $('joinHint').textContent='Mở bằng Chrome hoặc Safari. Chọn mã nhân viên rồi bấm Quét hàng.';
+    $('joinHint').textContent='Mở bằng Chrome hoặc Safari. Chọn đúng tên rồi bấm Quét hàng.';
     $('qrHint').textContent=session.store+' · '+number(session.size)+' dòng · Chỉ gửi trong nhóm kiểm kê';
     $('downloadQR').download='QR-chung-'+session.id+'.png';
   }
@@ -237,6 +239,7 @@ async function request(action,body={}) {
     if(!result.ok)throw Object.assign(Error(result.error),{result});
     return result;
   }
+  if(lobby && !manager && Number.isInteger(badgeSlot))body={...body,slot:badgeSlot};
   const target=!manager && workerCloud ? workerCloud : endpoint;
   if(!local && !validUrl(target)) throw Error('Chưa kết nối. Mở Hướng dẫn để cấu hình dịch vụ.');
   const controller=new AbortController();
@@ -270,13 +273,18 @@ async function run(btn,fn) {
 function openDoor(){
   if(!lobby)return;
   run(null,async()=>{
-    show('retryDoor',false);
+    show('retryDoor',false);$('scanNow').disabled=true;show('doorName',false);badgeSlot=null;
     try{
       const res=await request('roster');
       C.check(res.session?.shared && res.names?.length,'Liên kết không hợp lệ.');
       session=res.session;
       $('doorInfo').textContent=session.label+' · '+session.store+'\n'+number(session.size)+' dòng · '+session.shop;
-      $('badge').replaceChildren(new Option('Chọn mã của bạn',''),...res.names.map(n=>new Option(n,n)));
+      const staff=res.staff || res.names.map((name,slot)=>({name,slot}));
+      $('badge').replaceChildren(new Option('Chọn tên của bạn',''),...staff.map(p=>{
+        const option=new Option(p.name,p.name);
+        option.dataset.slot=p.slot;
+        return option;
+      }));
       const recent=localStorage.getItem('tkBadge:'+session.id);
       if(res.names.includes(recent))$('badge').value=recent;
       show('doorName');$('scanNow').disabled=false;
@@ -285,12 +293,13 @@ function openDoor(){
     }
   });
 }
-$('retryDoor').onclick=openDoor;
+$('updateNames').onclick=$('retryDoor').onclick=openDoor;
 $('doorEntry').onsubmit=e=>{
   e.preventDefault();
   if(!session || !$('badge').value)return;
   run($('scanNow'),async()=>{
     user=$('badge').value;
+    badgeSlot=Number($('badge').selectedOptions[0].dataset.slot);
     localStorage.setItem('tkBadge:'+session.id,user);
     await openSession('scan');
     if(scanAtEntry && active && !document.hidden && !pending && !state.closed)$('cameraToggle').click();
@@ -495,9 +504,22 @@ function assignment(selected) {
 }
 $('common').onchange=$('strategy').onchange=$('split').onchange=$('staffCount').onchange=previewSelection;
 
+const personFor=e=>Number.isInteger(e.slot) && session.team?.[e.slot]?.name || e.user;
+function applyStaff(staff){
+  if(!session.team || !staff)return;
+  const previous=$('staffFilter').value;
+  session.team.forEach((p,i)=>{
+    const current=staff.find(a=>a.slot===i);
+    p.enabled=!!current;
+    p.name=current?.name||'NV'+String(i+1).padStart(2,'0')+' (đã ẩn)';
+  });
+  options('staffFilter',session.team.map(p=>p.name),'Mọi nhân viên');
+  if(session.team.some(p=>p.name===previous))$('staffFilter').value=previous;
+}
 function personStats(person){
   if(session.shared){
-    const hits=[...state.active.values()].filter(e=>e.user===person.name && e.kind==='count');
+    const slot=session.team.indexOf(person);
+    const hits=[...state.active.values()].filter(e=>e.kind==='count' && (Number.isInteger(e.slot)?e.slot===slot:e.user===person.name));
     return {counted:hits.length,qty:hits.reduce((s,e)=>s+C.units(e.qty),0)/C.scale,
       matched:hits.filter(e=>C.outcome(rows[e.row],e.row,state)==='ok').length,
       review:hits.filter(e=>C.outcome(rows[e.row],e.row,state)==='review').length};
@@ -515,13 +537,15 @@ function personStats(person){
 }
 function renderRoster(){
   const list=$('workers');list.replaceChildren();
-  let done=0;
+  let done=0,total=0;
   for(const person of session.team){
     const stats=personStats(person),card=el('article',''),progress=el('progress','');
     if(session.shared){
+      if(person.enabled===false && !stats.counted)continue;
+      total++;
       if(stats.counted)done++;
-      card.append(bar(el('b',person.name),el('small',stats.counted+' dòng')),
-        el('span','Số lượng '+number(stats.qty)+' · '+stats.matched+' khớp'));
+      card.append(bar(el('b',person.name),el('small',stats.counted+(session.shelves?' lượt':' dòng'))),
+        el('span','Số lượng '+number(stats.qty)+(session.shelves?'':' · '+stats.matched+' khớp')));
     }else{
     if(stats.counted===person.size)done++;
     progress.max=person.size;progress.value=stats.counted;
@@ -529,7 +553,7 @@ function renderRoster(){
     card.append(bar(el('b',person.name),el('small',stats.skus+' SKU')),el('small',stats.departments),
       progress,el('span',stats.counted+' / '+person.size+' dòng · '+stats.matched+' khớp'));
     }
-    if(!state.closed && !trial && !session.door)card.append(button(deviceMode?'Tải phiếu riêng':'QR riêng',()=>{
+    if(!state.closed && !trial && person.enabled!==false)card.append(button(deviceMode?'Tải phiếu riêng':'QR riêng',()=>{
       if(deviceMode){
         saveFile('Phieu-'+(session.team.indexOf(person)+1)+'-'+fileName(person.name)+'-'+session.id,{type:'TK-work-v1',name:person.name,
           ticket:person.key,session:session.id,store:session.store,shop:session.shop,
@@ -542,7 +566,7 @@ function renderRoster(){
     list.append(card);
   }
   $('rosterTitle').textContent=session.shared?'Kiểm chung & tiến độ':'Phân công & tiến độ';
-  $('headcount').textContent=done+' / '+session.team.length+(session.shared?' người đã ghi nhận':' người đã đếm đủ dòng');
+  $('headcount').textContent=done+' / '+(session.shared?total:session.team.length)+(session.shared?' người đã ghi nhận':' người đã đếm đủ dòng');
   show('receive',deviceMode && !session.shared && !state.closed);
 }
 function saveFile(name,value){
@@ -663,6 +687,13 @@ $('create').onsubmit=e=>{
 
 async function openSession(start) {
   const res=await request('load');
+  session.shelves=!!res.shelves;
+  if(session.shelves){
+    $('commonNotice').textContent='Hàng không có IMEI được cộng theo kệ. Mỗi IMEI chỉ ghi một lần trong ca.';
+    $('qtyHelp').textContent='Chỉ nhập số đếm ở kệ này. Đổi vị trí để kiểm tiếp kệ khác.';
+  }
+  show('shelfBox',session.shelves && !manager);
+  $('activeShelf').value='';
   user=job?job.name:deviceMode?'Trên máy này':res.user; rows=res.rows; events=res.events; tables=C.index(rows);state=C.summarize(events);
   pending=!canScan()?null:JSON.parse(localStorage.getItem(pendingKey())||'null');
   $('sessionTitle').textContent=session.store+' · '+session.shop;
@@ -687,13 +718,14 @@ async function openSession(start) {
   show('staffFilter',!!session.team);
   show('importNote',false);
   options('staffFilter',(session.team||[]).map(p=>p.name),'Mọi nhân viên');
+  applyStaff(res.staff);
   show('jobControls',!!job);
   if(job)$('jobName').textContent='Phiếu của '+job.name;
   if(session.team)$('teamHint').textContent=deviceMode?'Gửi riêng từng file phiếu qua kênh nội bộ. Chọn các file kết quả bên dưới để gộp.':
     'Gửi QR riêng cho từng người. Số liệu cập nhật sau khi dịch vụ xác nhận.';
-  if(session.shared && session.team)$('teamHint').textContent=session.door?'Dùng chung một danh sách. Số liệu được tổng hợp theo mã nhân viên tự chọn.':trial?'Mô phỏng trên một trình duyệt.':
+  if(session.shared && session.team)$('teamHint').textContent=session.door?'Đồng bộ tên từ TongHop. Số liệu theo STT, nhật ký giữ tên tại thời điểm ghi.':trial?'Mô phỏng trên một trình duyệt.':
     'Mỗi QR nhận diện một người. Mọi người cùng kiểm toàn bộ danh sách. Chỉ gửi từng QR cho đúng nhân viên.';
-  show('back',manager && !trial);$('workerName').textContent=manager?'':'User · '+user;show('download',manager);
+  show('back',manager && !trial);$('workerName').textContent=manager?'':'Người kiểm · '+user;show('download',manager);
   feedback('');
   setPage('work');selectPanel(start);
   update();
@@ -722,12 +754,13 @@ function update() {
   show('oneInvite',!!session.door && manager && !state.closed);
   if(session.team)renderRoster();
   if(session.shared && $('confirmDialog').open && $('choose').value!==''){
-    const first=state.last.get(+$('choose').value);
-    if(first){$('confirmDialog').close();duplicate(first);}
+    const i=+$('choose').value, first=priorCount(i);
+    if(byShelf(i))warn();
+    else if(first){$('confirmDialog').close();duplicate(first);}
   }
   if(job)$('sendJob').disabled=!events.length || !!pending;
   show('pending',!!pending);
-  $('pendingText').textContent=pending?'Chờ xác nhận · '+pending.code+(pending.kind==='exception'?' · Ngoài danh sách':' × '+number(pending.qty)):'';
+  $('pendingText').textContent=pending?'Chờ xác nhận · '+pending.code+(pending.shelf?' · Kệ '+pending.shelf:'')+(pending.kind==='exception'?' · Ngoài danh sách':' × '+number(pending.qty)):'';
   for(const n of ['cameraToggle','photoButton','code','manual']) {
     const control=$(n);
     for(const b of control.elements || [control]) b.disabled=state.closed||!!pending;
@@ -749,6 +782,16 @@ async function sync() {
   try {
     const res=await request('sync',{after:events.length});
     if(active && revision===version) {
+      if(res.identityChanged){
+        stopCamera();$('confirmDialog').close();
+        for(const id of ['cameraToggle','photoButton','code'])$(id).disabled=true;
+        message('Tên của bạn đã đổi trong Sheet. Tải lại trang và chọn đúng tên trước khi tiếp tục.');
+        return;
+      }
+      if(res.staff && session.team){
+        applyStaff(res.staff);
+        if(!res.events.length)renderRoster();
+      }
       if(res.closed){session.closed=true;update();$('refresh').textContent='Ca đã chốt';return;}
       if(res.events.length)merge(res);
       else $('refresh').textContent='↻ '+new Date().toLocaleTimeString('vi-VN');
@@ -764,7 +807,16 @@ function scheduleSync(){
 }
 scheduleSync();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
-function prior(e){return e.user+' · '+when(e.time);}
+function prior(e){return e.user+(e.shelf?' · Kệ '+e.shelf:'')+' · '+when(e.time);}
+const byShelf=i=>!!(session.shelves && rows[i] && !rows[i].serial);
+function shelfValue(){
+  try{return C.shelfCode($('shelf').value);}catch{return '';}
+}
+function priorCount(i){
+  if(!byShelf(i))return state.last.get(i);
+  const code=shelfValue();
+  return code?C.conflict(state,i,code):state.byRow.get(i)?.find(e=>!e.shelf);
+}
 function duplicate(e){
   feedback((session.shared?'Đã kiểm bởi '+prior(e)+'\n'+e.code+' · '+e.actual+' · Số lượng '+number(e.qty):
     'Trùng IMEI · '+e.code+'\nĐã đếm bởi '+prior(e))+'. Không cộng thêm.','bad');
@@ -783,7 +835,7 @@ function found(raw,continuous=false) {
   show('exception',false);
   selection=hit.ids;
   const row=rows[selection[0]];
-  if((session.shared && selection.length===1 && state.last.has(selection[0])) || (row.serial && state.last.get(selection[0])?.kind==='count')) {duplicate(state.last.get(selection[0]));sync();return;}
+  if((session.shared && selection.length===1 && !byShelf(selection[0]) && state.last.has(selection[0])) || (row.serial && state.last.get(selection[0])?.kind==='count')) {duplicate(state.last.get(selection[0]));sync();return;}
   const i=selection[0];
   const auto=!session.shared && (!session.scope || !!row.serial) && continuous && $('autoSave').checked && selection.length===1 &&
     Number.isInteger(row.expected) && count(i)+1<=row.expected && !state.changed.has(i);
@@ -804,6 +856,9 @@ function found(raw,continuous=false) {
     $('choose').prepend(new Option(session.stores?'Chọn siêu thị và trạng thái':'Chọn trạng thái trên tem',''));$('choose').value='';
   }
   show('qtyHelp',!!session.shared && !row.serial);
+  $('shelf').value=$('activeShelf').value;
+  show('shelfLabel',byShelf(selection[0]));
+  $('shelf').required=byShelf(selection[0]);
   $('qty').value='1';$('qty').readOnly=!!row.serial;
   $('countError').textContent='';$('reason').value='';
   configureRow();
@@ -811,7 +866,7 @@ function found(raw,continuous=false) {
 }
 function configureRow() {
   const selected=$('choose').value;
-  if(session.shared && selected!=='' && state.last.has(+selected))sync();
+  if(session.shared && selected!=='' && state.last.has(+selected) && !byShelf(+selected))sync();
   if(selected!==''){
     const row=rows[selected];
     $('product').replaceChildren(el('h3',row.name),el('div',row.sku+(row.serial?' · '+row.serial:'')),
@@ -821,7 +876,7 @@ function configureRow() {
   $('actual').value=selected===''?'':rows[selected].status;
   $('reference').textContent=selected===''?'Mã có nhiều dòng. Chọn đúng dòng tồn trước khi ghi.':(session.stores?rows[selected].store+' · '+rows[selected].shop+' · ':'')+rows[selected].status+
     ' · Tồn '+number(rows[selected].expected)+' · Đã đếm '+number((state.totals.get(+selected)||0)/C.scale);
-  const last=selected!=='' && state.last.get(+selected);
+  const last=selected!=='' && priorCount(+selected);
   show('lastCount',!!last);
   if(last)$('lastCount').textContent=session.shared?'Đã kiểm bởi '+prior(last)+' · Không cộng thêm.':'Lượt trước · '+prior(last)+'\nChỉ nhập phần vừa đếm thêm.';
   warn();
@@ -849,9 +904,24 @@ function warn(){
   $('reason').required=!!(over||changed);
   $('warning').textContent=[over?(row.expected<0?'Tồn gốc âm.':'Tổng sẽ vượt tồn gốc.'):'',changed?'Khác trạng thái.':'',
     'Xác nhận lại trước khi ghi.'].filter(Boolean).join(' ');
-  $('saveCount').disabled=!row || !(qty>0) || state.closed || (session.shared && state.last.has(+selected));
-  $('saveCount').textContent=over||changed?'Xác nhận chênh lệch':'Ghi nhận';
+  const locationNeeded=!!row && byShelf(+selected);
+  const code=locationNeeded?shelfValue():'';
+  const last=row && session.shared && priorCount(+selected);
+  if(last){show('warning',false);show('noteLabel',false);$('reason').required=false;}
+  show('shelfTotal',locationNeeded);
+  if(locationNeeded){
+    const previous=state.byRow.get(+selected)||[];
+    const history=previous.map(e=>(e.shelf||'Cả dòng')+' · '+e.user+' × '+number(e.qty)).join('   /   ');
+    $('reference').textContent=row.store+' · '+row.status+' · Tồn '+number(row.expected)+' · Đã đếm '+number(before/C.scale);
+    show('lastCount',!!last);
+    if(last)$('lastCount').textContent='Đã kiểm bởi '+prior(last)+' · '+number(last.qty)+' sản phẩm. Không cộng thêm.';
+    $('shelfTotal').textContent=(history?history+'\n':'')+(!code?'Nhập mã kệ hợp lệ để ghi.':
+      last?'Chọn mã kệ khác nếu đã chuyển vị trí.':'Kệ '+code+' · '+number(before/C.scale)+' + '+number(qty)+' = '+number((before+C.units(qty))/C.scale));
+  }
+  $('saveCount').disabled=!row || !(qty>0) || state.closed || !!last || (locationNeeded && !code);
+  $('saveCount').textContent=last?'Đã kiểm':over||changed?'Xác nhận chênh lệch':'Ghi nhận';
 }
+$('shelf').oninput=warn;
 $('choose').onchange=configureRow;
 $('actual').onchange=$('qty').oninput=warn;
 $('cancel').onclick=()=>$('confirmDialog').close();
@@ -867,7 +937,9 @@ $('countForm').onsubmit=e=>{
     const i=Number($('choose').value), r=rows[i], qty=C.quantity($('qty').value);
     if(!selection.includes(i) || qty<=0 || (r.serial && qty!==1))throw Error('Kiểm tra số thực đếm.');
     if($('reason').required && !$('reason').value.trim())throw Error('Hãy ghi lý do chênh lệch.');
-    pending={request:token(),row:i,code:r.serial||r.sku,qty,actual:$('actual').value,note:$('reason').value.trim(),confirmTotal:acknowledged};
+    const shelf=byShelf(i)?C.shelfCode($('shelf').value):'';
+    if(shelf && C.conflict(state,i,shelf))return warn();
+    pending={request:token(),row:i,code:r.serial||r.sku,qty,...(shelf?{shelf}:{}),actual:$('actual').value,note:$('reason').value.trim(),confirmTotal:acknowledged};
     localStorage.setItem(pendingKey(),JSON.stringify(pending));
   }catch(e){pending=null;$('countError').textContent=e.message;return;}
   $('confirmDialog').close();run(null,submitPending);
@@ -879,10 +951,12 @@ async function submitPending(){
   const p=pending;
   try {
     const res=await request(p.kind==='exception'?'exception':'count',{...p,after:events.length});
-    clearPending();merge(res);
+    clearPending();
+    if(p.shelf)$('activeShelf').value=p.shelf;
+    merge(res);
     if(p.kind==='exception') feedback('Đã ghi mã ngoài danh sách vào nhật ký. Chưa cộng tồn.','warn');
     else if(res.cancelled)feedback('Lượt này đã bị quản lý hủy.','warn');
-    else feedback('Đã ghi × '+number(p.qty)+' · '+rows[p.row].name+' · '+p.actual+'\n'+p.code+' · '+prior(res.event));
+    else feedback('Đã ghi × '+number(p.qty)+' · '+rows[p.row].name+' · '+p.actual+'\n'+p.code+' · '+prior(res.event)+(p.shelf?' · Tổng '+number(count(p.row)):''));
   }catch(e){
     const r=e.result;
     if(!r || r.retry){feedback(e.message+' Chưa được phép tính là đã ghi.','warn');return;}
@@ -910,7 +984,8 @@ function renderReport(){
   let uncounted=0,check=0;
   rows.forEach((r,i)=>{
     if($('siteFilter').value && $('siteFilter').value!==r.store)return;
-    if($('staffFilter').value && (session.shared?state.last.get(i)?.user:ownerOf(i)?.name)!==$('staffFilter').value)return;
+    const wanted=$('staffFilter').value;
+    if(wanted && (session.shared?!state.byRow.get(i)?.some(e=>personFor(e)===wanted):ownerOf(i)?.name!==wanted))return;
     if(categories.some(([k,v])=>v && r[k]!==v))return;
     if(q && !clean(r.sku+' '+r.serial+' '+r.name).includes(q))return;
     const kind=C.outcome(r,i,state);
@@ -929,7 +1004,8 @@ function renderReport(){
       el('small',r.sku+(r.serial?' · '+r.serial:'')),el('small',(session.stores?r.store+' · ':'')+r.department+' › '+r.group),
       el('span',r.status+' · Tồn '+number(r.expected)+' · Đếm '+(last?number(count(i)):'—')));
     if(session.team && !session.shared)div.append(el('small','Phụ trách · '+ownerOf(i).name));
-    if(last)div.append(el('small',prior(last)+(last.changed?' · Thực tế '+last.actual:'')));
+    if(last && byShelf(i))for(const e of state.byRow.get(i))div.append(el('small',prior(e)+' · × '+number(e.qty)+(e.changed?' · '+e.actual:'')));
+    else if(last)div.append(el('small',prior(last)+(last.changed?' · Thực tế '+last.actual:'')));
     if(!last && manager && !state.closed)div.append(button('Xác minh thực tế bằng 0',()=>{
       const note=prompt('Đã kiểm tra tất cả khu vực và không thấy '+(r.serial||r.sku)+'? Nhập lý do xác nhận 0.')?.trim();
       if(note)run(null,async()=>merge(await request('empty',{row:i,note,request:token(),after:events.length})));
@@ -944,7 +1020,7 @@ function entry(e,allowUndo){
     div.append(el('b','Ngoài danh sách · '+e.code),el('small',prior(e)));
   }else if(e.kind==='count' || e.kind==='empty'){
     div.append(bar(el('b',r.name),el('span',cancelled?'Đã hủy':'× '+number(e.qty),'tag '+(cancelled?'short':'ok'))),
-      el('small',e.code+' · '+e.actual),el('small',prior(e)));
+      el('small',(e.store?e.store+' · ':'')+e.code+' · '+e.actual),el('small',prior(e)+(e.access?' · '+e.access:'')));
     if(allowUndo && manager && !cancelled && !state.closed)div.append(button('Hủy lượt',()=>{
       const note=prompt('Nhập lý do hủy lượt của '+e.user+' · '+e.code)?.trim();
       if(note)run(null,async()=>merge(await request('undo',{request:token(),target:e.id,note,after:events.length})));
@@ -958,7 +1034,7 @@ function entry(e,allowUndo){
 }
 function renderEvents() {
   const q=clean($('historyQuery').value);
-  const filtered=events.filter(e=>!q||clean([e.user,e.code,rows[e.row]?.name,e.note].join(' ')).includes(q)).reverse();
+  const filtered=events.filter(e=>!q||clean([e.user,e.code,e.shelf,e.store,rows[e.row]?.name,e.note].join(' ')).includes(q)).reverse();
   $('events').replaceChildren(...filtered.slice(0,limit).map(e=>entry(e,true)));
   if(!filtered.length)$('events').append(el('p','Chưa có lượt phù hợp.','hint'));
   show('more',filtered.length>limit);
@@ -987,10 +1063,10 @@ $('download').onclick=()=>run($('download'),async()=>{
   if(session.team)stock.sort((a,b)=>a[15]-b[15]);
   sheet('Đối chiếu',[C.headers.concat(['Thực đếm','Lệch','Kết quả','Trạng thái lần cuối','User cuối','Thời gian cuối (VN)','Dòng gốc',...(session.team && !session.shared?['Phụ trách']:[])]),...stock],
     [15,38,29,34,20,54,34,24,14,14,14,18,24,24,26,12,22]);
-  sheet('Nhật ký',[['Mã lượt','Thời gian (VN)','Thao tác','User','Mã quét','Tên sản phẩm','Trạng thái thực','Số đếm','Ghi chú','Lượt bị hủy'],
+  sheet('Nhật ký',[['Mã lượt','Thời gian (VN)','Thao tác','User','Mã quét','Tên sản phẩm','Trạng thái thực','Số đếm','Ghi chú','Lượt bị hủy','Vị trí kệ','Mã siêu thị','Trạng thái gốc','STT nhân viên','Cách vào ca'],
     ...events.map(e=>[e.id,when(e.time),e.kind==='undo'?'Hủy':e.kind==='close'?'Chốt':e.kind==='exception'?'Ngoài danh sách':state.cancelled.has(e.id)?'Đã hủy':e.kind==='empty'?'Xác minh 0':'Đếm',
-      e.user,e.code,rows[e.row]?.name,e.actual,e.qty,e.note,e.target])],[36,26,18,24,34,54,24,12,44,36]);
-  if(session.shared && session.team)sheet('Kiểm chung',[['Nhân viên','Dòng đã đếm','Số lượng','Khớp','Cần rà soát'],
+      e.user,e.code,rows[e.row]?.name,e.actual,e.qty,e.note,e.target,e.shelf,e.store,e.sourceStatus,e.slot==null?'':e.slot+1,e.access])],[36,26,18,24,34,54,24,12,44,36,20,16,22,16,18]);
+  if(session.shared && session.team)sheet('Kiểm chung',[['Nhân viên',session.shelves?'Lượt đếm':'Dòng đã đếm','Số lượng','Khớp','Cần rà soát'],
     ...session.team.map(person=>{
       const s=personStats(person);return [person.name,s.counted,s.qty,s.matched,s.review];
     })],[26,18,16,14,18]);
