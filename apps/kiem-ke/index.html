@@ -15,7 +15,7 @@
   <script defer src="backend/service.js?v=ky5"></script>
   <script defer src="device.js?v=ky5"></script>
   <script defer src="camera.js"></script>
-  <script defer src="app.js?v=ky5"></script>
+  <script defer src="app.js?v=ky6"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -79,13 +79,14 @@
         <p class="hint"><a href="guide.html#shared" target="_blank" rel="noopener">Kiểm chung trên Wi-Fi</a> · <a href="guide.html#apps-script" target="_blank" rel="noopener">Dùng QR và Google Sheets để đồng bộ trực tiếp</a></p>
       </div>
       <p id="ticketNote" class="note" hidden>Phiếu kiểm riêng. Xác nhận đúng người phụ trách và siêu thị trước khi quét.</p>
-      <div class="switch"><button id="worker" aria-pressed="true">Nhân viên</button><button id="manager" aria-pressed="false">Quản lý</button></div>
+      <div class="switch" id="roleSwitch"><button id="worker" aria-pressed="true">Nhân viên</button><button id="manager" aria-pressed="false">Quản lý</button></div>
       <form id="doorEntry" class="stack" hidden>
         <div class="note" id="doorInfo">Đang tải thông tin ca…</div>
         <label id="doorName" hidden>Tên của bạn<select id="badge" required></select></label>
         <p class="hint">Chọn đúng tên. Nếu quản lý vừa đổi tên, bấm tải lại danh sách.</p>
         <button type="button" id="updateNames" class="link">Tải lại danh sách</button>
       <button id="scanNow" disabled>Quét hàng</button>
+        <a href="./?chung=1" id="managerEntry">Mở trang quản lý kỳ kiểm →</a>
         <button id="retryDoor" type="button" class="light" hidden>Tải lại ca</button>
       </form>
       <form id="login" class="stack">

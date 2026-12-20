@@ -53,7 +53,7 @@ function setPage(id) {
   stopCamera(); message(); window.scrollTo(0,0);
 }
 function setRole(admin) {
-  if(busy)return;
+  if(busy || (admin && (lobby || individual || workerCloud)))return;
   manager=admin;
   $('worker').setAttribute('aria-pressed',String(!admin));
   $('manager').setAttribute('aria-pressed',String(admin));
@@ -126,13 +126,13 @@ let fastAvailable=false,quickRequested=new URLSearchParams(location.search).get(
 const workerCloud=!local && accessParams.has('cloud') ?
   'https://script.google.com/macros/s/'+accessParams.get('cloud')+'/exec':'';
 if(!local && !validUrl(endpoint) && !workerCloud && !window.STOCK_API){
-  document.querySelector('.switch').hidden=true;
+  show('roleSwitch',false);
   show('login',false);
   if(join)message('Liên kết thiếu kết nối Google Sheets. Hãy xin lại QR hiện tại từ quản lý.');
 }
 if(individual || workerCloud){
   // Invitations can direct only worker actions, never management requests.
-  document.querySelector('.switch').hidden=true;
+  show('roleSwitch',false);
   show('settings',false);show('deviceEntry',false);
   $('service').textContent=local?'Kiểm kê qua Wi-Fi':'Kiểm kê trực tuyến';
   if(individual){
@@ -150,7 +150,7 @@ function showFastLogin(){
   $('entryTitle').textContent='Quản lý kỳ kiểm';
   $('enter').textContent='Mở quản lý kiểm chung →';
   $('service').textContent='Google Sheets · Một kho chung';
-  show('deviceEntry',false);document.querySelector('.switch').hidden=true;
+  show('deviceEntry',false);show('roleSwitch',false);
   $('key').focus();
 }
 $('oneStart').onclick=showFastLogin;
@@ -158,6 +158,7 @@ const publicEntry=!local && !join && !trial && validUrl(endpoint);
 show('enterLink',publicEntry);
 if(publicEntry){
   show('login',false);
+  if(endpoint===window.STOCK_DEFAULT)show('roleSwitch',false);
   if(route)message('Đây là địa chỉ tạm của một phiên khác. Hãy quét lại QR hoặc dán link chung của kỳ kiểm.');
   $('worker').onclick=()=>{setRole(false);show('login',false);$('inviteLink').focus();};
 }
@@ -182,7 +183,7 @@ if(lobby){
   key=join;
 }
 if(local && !host){
-  document.querySelector('.switch').hidden=true;
+  show('roleSwitch',false);
   $('service').textContent='Kiểm kê qua Wi-Fi';
   if(!join)message('Quét QR chung trên máy chủ để bắt đầu.');
 }
@@ -264,6 +265,7 @@ async function request(action,body={}) {
     return result;
   }
   if(lobby && !manager && Number.isInteger(badgeSlot))body={...body,slot:badgeSlot};
+  if(manager && (individual || workerCloud))throw Error('Mở trang quản lý riêng để thực hiện.');
   const target=!manager && workerCloud ? workerCloud : endpoint;
   if(!local && !validUrl(target)) throw Error('Chưa kết nối. Mở Hướng dẫn để cấu hình dịch vụ.');
   const controller=new AbortController();
