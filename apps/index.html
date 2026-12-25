@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#231e42">
   <title>Bảo Bối Mì Ăn Liền · Thiên Kim</title>
-  <link rel="stylesheet" href="../assets/css/toolbox.css?v=tools1">
+  <link rel="stylesheet" href="../assets/css/toolbox.css?v=tools2">
 </head>
 <body>
 <header><nav><a class="brand" href="../"><span>✦</span> Thiên Kim</a><div class="actions"><a id="manage" href="../login.html?mode=admin&amp;next=manager">Quản trị</a><a id="login" href="../login.html?mode=vip&amp;next=app">Đăng nhập</a></div></nav></header>
-<main><div class="row hero"><div><p class="tag">Ứng dụng Thiên Kim</p><h1>Bảo Bối Mì Ăn Liền</h1></div><button class="primary" id="quick" aria-controls="capture" aria-expanded="false">＋ Ghi nhanh</button></div>
+<main><div class="row hero"><div><p class="tag">Ứng dụng Thiên Kim</p><h1>Bảo Bối Mì Ăn Liền</h1></div><div class="actions"><button id="askAI" aria-controls="assistant">✦ Trợ lý AI</button><button class="primary" id="quick" aria-controls="capture" aria-expanded="false">＋ Ghi nhanh</button></div></div>
 <section id="capture" class="panel capture" hidden>
   <div class="row"><h2>Ghi nhanh</h2><button id="hideNote">Thu gọn</button></div>
   <p id="privacy"></p>
@@ -18,9 +18,37 @@
   <div class="actions"><button id="voice">🎙 Nói tiếng Việt</button><span id="draftStatus" role="status"></span></div>
   <div class="row fields"><label>Chuyển đến<select id="target"></select></label>
   <label>Loại ghi chú<select id="kind"><option value="work">Việc cần xử lý</option><option value="idea">Đề xuất cải tiến</option></select></label></div>
-  <div class="actions"><button id="saveNote" class="primary">Lưu ghi chú</button><button id="send">Mở app với nội dung</button><button id="ai">Sao chép và mở ChatGPT ↗</button></div>
-  <p id="aiHelp"></p><p id="noteStatus" role="status"></p>
-  <div id="answer" hidden><p id="output"></p><button id="useOutput">Dùng kết quả làm bản nháp</button></div>
+  <div class="actions"><button id="saveNote" class="primary">Lưu ghi chú</button><button id="send">Mở app với nội dung</button><button id="toggleAI" aria-controls="assistant" aria-expanded="false">✦ Nhờ AI</button></div>
+  <section id="assistant" hidden aria-labelledby="assistantTitle">
+    <div class="row"><h3 id="assistantTitle">Trợ lý AI</h3><span id="aiMode"></span></div>
+    <label for="aiTask">Bạn muốn làm gì với nội dung trên?</label>
+    <select id="aiTask">
+      <option value="draft">Trả lời hoặc soạn bản nháp</option>
+      <option value="sales">Viết bài bán hàng</option>
+      <option value="video">Lên kịch bản video</option>
+      <option value="image">Viết mô tả để tạo ảnh</option>
+      <option value="report">Tóm tắt báo cáo ca</option>
+      <option value="plan">Tách ý tưởng thành việc cần làm</option>
+      <option value="feature">Mô tả tính năng cần thêm vào app</option>
+    </select>
+    <p id="aiHelp"></p>
+    <div class="actions"><button class="primary" id="ai">Sao chép yêu cầu và mở ChatGPT ↗</button><a id="chatLink" target="_blank" rel="noopener noreferrer" href="https://chatgpt.com/" hidden>Mở ChatGPT</a></div>
+    <details id="pasteAI"><summary>Dán câu trả lời từ ChatGPT</summary>
+      <textarea id="manualResult" rows="4" aria-label="Câu trả lời từ ChatGPT" placeholder="Dán câu trả lời để xem lại trước khi chuyển vào app"></textarea>
+      <button id="previewReply">Xem lại kết quả</button>
+    </details>
+    <div id="answer" hidden>
+      <div class="row"><b>Bản nháp để kiểm tra</b><button id="discardReply">Bỏ kết quả</button></div>
+      <p id="output"></p>
+      <div class="actions"><button id="useOutput">Dùng kết quả làm bản nháp</button><button id="copyOutput">Sao chép</button></div>
+      <div id="refineBox" hidden>
+        <label for="refinement">Yêu cầu chỉnh tiếp</label>
+        <textarea id="refinement" maxlength="1000" rows="2" placeholder="Ví dụ, rút gọn còn 3 dòng và giữ nguyên số liệu"></textarea>
+        <button id="refine">Gửi bản nháp AI và yêu cầu chỉnh</button>
+      </div>
+    </div>
+  </section>
+  <p id="noteStatus" role="status"></p>
   <h3 id="inboxTitle">Ghi chú đã lưu</h3><div id="inbox"></div>
 </section>
 <p id="account" role="status">Đang kiểm tra tài khoản…</p>
@@ -35,7 +63,8 @@
 <script src="../config/google-sheet.js?v=tools1"></script>
 <script src="../config/modules.js?v=tools1"></script>
 <script src="../assets/js/tk-auth.js?v=tools1"></script>
-<script src="../assets/js/tool-notes.js?v=tools1"></script>
+<script src="../assets/js/tool-ai.js?v=1"></script>
+<script src="../assets/js/tool-notes.js?v=tools2"></script>
 <script src="../assets/js/apps-center.js?v=tools1"></script>
 </body>
 </html>

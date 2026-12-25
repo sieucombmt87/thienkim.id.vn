@@ -112,7 +112,11 @@ assert.equal(post('ping').version,'vip-1.0');
     assert.equal(url,'https://api.openai.com/v1/responses');
     const body = JSON.parse(opts.payload);
     assert.equal(body.store,false);
-    assert.deepEqual(JSON.parse(body.input),{app:'bao-cao',note:'hello'});
+    if (calls === 1) assert.deepEqual(JSON.parse(body.input),{app:'bao-cao',note:'hello'});
+    else {
+      assert.match(body.instructions,/Tóm tắt báo cáo ca/);
+      assert.deepEqual(JSON.parse(body.input),{app:'bao-cao',note:'shorter',previous:'draft'});
+    }
     return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({status:'completed',output:[{
       type:'message',content:[{type:'output_text',text:JSON.stringify({key:'bao-cao',text:'draft'})}]
     }]})};
@@ -121,12 +125,15 @@ assert.equal(post('ping').version,'vip-1.0');
   assert.equal(post('tool_ai',{...note,token:staff}).ok,false);
   assert.equal(post('tool_ai',{...note,token:admin,text:'a'.repeat(4001)}).ok,false);
   assert.equal(post('tool_ai',{...note,token:admin}).text,'draft');
+  assert.equal(post('tool_ai',{...note,token:admin,task:'__proto__'}).ok,false);
+  assert.equal(post('tool_ai',{...note,token:admin,task:'report',previous:'x'.repeat(4001)}).ok,false);
+  assert.equal(post('tool_ai',{...note,token:admin,task:'report',text:'shorter',previous:'draft'}).text,'draft');
   properties.TK_AI_USAGE = JSON.stringify({day:'20261225',count:20});
   assert.equal(post('tool_ai',{...note,token:admin}).ok,false);
   delete properties.TK_AI_USAGE;
   users[1][2] = 'TVBH';
   assert.equal(post('tool_ai',{...note,token:admin}).ok,false);
-  assert.equal(calls,1);
+  assert.equal(calls,2);
   users[1][2] = 'Admin';
   delete properties.OPENAI_API_KEY;
   console.log('PASS: tool policy, revocation, counters, AI routing, size and quota limits (mock API).');

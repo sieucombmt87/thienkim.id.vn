@@ -50,7 +50,7 @@ function tkNotes(user, apps, catalog, launch) {
     el("capture").hidden = !open;
     el("quick").setAttribute("aria-expanded",String(open));
     if (open && focus) box.focus();
-    if (!open && location.hash === "#ghinhan") history.replaceState(null,"",location.pathname+location.search);
+    if (!open && ["#ghinhan","#troly"].includes(location.hash)) history.replaceState(null,"",location.pathname+location.search);
     if (!open && listening) recognition.stop();
   }
   el("quick").onclick = () => show(true,true);
@@ -168,35 +168,19 @@ function tkNotes(user, apps, catalog, launch) {
     el("voice").hidden = true;
     el("privacy").append(" Có thể dùng mic trên bàn phím để nhập.");
   }
-  const api = catalog.remote && catalog.ai && tkIsAppManager(user) && !user.localOnly;
-  el("aiHelp").textContent = api ? "Chỉ gửi nội dung ô trên cho OpenAI khi bấm nút. Kiểm tra kết quả trước khi dùng." :
-    "ChatGPT mở ở tab riêng. Bạn tự dán và gửi nội dung. AI trong trang chưa được kết nối.";
-  if (api) el("ai").textContent = "Gửi nội dung cho OpenAI";
-  el("ai").onclick = async () => {
-    const text = box.value.trim();
-    if (!text) return status("Hãy nhập nội dung trước.");
-    if (!api) {
-      if (await copy(text)) window.open("https://chatgpt.com/","_blank","noopener,noreferrer");
-      return;
-    }
-    el("ai").disabled = true;
-    status("Đang xử lý…");
-    try {
-      const result = await tkToolRequest("tool_ai",{text, key:target.value});
-      if (!result.ok) throw Error(result.error || "AI chưa sẵn sàng.");
-      el("answer").hidden = false;
-      el("output").textContent = result.text;
-      el("useOutput").onclick = () => {
-        if (box.value && !confirm("Thay bản nháp bằng kết quả AI?")) return;
-        box.value = result.text;
-        if (find(result.key)) manual = result.key;
-        input();
-      };
-      status("Đã có gợi ý. Chưa chuyển sang app.");
-    } catch (err) { status(err.message); }
-    finally { el("ai").disabled = false; }
-  };
   render(); suggest();
-  if (location.hash === "#ghinhan" || saved.draft) show(true,false);
-  window.addEventListener("hashchange", () => { if (location.hash === "#ghinhan") show(true,true); });
+  const assistant = tkToolAI({user,catalog,find,show,status,copy,apply(text,key) {
+    if (box.value.trim() && !confirm("Thay bản nháp hiện tại bằng kết quả này?")) return;
+    box.value = text;
+    if (key && find(key)) manual = key;
+    input();
+    box.focus();
+  }});
+  function showSection() {
+    if (location.hash === "#ghinhan") show(true,false);
+    if (location.hash === "#troly") assistant.open();
+  }
+  if (saved.draft) show(true,false);
+  showSection();
+  window.addEventListener("hashchange", showSection);
 }

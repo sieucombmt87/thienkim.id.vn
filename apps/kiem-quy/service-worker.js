@@ -1,80 +1,50 @@
-const CACHE_NAME = 'kim-quy-v7';
-const STATIC_ASSETS = [
-  './index.html',
-  './manifest.json',
-  'https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap'
-];
+// Only manage this app's static resources. Never cache POST requests or login responses.
+const CACHE_NAME = 'kim-quy-v8';
+const ASSETS = [
+  './index.html', './manifest.json', './html2canvas-1.4.1.min.js',
+  '../../config/google-sheet.js?v=tools1', '../../config/modules.js?v=tools1',
+  '../../assets/js/tk-auth.js?v=tools1', '../../assets/js/tool-entry.js?v=tools1'
+].map(path => new URL(path, self.location.href).href);
 
-const isLocalhost = () => location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-const shouldEnableOffline = () => ('serviceWorker' in navigator && 'caches' in window) || isLocalhost();
-
-async function precache() {
-  if (!shouldEnableOffline()) return;
-  const cache = await caches.open(CACHE_NAME);
-  await cache.addAll(STATIC_ASSETS).catch(() => {});
-}
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(precache().then(() => self.skipWaiting()));
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(ASSETS.map(url => new Request(url, {cache:'reload'})));
+    await self.skipWaiting();
+  })());
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.filter((key) => key !== CACHE_NAME)
-            .map((key) => caches.delete(key))
-      );
-    }).then(() => self.clients.claim())
-  );
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => /^kim-quy-v\d+$/.test(key) && key !== CACHE_NAME)
+      .map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
-self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
+self.addEventListener('message', event => {
+  if (event.data?.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
 });
 
-function isHtmlRequest(request) {
-  return request.mode === 'navigate' ||
-    request.destination === 'document' ||
-    request.url.includes('index.html');
-}
-
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-
-  if (!shouldEnableOffline()) {
-    event.respondWith(fetch(event.request));
-    return;
-  }
-
-  if (isHtmlRequest(event.request)) {
-    event.respondWith(
-      fetch(event.request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const clone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return networkResponse;
-        })
-        .catch(() => caches.match('./index.html'))
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request).then((res) => {
-        if (res && res.status === 200) {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-        }
-        return res;
-      }).catch(() => cached);
-
-      return cached || networkFetch;
-    })
-  );
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  const page = request.mode === 'navigate' &&
+    [self.registration.scope, ASSETS[0]].includes(url.origin + url.pathname);
+  if (!page && !ASSETS.includes(url.href)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const key = page ? ASSETS[0] : request.url;
+    try {
+      const result = await fetch(request);
+      if (result.ok && !result.redirected) await cache.put(key, result.clone()).catch(() => {});
+      return result;
+    } catch (error) {
+      const cached = await cache.match(key);
+      if (cached) return cached;
+      throw error;
+    }
+  })());
 });

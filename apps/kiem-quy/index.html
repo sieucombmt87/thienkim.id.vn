@@ -8,7 +8,7 @@
   <script defer src="../../config/modules.js?v=tools1"></script>
   <script defer src="../../assets/js/tk-auth.js?v=tools1"></script>
   <script defer src="../../assets/js/tool-entry.js?v=tools1" data-tool="kiem-quy"></script>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#1565c0">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -19,7 +19,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>Kiểm Quỹ - ThienKim</title>
-    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <script src="html2canvas-1.4.1.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
@@ -332,7 +332,7 @@
         }
 
         .diff-row {
-            margin: 8px -20px 0;
+            margin: 0;
             padding: 14px 20px !important;
             border-radius: 10px;
             border-bottom: none !important;
@@ -341,7 +341,7 @@
         .diff-row .label,
         .diff-row .value {
             font-weight: 700 !important;
-            font-size: 16px !important;
+            font-size: 16px;
         }
 
         .diff-row.diff-zero {
@@ -608,253 +608,115 @@
             opacity: 1;
         }
 
-        /* Print Styles */
+        /* Two named roles on one slip. Keep a single set of inputs at every width. */
+        .expected-card { gap: 10px; }
+        .people {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .people input { text-align: left; font-size: 16px; }
+        .expected-input-wrapper { min-width: 0; }
+        .expected-input-wrapper input::placeholder { color: #687991; font-weight: 400; }
+        .history-item-details { gap: 4px 16px; overflow-wrap: anywhere; }
+        .history-item-details .person { flex-basis: 100%; }
+        .result-main .amount, .diff-row, .denom-table { font-variant-numeric: tabular-nums; }
+        .denom-table .line-amount.has-value {
+            white-space: normal;
+            overflow-wrap: anywhere;
+            text-overflow: clip;
+        }
+        .diff-row { align-items: center; flex-wrap: wrap; gap: 4px; }
+        .diff-row .value { margin-left: auto; overflow-wrap: anywhere; }
+        .result-main .amount { overflow-wrap: anywhere; }
+
         @media print {
-            body {
-                background: white;
-                padding: 20px;
-                height: auto;
-                overflow: visible;
-            }
-            .container {
-                height: auto;
-                display: block;
-            }
-            .content {
-                display: block;
-            }
-            .action-card, .denom-card, .install-banner, .history-card, .toast, header {
-                display: none !important;
-            }
-            .result-card {
-                box-shadow: none;
-                border: 2px solid #ddd;
-            }
+            @page { margin: 12mm; }
+            body { background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+            .container, .content, .top-section, .bottom-section, .denom-table-wrap { display: block; overflow: visible; }
+            .container { padding: 0; min-height: auto; }
+            .right-col, .install-banner, .toast { display: none !important; }
+            .expected-card, .result-card, .denom-card { break-inside: avoid; box-shadow: none; padding: 8px; }
+            .denom-table tbody td { padding: 3px; }
+            .denom-table input { padding: 4px; }
+            .denom-table thead th { position: static; }
+            .expected-input-wrapper input::placeholder { color: transparent; }
         }
 
-        /* Mobile: 1 trang, ko cuộn */
-        @media (max-width: 767px) {
-            body {
-                min-height: 100dvh;
-                overflow: hidden;
-            }
+        /* Mobile uses one continuous vertical sheet. No nested scrolling in the table. */
+        @media screen and (max-width: 767px) {
+            body { min-height: 100dvh; }
             .container {
-                height: 100dvh;
-                padding: 4px;
-                gap: 4px;
+                padding: 8px 8px calc(22px + env(safe-area-inset-bottom));
+                max-width: 560px;
+                gap: 10px;
             }
-            header {
-                padding: 2px 0 1px;
-                flex-shrink: 0;
-            }
-            header h1 {
-                font-size: 16px;
-            }
-            header p {
-                font-size: 10px;
-            }
+            header { display: flex; align-items: baseline; justify-content: space-between; padding: 6px 6px 0; }
+            header h1 { font-size: 18px; }
+            header p { color: #61718a; }
             .content {
-                flex: 1;
-                display: flex;
-                flex-direction: column;
-                gap: 4px;
-                min-height: 0;
-                overflow: hidden;
+                flex: none;
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: auto;
+                grid-template-areas: "people" "notes" "result" "controls";
+                gap: 9px;
             }
-            .top-section {
-                flex-shrink: 0;
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 4px;
-            }
-            .bottom-section {
-                flex: 1;
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 4px;
-                min-height: 0;
-                overflow: hidden;
-            }
-            .expected-card,
-            .result-card {
-                padding: 6px 8px;
-            }
-            .expected-input-wrapper {
-                margin-bottom: 0;
-            }
-            .expected-input-wrapper label {
-                font-size: 9px;
-                margin-bottom: 2px;
-            }
-            .expected-input-wrapper input {
-                font-size: 14px;
-                padding: 5px 6px;
-            }
-            .result-main {
-                padding: 6px;
-                margin-bottom: 4px;
-            }
-            .result-main .label {
-                font-size: 9px;
-            }
-            .result-main .amount {
-                font-size: 18px;
-            }
-            .result-main .currency-text {
-                font-size: 10px;
-            }
-            .result-row {
-                padding: 3px 0;
-            }
-            .result-row .label,
-            .result-row .value {
-                font-size: 11px;
-            }
-            .diff-row {
-                margin: 3px -8px 0;
-                padding: 6px 8px !important;
-                font-size: 12px;
-            }
-            .diff-row .label,
-            .diff-row .value {
-                font-size: 12px !important;
-            }
-            .denom-card,
-            .action-card,
-            .history-card {
-                border-radius: 8px;
-                padding: 6px 8px;
-                overflow: hidden;
-                min-height: 0;
-            }
-            .denom-card {
-                display: flex;
-                flex-direction: column;
-                flex: 1;
-            }
-            .denom-header {
-                flex-shrink: 0;
-                margin-bottom: 3px;
-                padding-bottom: 2px;
-            }
-            .denom-header h2 {
-                font-size: 11px;
-            }
-            .denom-header .total-badge {
-                font-size: 9px;
-                padding: 1px 5px;
-            }
-            .denom-table-wrap {
-                flex: 1;
-                overflow-y: auto;
-                min-height: 0;
-            }
-            .denom-table {
-                width: 100%;
-                table-layout: fixed;
-            }
-            .denom-table thead th {
-                padding: 3px 3px;
-                font-size: 10px;
-            }
-            .denom-table tbody tr {
-                height: 28px;
-            }
-            .denom-table tbody td {
-                padding: 1px 3px;
-                white-space: nowrap;
-            }
-            .denom-table .denom-value {
-                font-size: 12px;
-            }
-            .denom-table .denom-value small {
-                font-size: 8px;
-            }
+            .top-section, .bottom-section { display: contents; }
+            .expected-card { grid-area: people; gap: 14px; padding: 14px; }
+            .people { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+            .expected-input-wrapper label { color: #34445c; font-size: 14px; line-height: 1.35; }
+            .expected-input-wrapper input { min-height: 46px; border-color: #d9e1ec; }
+            .expected-input-wrapper input:focus { border-color: #1565c0; }
+            #expectedInput { font-size: 20px; }
+            .denom-card { grid-area: notes; overflow: visible; padding: 12px 9px 7px; }
+            .denom-header { margin: 0 3px 6px; padding-bottom: 8px; }
+            .denom-header h2 { font-size: clamp(14px, 4.1vw, 17px); }
+            .total-badge { font-size: 13px; padding: 4px 10px; }
+            .denom-table-wrap { flex: none; overflow: visible; }
+            .denom-table thead th { position: static; padding: 9px 1px; font-size: clamp(12px, 3.6vw, 15px); }
+            .denom-table thead th:first-child { width: 26%; padding-left: 5px; }
+            .denom-table thead th:nth-child(2) { width: 26%; }
+            .denom-table thead th:last-child { text-align: right; padding-right: 6px; }
+            .denom-table tbody td { padding: 4px 1px; }
+            .denom-table .denom-value { padding-left: 5px; font-size: 18px; }
+            .denom-table .denom-value small { font-size: 11px; color: #606e80; }
             .denom-table input {
-                max-width: 50px;
-                font-size: 12px;
-                padding: 3px 2px;
-                height: 24px;
+                font-size: 18px;
+                height: 44px;
+                max-width: 96px;
+                padding: 4px 2px;
+                border-radius: 10px;
+                scroll-margin-block: 64px;
             }
-            .denom-table .line-amount {
-                font-size: 10px;
+            .denom-table .line-amount, .denom-table .line-amount.has-value {
+                padding: 4px 4px 4px 1px;
+                font-size: clamp(15px, 4.6vw, 20px);
             }
-            .right-col {
-                display: flex;
-                flex-direction: column;
-                gap: 4px;
-                min-height: 0;
-                overflow: hidden;
-            }
-            .action-card {
-                flex-shrink: 0;
-                padding: 5px 6px;
-            }
-            .btn-row {
-                gap: 4px;
-                grid-template-columns: repeat(2, 1fr);
-            }
-            .btn {
-                padding: 6px 3px;
-                font-size: 10px;
-                border-radius: 5px;
-                gap: 2px;
-            }
-            .btn svg {
-                width: 10px;
-                height: 10px;
-            }
-            .btn-sm {
-                font-size: 9px;
-                padding: 2px 4px;
-            }
-            .history-card {
-                flex: 1;
-                min-height: 0;
-                overflow: hidden;
-                display: flex;
-                flex-direction: column;
-            }
-            .history-header {
-                padding: 3px 0;
-                margin-bottom: 3px;
-                flex-shrink: 0;
-            }
-            .history-header h2 {
-                font-size: 11px;
-            }
-            .history-actions {
-                gap: 4px;
-            }
-            .history-list {
-                flex: 1;
-                overflow-y: auto;
-                min-height: 0;
-            }
-            .history-item {
-                padding: 5px 6px;
-            }
-            .history-item-header {
-                margin-bottom: 1px;
-            }
-            .history-item-header .time {
-                font-size: 9px;
-            }
-            .history-item-header .diff {
-                font-size: 10px;
-            }
-            .history-item-details {
-                font-size: 9px;
-                gap: 6px;
-            }
-            .toast {
-                font-size: 12px;
-                bottom: 12px;
-            }
+            .denom-table .line-amount.long { font-size: clamp(12px, 3.65vw, 16px); }
+            .result-card { grid-area: result; padding: 10px; }
+            .result-main { padding: 14px 8px; }
+            .result-main .label { font-size: 14px; }
+            .result-main .amount { font-size: clamp(23px, 7.5vw, 33px); }
+            .result-main .currency-text { line-height: 1.4; font-size: 15px; }
+            .diff-row { padding: 12px !important; }
+            .diff-row .label { font-size: 15px; }
+            .diff-row .value { font-size: clamp(16px, 4.8vw, 20px); }
+            .right-col { grid-area: controls; gap: 9px; overflow: visible; }
+            .action-card { padding: 10px; }
+            .btn-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+            .btn-row .btn { min-height: 46px; padding: 9px 3px; font-size: clamp(13px, 3.8vw, 16px); gap: 5px; }
+            .btn-row .btn:last-child { grid-column: 1 / -1; }
+            .history-card, .history-list { flex: none; }
+            .history-list { overflow: visible; }
+            .history-header { padding: 10px 12px; gap: 4px; flex-wrap: wrap; }
+            .history-header h2 { font-size: 16px; }
+            .history-actions button { padding: 8px 10px; min-height: 40px; font-size: 14px; }
+            .history-item-header { flex-wrap: wrap; gap: 6px; }
+            .history-item-details { font-size: 14px; line-height: 1.4; }
+            .install-banner { position: static; }
         }
 
-        /* Tablet: 2 cột top, 2 cột bottom */
-        @media (min-width: 768px) and (max-width: 1023px) {
+        @media screen and (min-width: 768px) and (max-width: 1023px) {
             .container {
                 max-width: 100%;
                 margin: 8px auto;
@@ -875,7 +737,7 @@
         }
 
         /* Desktop: flex layout, NO page scroll */
-        @media (min-width: 1024px) {
+        @media screen and (min-width: 1024px) {
             body {
                 min-height: 100vh;
                 overflow: hidden;
@@ -1028,7 +890,7 @@
                 font-size: 11px;
             }
             .diff-row {
-                margin: 4px -12px 0;
+                margin: 0;
                 padding: 8px 12px !important;
             }
             .diff-row .label,
@@ -1123,18 +985,24 @@
             <div class="top-section">
                 <!-- Expected Input -->
                 <div class="expected-card">
-                    <div class="expected-input-wrapper">
-                        <label>Tiền kiểm quỹ (nhập số tiền để so sánh chênh lệch)</label>
-                        <input type="text" id="expectedInput" placeholder="0" oninput="onExpectedChange(this)">
+                    <div class="people">
+                        <div class="expected-input-wrapper">
+                            <label for="userInput">Người Kiểm quỹ</label>
+                            <input type="text" id="userInput" placeholder="Tên người kiểm quỹ (tùy chọn)" maxlength="100" autocomplete="off" enterkeyhint="next">
+                        </div>
+                        <div class="expected-input-wrapper">
+                            <label for="handoverInput">Người bàn giao</label>
+                            <input type="text" id="handoverInput" placeholder="Tên người bàn giao (tùy chọn)" maxlength="100" autocomplete="off" enterkeyhint="next">
+                        </div>
                     </div>
-                    <div class="expected-input-wrapper" style="margin-top: 8px;">
-                        <label>USER Kiểm quỹ</label>
-                        <input type="text" id="userInput" placeholder="Để trống nếu không điền">
+                    <div class="expected-input-wrapper">
+                        <label for="expectedInput">Tiền kiểm quỹ (nhập số tiền để so sánh chênh lệch)</label>
+                        <input type="text" id="expectedInput" inputmode="numeric" placeholder="0" enterkeyhint="next" onfocus="this.select()" oninput="onExpectedChange(this)">
                     </div>
                 </div>
 
                 <!-- Result Card -->
-                <div class="result-card">
+                <div class="result-card" aria-live="polite">
                     <div class="result-main">
                         <div class="label">Tiền thực tế</div>
                         <div class="amount" id="totalAmount">0đ</div>
@@ -1248,7 +1116,12 @@
         let counts = new Array(denominations.length).fill(0);
         let deferredPrompt = null;
         let expectedValue = 0;
-        let currentUser = '';
+        function participants() {
+            return {
+                user: document.getElementById('userInput').value.trim() || null,
+                handover: document.getElementById('handoverInput').value.trim() || null
+            };
+        }
 
         function formatDenomShort(value) {
             return String(value / 1000);
@@ -1256,115 +1129,38 @@
 
         // Format input as currency while typing
         function onExpectedChange(input) {
-            const raw = input.value.replace(/[^\d]/g, '');
-            expectedValue = parseInt(raw) || 0;
-            input.value = new Intl.NumberFormat('vi-VN').format(raw);
+            const raw = input.value.replace(/[.\s₫đ]/gi, '');
+            if (!/^\d{0,15}$/.test(raw)) {
+                input.value = expectedValue ? expectedValue.toLocaleString('vi-VN') : '';
+                showToast('Vui lòng nhập số tiền tối đa 15 chữ số.');
+                return;
+            }
+            expectedValue = Number(raw);
+            input.value = raw ? expectedValue.toLocaleString('vi-VN') : '';
             calculate();
         }
 
-        function onUserChange(input) {
-            currentUser = (input.value || '').trim();
-        }
-
-        // Number to Vietnamese currency text
         function numberToVietnameseText(num) {
-            if (num === 0) return 'Không đồng';
-            
-            const units = ['', 'nghìn', 'triệu', 'tỷ', 'nghìn tỷ'];
-            const ones = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'];
-            const tens = ['', 'mười', 'hai mươi', 'ba mươi', 'bốn mươi', 'năm mươi', 'sáu mươi', 'bảy mươi', 'tám mươi', 'chín mươi'];
-
-            function readThreeDigits(n, isLast = true) {
-                if (n === 0) return '';
-                
-                let result = '';
-                const hundred = Math.floor(n / 100);
-                const remainder = n % 100;
-                
-                if (hundred > 0) {
-                    result += ones[hundred] + ' trăm';
-                }
-                
-                if (remainder > 0) {
-                    if (hundred > 0 && remainder < 10) {
-                        result += ' linh';
-                    }
-                    
-                    const ten = Math.floor(remainder / 10);
-                    const one = remainder % 10;
-                    
-                    if (ten === 0) {
-                        if (hundred > 0) {
-                            result += ' lẻ';
-                        }
-                        result += ' ' + ones[one];
-                    } else if (ten === 1) {
-                        if (hundred > 0) {
-                            result += ' ';
-                        }
-                        result += 'mười';
-                        if (one > 0) {
-                            result += ' ' + ones[one];
-                        }
-                    } else {
-                        result += ' ' + tens[ten];
-                        if (one > 0) {
-                            if (one === 1) {
-                                result += ' mốt';
-                            } else if (one === 5) {
-                                result += ' lăm';
-                            } else {
-                                result += ' ' + ones[one];
-                            }
-                        }
-                    }
-                } else if (hundred > 0) {
-                    result += ' đồng';
-                }
-                
-                return result.trim();
-            }
-
-            // Split into groups of 3 digits
+            if (!num) return 'Không đồng';
+            const digits = ['không','một','hai','ba','bốn','năm','sáu','bảy','tám','chín'];
+            const units = ['', 'nghìn', 'triệu', 'tỷ', 'nghìn tỷ', 'triệu tỷ'];
             const groups = [];
-            let temp = num;
-            while (temp > 0) {
-                groups.push(temp % 1000);
-                temp = Math.floor(temp / 1000);
-            }
-
-            if (groups.length === 0) return 'Không đồng';
-
-            let result = '';
-            for (let i = groups.length - 1; i >= 0; i--) {
-                const groupText = readThreeDigits(groups[i], i === groups.length - 1);
-                if (groupText) {
-                    if (result && groups[i] < 100 && groups[i] > 0) {
-                        // Add leading zero for middle groups like 050
-                        if (groups[i] < 10) {
-                            result += ' không trăm linh ' + ones[groups[i]];
-                        } else {
-                            result += ' không trăm ' + readThreeDigits(groups[i]).trim();
-                        }
-                    } else {
-                        result += (result ? ' ' : '') + groupText;
-                    }
-                    
-                    if (i > 0) {
-                        result += ' ' + units[i];
-                    }
-                }
-            }
-
-            // Clean up and format
-            result = result.replace(/\s+/g, ' ').trim();
-            result = result.charAt(0).toUpperCase() + result.slice(1);
-            
-            if (!result.endsWith('đồng') && !result.endsWith('chẵn')) {
-                result += ' đồng chẵn';
-            }
-            
-            return result;
+            for (let n = num; n > 0; n = Math.floor(n / 1000)) groups.unshift(n % 1000);
+            const words = [];
+            groups.forEach((value, i) => {
+                if (!value) return;
+                const hundred = Math.floor(value / 100);
+                const ten = Math.floor(value / 10) % 10;
+                const one = value % 10;
+                if (hundred || i > 0) words.push(digits[hundred], 'trăm');
+                if (ten >= 2) words.push(digits[ten], 'mươi');
+                else if (ten === 1) words.push('mười');
+                else if (one && (hundred || i > 0)) words.push('linh');
+                if (one) words.push(one === 1 && ten >= 2 ? 'mốt' : one === 5 && ten ? 'lăm' : digits[one]);
+                if (i < groups.length - 1) words.push(units[groups.length - i - 1]);
+            });
+            const amount = words.join(' ');
+            return amount.charAt(0).toUpperCase() + amount.slice(1) + ' đồng chẵn';
         }
 
         // Format currency
@@ -1391,6 +1187,8 @@
                                value="${counts[i] || ''}"
                                placeholder="0"
                                inputmode="numeric"
+                               aria-label="Số tờ ${d.label}"
+                               enterkeyhint="${i === denominations.length - 1 ? 'done' : 'next'}"
                                oninput="updateCount(${i}, this.value)"
                                onfocus="this.select()">
                     </td>
@@ -1403,10 +1201,15 @@
 
         // Update count for a denomination
         function updateCount(index, value) {
-            const num = parseInt(value.replace(/[^\d]/g, '')) || 0;
-            counts[index] = num;
-
             const input = document.getElementById(`input-${index}`);
+            const raw = value.trim();
+            if (!/^\d{0,9}$/.test(raw)) {
+                input.value = counts[index] || '';
+                showToast('Số tờ phải là số nguyên từ 0 đến 999.999.999.');
+                return;
+            }
+            const num = Number(raw);
+            counts[index] = num;
             input.value = num || '';
 
             const lineAmount = num * denominations[index].value;
@@ -1414,6 +1217,7 @@
             if (lineEl) {
                 lineEl.textContent = lineAmount > 0 ? formatCurrency(lineAmount) : '—';
                 lineEl.classList.toggle('has-value', lineAmount > 0);
+                lineEl.classList.toggle('long', lineEl.textContent.length > 13);
             }
 
             calculate();
@@ -1466,34 +1270,38 @@
             const canvas = await html2canvas(container, {
                 backgroundColor: '#f0f2f5',
                 scale: 2,
-                useCORS: true
+                useCORS: true,
+                logging: false,
+                onclone(doc) {
+                    // The shared slip must not reveal staff or totals from earlier shifts.
+                    doc.querySelector('.right-col').remove();
+                    const styles = doc.createElement('style');
+                    styles.textContent = [
+                        '.container, .content, .bottom-section, .denom-table-wrap {height:auto!important;min-height:0!important;overflow:visible!important;flex:none!important}',
+                        '.bottom-section {grid-template-columns:1fr!important}',
+                        '.slip-name {font-size:17px;color:#1565c0;overflow-wrap:anywhere;font-weight:bold}'
+                    ].join(' ');
+                    doc.head.append(styles);
+                    doc.querySelectorAll('.people input').forEach(input => {
+                        const name = doc.createElement('div');
+                        name.className = 'slip-name';
+                        name.textContent = input.value.trim() || 'Chưa điền';
+                        input.replaceWith(name);
+                    });
+                }
             });
-
-            const containerRect = container.getBoundingClientRect();
-            const children = container.querySelectorAll('*');
-            let maxBottom = containerRect.top;
-            children.forEach(el => {
-                const rect = el.getBoundingClientRect();
-                if (rect.bottom > maxBottom) maxBottom = rect.bottom;
-            });
-            const contentHeight = maxBottom - containerRect.top;
-            const scale = canvas.width / containerRect.width || 2;
-            const cropHeight = Math.max(canvas.height, Math.ceil(contentHeight * scale));
-
             const croppedCanvas = document.createElement('canvas');
             croppedCanvas.width = canvas.width;
-            croppedCanvas.height = cropHeight;
+            croppedCanvas.height = canvas.height + 54;
             const ctx = croppedCanvas.getContext('2d');
-            ctx.drawImage(canvas, 0, 0, canvas.width, cropHeight, 0, 0, canvas.width, cropHeight);
-
-            const now = new Date();
-            const timeText = 'Kiểm quỹ: ' + now.toLocaleString('vi-VN');
-            ctx.font = 'bold 18px Roboto, Arial, sans-serif';
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+            ctx.fillStyle = '#f0f2f5';
+            ctx.fillRect(0, 0, croppedCanvas.width, croppedCanvas.height);
+            ctx.drawImage(canvas, 0, 0);
+            ctx.font = 'bold 24px Roboto, Arial, sans-serif';
+            ctx.fillStyle = '#42526a';
             ctx.textAlign = 'right';
-            ctx.textBaseline = 'bottom';
-            const padding = 18 * scale;
-            ctx.fillText(timeText, croppedCanvas.width - padding, croppedCanvas.height - padding);
+            ctx.fillText('Kiểm quỹ: ' + new Date().toLocaleString('vi-VN'),
+                croppedCanvas.width - 25, croppedCanvas.height - 19);
 
             return new Promise((resolve, reject) => {
                 croppedCanvas.toBlob(blob => {
@@ -1560,17 +1368,28 @@
         }
 
         // Copy result to clipboard
-        function copyResult() {
+        async function copyResult() {
             const total = document.getElementById('totalAmount').textContent;
             const text = document.getElementById('currencyText').textContent;
             const diff = document.getElementById('diffAmount').textContent;
             const now = new Date().toLocaleString('vi-VN');
 
-            const copyText = `📋 KIỂM QUỸ - ${now}\n\n💰 Tiền thực tế: ${total}\n📝 Bằng chữ: ${text}\n📊 Chênh lệch: ${diff}`;
-            
-            navigator.clipboard.writeText(copyText).then(() => {
+            const {user, handover} = participants();
+            const copyText = [
+                '📋 KIỂM QUỸ - ' + now,
+                'Người Kiểm quỹ: ' + (user || 'Chưa điền'),
+                'Người bàn giao: ' + (handover || 'Chưa điền'),
+                'Tiền kiểm quỹ: ' + formatCurrency(expectedValue),
+                '💰 Tiền thực tế: ' + total,
+                '📝 Bằng chữ: ' + text,
+                '📊 Chênh lệch: ' + diff
+            ].join('\n');
+            try {
+                await navigator.clipboard.writeText(copyText);
                 showToast('Đã sao chép!');
-            });
+            } catch {
+                window.prompt('Sao chép nội dung kiểm quỹ', copyText);
+            }
         }
 
         // Print result
@@ -1594,7 +1413,7 @@
                 id: Date.now(),
                 date: now.toISOString(),
                 time: now.toLocaleString('vi-VN'),
-                user: currentUser || null,
+                ...participants(),
                 total,
                 expected: expectedValue,
                 diff,
@@ -1607,7 +1426,12 @@
                 })).filter(d => d.count > 0)
             });
 
-            localStorage.setItem('kimquy_history', JSON.stringify(records));
+            try {
+                localStorage.setItem('kimquy_history', JSON.stringify(records));
+            } catch {
+                showToast('Chưa lưu được lịch sử. Hãy sao chép kết quả trước khi rời trang.');
+                return;
+            }
             renderHistory();
             showToast('Đã lưu lịch sử!');
         }
@@ -1629,23 +1453,29 @@
                 return;
             }
 
-            list.innerHTML = records.slice(0, 20).map(r => {
-                const diffClass = r.diff === 0 ? 'diff-equal' : 'diff-unequal';
+            list.replaceChildren(...records.slice(0, 20).map(r => {
+                const item = document.createElement('div');
+                item.className = 'history-item';
+                const heading = document.createElement('div');
+                heading.className = 'history-item-header';
+                const details = document.createElement('div');
+                details.className = 'history-item-details';
+                function add(parent, text, cls = '') {
+                    const span = document.createElement('span');
+                    span.className = cls;
+                    span.textContent = text;
+                    parent.append(span);
+                }
                 const diffText = r.diff === 0 ? 'Cân đối' : (r.diff > 0 ? '+' : '') + formatCurrency(r.diff);
-                const userText = r.user ? `Người kiểm: ${r.user}` : 'Người kiểm: Không có';
-                return `
-                <div class="history-item">
-                    <div class="history-item-header">
-                        <span class="time">${r.time}</span>
-                        <span class="diff ${diffClass}">${diffText}</span>
-                    </div>
-                    <div class="history-item-details">
-                        <span>${userText}</span>
-                        <span>Thực tế: ${formatCurrency(r.total)}</span>
-                        <span>Dự kiến: ${formatCurrency(r.expected)}</span>
-                    </div>
-                </div>
-            `}).join('');
+                add(heading, r.time, 'time');
+                add(heading, diffText, 'diff ' + (r.diff === 0 ? 'diff-equal' : 'diff-unequal'));
+                add(details, 'Người Kiểm quỹ: ' + (r.user || 'Chưa điền'), 'person');
+                add(details, 'Người bàn giao: ' + (r.handover || 'Chưa điền'), 'person');
+                add(details, 'Thực tế: ' + formatCurrency(r.total));
+                add(details, 'Dự kiến: ' + formatCurrency(r.expected));
+                item.append(heading, details);
+                return item;
+            }));
         }
 
         // Clear all inputs
@@ -1653,9 +1483,8 @@
             if (confirm('Xóa tất cả dữ liệu hiện tại?')) {
                 counts = new Array(denominations.length).fill(0);
                 expectedValue = 0;
-                currentUser = '';
-                const userInput = document.getElementById('userInput');
-                if (userInput) userInput.value = '';
+                document.getElementById('userInput').value = '';
+                document.getElementById('handoverInput').value = '';
                 document.getElementById('expectedInput').value = '';
                 renderDenominations();
                 calculate();
@@ -1680,10 +1509,16 @@
                 return;
             }
 
-            let csv = '\uFEFF'; // BOM
-            csv += 'Thời gian,Tổng tiền,Dự kiến,Chênh lệch,Bằng chữ\n';
+            const quote = value => {
+                const text = String(value ?? '');
+                const safe = /^\s*[=+@-]/.test(text) ? "'" + text : text;
+                return '"' + safe.replace(/"/g, '""') + '"';
+            };
+            let csv = '\uFEFFThời gian,Tổng tiền,Dự kiến,Chênh lệch,Bằng chữ,Người Kiểm quỹ,Người bàn giao\r\n';
             records.forEach(r => {
-                csv += `"${r.time}",${r.total},${r.expected},${r.diff},"${r.diff === 0 ? 'Cân đối' : r.diffText}"\n`;
+                csv += [quote(r.time),Number(r.total),Number(r.expected),Number(r.diff),
+                    quote(r.diff === 0 ? 'Cân đối' : numberToVietnameseText(Math.abs(r.diff))),
+                    quote(r.user),quote(r.handover)].join(',') + '\r\n';
             });
 
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -1718,7 +1553,7 @@
 
         // Register Service Worker — ưu tiên bản mới từ server
         if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('service-worker.js?v=5')
+            navigator.serviceWorker.register('service-worker.js?v=8')
                 .then((reg) => {
                     reg.update();
                     reg.addEventListener('updatefound', () => {
@@ -1734,6 +1569,18 @@
                 })
                 .catch(() => {});
         }
+
+        document.querySelector('.content').addEventListener('keydown', event => {
+            if (event.key !== 'Enter' || event.isComposing || !event.target.matches('input')) return;
+            event.preventDefault();
+            const inputs = [...document.querySelectorAll('.content input')];
+            const next = inputs[inputs.indexOf(event.target) + 1];
+            if (next) next.focus();
+            else {
+                event.target.blur();
+                document.querySelector('.result-card').scrollIntoView({block: 'center'});
+            }
+        });
 
         // Initialize
         renderDenominations();

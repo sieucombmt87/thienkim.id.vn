@@ -704,6 +704,15 @@ function toolAllowed_(user, mode, key) {
     yes(user.vip_access) || yes(user[key.replace(/-/g,'_')]) || (key === 'ai-video' && yes(user.create_video)));
 }
 
+const TOOL_AI_TASKS_ = {
+  draft:'Trả lời câu hỏi hoặc soạn bản nháp theo yêu cầu.',
+  sales:'Viết bài bán hàng có tiêu đề, lợi ích và lời mời liên hệ. Không tự thêm giá hay ưu đãi.',
+  video:'Soạn kịch bản video ngắn theo cảnh, hình ảnh, lời thoại và thời lượng.',
+  image:'Soạn mô tả tạo ảnh có chủ thể, bố cục, ánh sáng, phong cách và các chi tiết cần giữ.',
+  report:'Tóm tắt báo cáo ca gồm kết quả, chênh lệch và việc cần bàn giao.',
+  plan:'Tách ý tưởng thành các việc có thứ tự ưu tiên và kết quả cần đạt.',
+  feature:'Viết yêu cầu cải tiến ứng dụng có vấn đề, thao tác mong muốn, điều kiện kiểm tra và các câu hỏi còn thiếu.'
+};
 function toolRequest_(action, params) {
   const props = PropertiesService.getScriptProperties();
   if (action === 'tool_catalog') return json_(toolCatalog_(props));
@@ -735,6 +744,10 @@ function toolRequest_(action, params) {
     }
     if (action !== 'tool_ai' || !catalog.ai || typeof params.text !== 'string' ||
         !params.text.trim() || params.text.length > 4000 ||
+        (params.task !== undefined && (typeof params.task !== 'string' ||
+          !Object.prototype.hasOwnProperty.call(TOOL_AI_TASKS_, params.task))) ||
+        (params.previous !== undefined && (typeof params.previous !== 'string' ||
+          !params.previous.trim() || params.previous.length > 4000 || params.text.length > 1000)) ||
         (params.key && (!TOOL_KEYS_.includes(params.key) || catalog.policy[params.key] === 'off'))) {
       return json_({ok:false, error:'Kiểm tra nội dung, app đích và cấu hình AI.'});
     }
@@ -752,8 +765,12 @@ function toolAI_(props, params) {
   const keys = TOOL_KEYS_.filter(key => catalog.policy[key] !== 'off').concat(['']);
   const payload = {
     model:'gpt-4.1-mini', store:false, max_output_tokens:1100,
-    instructions:'Soạn bản nháp ngắn bằng tiếng Việt cho ghi chú. Giữ nguyên mã, số lượng và dữ kiện. Không tự bịa, không tuyên bố đã thực hiện thao tác. Gợi ý một ứng dụng phù hợp trong danh sách, ưu tiên lựa chọn của người dùng, dùng chuỗi rỗng nếu chưa rõ.',
-    input:JSON.stringify({app:params.key || '',note:params.text}),
+    instructions:[
+      TOOL_AI_TASKS_[params.task || 'draft'],
+      'Viết ngắn gọn bằng tiếng Việt. Giữ nguyên mã, số lượng và dữ kiện. Nếu có previous, chỉnh bản nháp này theo note.',
+      'Không tự bịa hoặc tuyên bố đã thực hiện thao tác. Ưu tiên app đã chọn hoặc gợi ý app phù hợp, dùng chuỗi rỗng khi chưa rõ.'
+    ].join(' '),
+    input:JSON.stringify({app:params.key || '',note:params.text,previous:params.previous}),
     text:{format:{type:'json_schema',name:'tool_note',strict:true,schema:{
       type:'object',additionalProperties:false,required:['key','text'],
       properties:{key:{type:'string',enum:keys},text:{type:'string'}}

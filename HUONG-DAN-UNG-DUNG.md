@@ -6,7 +6,15 @@
 - Ghi chú tự lưu nháp theo trình duyệt và tài khoản. Ghi chú của khách nằm riêng. Tránh dùng máy chung cho thông tin riêng tư. Xóa dữ liệu trang sẽ xóa cả ghi chú và lịch sử trên máy. Không có đồng bộ ghi chú lên Google Sheets hay bộ nhớ ChatGPT.
 - Ví dụ, nhập “Báo cáo ca sáng bán 8 nồi cơm, cần nhập thêm 5 cái”. Kiểm tra app gợi ý và chọn **Lưu và điền vào app**. Báo Cáo nhận ở ô Nội dung nhanh. Kiểm tra trước khi tạo báo cáo. AI Prompt nhận dữ liệu đầu vào, AI Video nhận mô tả ngắn, Prompt từ Ảnh nhận ghi chú, QR Code nhận nội dung tạo mã. Các app khác chỉ mở, ghi chú vẫn nằm trong danh sách để sao chép.
 - Muốn cải tiến một app, chọn **Đề xuất cải tiến**, chọn app đích rồi lưu. Khi rảnh, mở lại để sửa, sao chép, chuyển sang việc cần xử lý hoặc đánh dấu xong. Không tự sửa mã nguồn, ghi phiếu, gửi tin nhắn hay đăng bài.
-- Khi chưa có kết nối API, **Sao chép và mở ChatGPT** chép nội dung để bạn tự dán, kiểm tra và gửi. Nếu trình duyệt chặn cửa sổ mới, mở [ChatGPT](https://chatgpt.com/) rồi dán. Tránh nhập khóa, thông tin thanh toán hoặc dữ liệu khách hàng.
+- Mở [Trợ lý AI](https://thienkim.id.vn/apps/#troly), nhập hoặc nói yêu cầu rồi chọn một trong bảy công việc. Khi chưa có kết nối API, **Sao chép yêu cầu và mở ChatGPT** chép yêu cầu để bạn tự dán, kiểm tra và gửi. Nếu trình duyệt chặn cửa sổ mới, mở [ChatGPT](https://chatgpt.com/) rồi dán. Chọn **Dán câu trả lời từ ChatGPT** để xem lại kết quả và chuyển thành bản nháp. Tránh nhập khóa, thông tin thanh toán hoặc dữ liệu khách hàng.
+- Khi có API và quyền Admin, **Gửi cho OpenAI** xử lý ngay trên trang. Muốn chỉnh tiếp, nhập yêu cầu dưới kết quả. Lượt này gửi lại bản nháp AI đang hiển thị, yêu cầu chỉnh, loại công việc và app đích. Lưu ghi chú trước khi rời trang nếu cần giữ kết quả. Trợ lý không tự lấy dữ liệu từ Kiểm Quỹ, kiểm kê hay các ghi chú khác.
+
+## Kiểm Quỹ
+
+1. Tại [Kiểm Quỹ](https://thienkim.id.vn/apps/kiem-quy/), nhập **Người Kiểm quỹ**, **Người bàn giao** và số tiền dự kiến. Hai tên có thể để trống. Ô tiền để trống được tính là 0.
+2. Điền số tờ của từng mệnh giá. Ví dụ, 500 tờ 500.000đ thành 250.000.000đ. Nếu dự kiến là 250.050.000đ, chênh lệch là −50.000đ. Dùng phím Enter để chuyển ô.
+3. Bấm **Lưu lịch sử** để lưu phiếu trên trình duyệt. Phiếu cũ giữ nguyên dữ liệu. Ô tên thiếu hiển thị “Chưa điền”. **Xuất Excel** tạo tệp CSV cho Excel, có hai cột tên. **Xóa** trong nhóm thao tác chỉ xóa phiếu đang nhập, **Xóa** cạnh Lịch sử xóa lịch sử khi đã xác nhận.
+4. Ảnh chụp và ảnh chia sẻ chỉ chứa phiếu hiện tại kèm thời gian. Bản in có đủ chín mệnh giá. Lưu trước khi bấm **Làm mới** để tránh mất số đang nhập.
 
 ## Admin và lượt mở
 
@@ -31,7 +39,7 @@ Phần này chưa bật trên website. Thử trên bản sao riêng trước. Kh
 2. Kiểm tra quyền của chủ dự án đối với Sheet, Drive chỉ đọc và kết nối ra ngoài. Triển khai bản thử riêng. Xác nhận POST ping trả vip-1.0, tool_catalog có revision, đăng nhập thật trả phiên, thu hồi quyền có hiệu lực, nhân viên không sửa được và hai Admin không ghi đè phiên bản của nhau.
 3. Sau khi thử đầy đủ, cập nhật bản triển khai đăng nhập đúng URL rồi bật `TK_TOOL_REMOTE` trong `config/modules.js`. Kiểm tra hai thiết bị. Dữ liệu cũ không tự đẩy lên. Bộ đếm chung trong Admin chỉ đếm các lượt mở của tài khoản có phiên sau khi bật. Chỉ lưu tổng số và thời gian gần nhất cho mỗi app. Danh mục thông thường luôn ưu tiên lịch sử trên máy.
 4. Nếu sử dụng API có tính phí, đặt giới hạn ngân sách và dùng khóa dự án riêng. Trong Apps Script, vào Cài đặt dự án → Thuộc tính tập lệnh. Đặt `OPENAI_API_KEY` ở đó và chỉ đặt `TK_AI_ENABLED` thành `true` khi sẵn sàng. Giới hạn người sửa dự án. Không đưa khóa vào HTML, GitHub, Google Sheet hoặc khung chat. Tham khảo [OpenAI Quickstart](https://developers.openai.com/api/docs/quickstart) và [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs).
-5. Kiểm tra bằng một ghi chú mẫu vô danh. Chỉ Admin có phiên được gửi ghi chú và tên app đã chọn đến OpenAI. Tối đa 4.000 ký tự và 20 yêu cầu mỗi ngày cho dự án, tính cả lần lỗi. Mô hình gpt-4.1-mini, store=false. Kết quả chỉ là bản nháp để người dùng duyệt. Tắt riêng AI bằng TK_AI_ENABLED=false. Nếu cần khôi phục, trả cờ TK_TOOL_REMOTE về false và phục hồi phiên bản đăng nhập đã lưu.
+5. Kiểm tra bằng một ghi chú mẫu vô danh. Chỉ Admin có phiên được gửi nội dung, loại công việc và tên app đã chọn đến OpenAI. Tối đa 4.000 ký tự cho bản nháp, 1.000 ký tự cho yêu cầu chỉnh tiếp và 20 yêu cầu mỗi ngày cho dự án, tính cả lần gọi API bị lỗi. Mô hình gpt-4.1-mini, store=false. Kết quả chỉ là bản nháp để người dùng duyệt. Tắt riêng AI bằng TK_AI_ENABLED=false. Nếu cần khôi phục, trả cờ TK_TOOL_REMOTE về false và phục hồi phiên bản đăng nhập đã lưu.
 
 ## Ưu tiên tiếp theo
 
