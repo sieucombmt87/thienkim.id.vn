@@ -47,3 +47,12 @@ Phần này chưa bật trên website. Thử trên bản sao riêng trước. Kh
 ## Ưu tiên tiếp theo
 
 Sau khi có đồng bộ, nên bổ sung thống kê theo tháng và số người dùng riêng biệt để phân biệt app dùng nhiều bởi một người với app dùng rộng rãi. Sau đó cân nhắc hộp việc liên thiết bị có xác thực, quyền riêng theo người tạo, ngày hết hạn và chức năng xuất dữ liệu. Mọi thao tác AI ghi vào hệ thống bán hàng hay kiểm kê cần bước xem trước và xác nhận của người phụ trách.
+
+## Chạy thử dịch vụ đăng nhập trước khi chuyển website
+
+1. Chủ dự án mở Apps Script bằng đúng tài khoản quản lý, chọn dự án thử riêng và mở **Mã.gs**. Chọn **kiemTraKetNoi** rồi bấm **Chạy**. Hàm này kiểm tra tên cột của Users_Permissions và khởi tạo danh mục nếu chưa có. Không chạy setupVipData.
+2. Nếu thấy **Yêu cầu ủy quyền**, chọn **Xem lại quyền** và đối chiếu dự án cùng tài khoản. Phạm vi Sheets dùng để đọc danh sách tài khoản và lưu ghi chú ở tệp mới. Quyền đọc Drive dùng để kiểm tra tệp ghi chú còn riêng tư. Quyền kết nối bên ngoài dùng cho tính năng OpenAI khi được bật. Nếu sai tài khoản hoặc phạm vi khác dự kiến, dừng lại để kiểm tra.
+3. Mở **Nhật ký thực thi**. Nếu chưa có kết quả sau khi cấp quyền, chạy lại **kiemTraKetNoi**. Cần thấy thông báo đọc được bảng, đủ cột bắt buộc và đúng số app. Trạng thái này chưa xác nhận đăng nhập thật.
+4. Dùng **Triển khai → Tùy chọn triển khai mới → Ứng dụng web** cho dự án thử riêng. Chạy bằng tài khoản chủ dự án. Kiểm tra phạm vi người gọi trước khi triển khai. Dùng đúng URL kết thúc bằng /exec để thử trong cấu hình cục bộ. Giữ nguyên dịch vụ đang hoạt động trong lúc thử.
+5. Trên hai trình duyệt độc lập, thử tài khoản Admin, VIP và nhân viên. Đối chiếu danh mục, kiểm tra nhân viên bị từ chối khi lưu quyền và khi yêu cầu dùng AI. Trên hai máy cùng một tài khoản, dùng ghi chú mẫu vô danh để thử tạo, sửa, xóa. Đổi tài khoản để xác nhận không đọc được ghi chú của người khác. Không dùng mật khẩu, thông tin khách hàng hay số quỹ thật trong ghi chú thử.
+6. Sau khi xác minh xong, đối chiếu lại quyền hiện tại, đổi URL và bật đồng bộ trên website trong cùng một bản phát hành. Tăng phiên bản tệp giao diện và bộ nhớ đệm Kiểm Quỹ. Giữ lại URL cũ để khôi phục nếu cần.
