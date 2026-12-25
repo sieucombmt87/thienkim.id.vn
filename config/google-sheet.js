@@ -44,7 +44,7 @@ async function tkLoginWithSheet(username, password) {
       return { ok: false, error: "Tài khoản chưa hoạt động." };
     }
     const user = { username, full_name, role, department, status };
-    for (const key of ["vip_access", "family_access", "ai_prompt", "create_video", "app_order"]) {
+    for (const key of ["vip_access", "family_access", "ai_prompt", "create_video", "ai_video", "image_prompt", "qr_code", "kiem_quy", "tinh_tra_gop", "app_order"]) {
       user[key] = result.user[key] ?? permissions?.[key];
     }
     return { ok: true, user };

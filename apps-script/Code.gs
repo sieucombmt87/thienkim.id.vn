@@ -61,6 +61,7 @@ function handleRequest_(e) {
     if (!e || !e.postData) {
       return json_({ ok: false, error: 'Yêu cầu POST.' });
     }
+    if (['tool_catalog','tool_save','tool_ai','tool_stats','tool_open'].includes(action)) return toolRequest_(action, params);
     if (action === 'login') return login_(params);
     if (action === 'logout') {
       if (validSessionToken_(params.token)) sessionCache_().remove('auth:' + params.token);
@@ -459,6 +460,9 @@ function sessionAccountFromRows_([header, ...rows], username) {
     department,
     role: read('role'),
     status: 'active',
+    vip_access:read('vip_access'), qr_code:read('qr_code'), kiem_quy:read('kiem_quy'),
+    tinh_tra_gop:read('tinh_tra_gop'), ai_video:read('ai_video'), create_video:read('create_video'),
+    ai_prompt:read('ai_prompt'), image_prompt:read('image_prompt'),
     capabilities: {
       admin: role === 'admin',
       vipData: role === 'admin' || role === 'vip' || (
@@ -674,4 +678,99 @@ function setupVipData() {
   } finally {
     lock.releaseLock();
   }
+}
+
+// App Center is independent of VIP Data. Deploy only to the login web app.
+const TOOL_DEFAULTS_ = {
+  "kho-phan-mem":"public", random:"public", "bao-cao":"public", "bai-test":"public",
+  "bau-cua":"public", "doc-truyen":"public", "kiem-ke":"public", "qr-code":"vip",
+  "kiem-quy":"vip", "tinh-tra-gop":"vip", "ai-video":"vip", "ai-prompt":"vip", "image-prompt":"vip"
+};
+const TOOL_KEYS_ = Object.keys(TOOL_DEFAULTS_);
+function toolCatalog_(props) {
+  const saved = JSON.parse(props.getProperty('TK_TOOL_POLICY') || '{}');
+  return {
+    ok:true, revision:saved.revision || 0,
+    policy:Object.assign({}, TOOL_DEFAULTS_, saved.policy || {}),
+    ai:!!props.getProperty('OPENAI_API_KEY') && props.getProperty('TK_AI_ENABLED') === 'true'
+  };
+}
+
+function toolAllowed_(user, mode, key) {
+  if (mode === 'off') return false;
+  if (user.capabilities.admin || ['public','member'].includes(mode)) return true;
+  const yes = raw => ['y','yes','1','true','vip','active','có','co'].includes(clean_(raw).toLowerCase());
+  return mode === 'vip' && (['vip','boss'].includes(clean_(user.role).toLowerCase()) ||
+    yes(user.vip_access) || yes(user[key.replace(/-/g,'_')]) || (key === 'ai-video' && yes(user.create_video)));
+}
+
+function toolRequest_(action, params) {
+  const props = PropertiesService.getScriptProperties();
+  if (action === 'tool_catalog') return json_(toolCatalog_(props));
+  const user = sessionUser_(params.token);
+  const denied = {ok:false, error:'Phiên hết hạn hoặc tài khoản chưa được cấp quyền.'};
+  if (!user || (action !== 'tool_open' && !user.capabilities.admin)) return json_(denied);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(6000);
+  try {
+    const catalog = toolCatalog_(props);
+    if (action === 'tool_save') {
+      if (params.revision !== catalog.revision) return json_({ok:false,error:'Danh mục đã đổi. Hãy tải lại trang.'});
+      const p = params.policy;
+      if (!p || typeof p !== 'object' || Array.isArray(p) || Object.keys(p).length !== TOOL_KEYS_.length ||
+          !TOOL_KEYS_.every(key => ['public','member','vip','admin','off'].includes(p[key]))) {
+        return json_({ok:false, error:'Danh mục hoặc quyền không hợp lệ.'});
+      }
+      props.setProperty('TK_TOOL_POLICY', JSON.stringify({revision:catalog.revision+1, policy:p}));
+      return json_(toolCatalog_(props));
+    }
+    if (action === 'tool_stats' || action === 'tool_open') {
+      const usage = JSON.parse(props.getProperty('TK_TOOL_STATS') || '{}');
+      if (action === 'tool_stats') return json_({ok:true, usage});
+      const key = params.key;
+      if (!TOOL_KEYS_.includes(key) || !toolAllowed_(user, catalog.policy[key], key)) return json_(denied);
+      usage[key] = {count:(usage[key]?.count || 0)+1,last_used:Date.now()};
+      props.setProperty('TK_TOOL_STATS', JSON.stringify(usage));
+      return json_({ok:true});
+    }
+    if (action !== 'tool_ai' || !catalog.ai || typeof params.text !== 'string' ||
+        !params.text.trim() || params.text.length > 4000 ||
+        (params.key && (!TOOL_KEYS_.includes(params.key) || catalog.policy[params.key] === 'off'))) {
+      return json_({ok:false, error:'Kiểm tra nội dung, app đích và cấu hình AI.'});
+    }
+    const day = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyyMMdd');
+    const quota = JSON.parse(props.getProperty('TK_AI_USAGE') || '{}');
+    const count = quota.day === day ? quota.count : 0;
+    if (count >= 20) return json_({ok:false, error:'Đã hết 20 lượt yêu cầu AI hôm nay.'});
+    props.setProperty('TK_AI_USAGE', JSON.stringify({day, count:count+1}));
+  } finally { lock.releaseLock(); }
+  return json_(toolAI_(props, params));
+}
+
+function toolAI_(props, params) {
+  const catalog = toolCatalog_(props);
+  const keys = TOOL_KEYS_.filter(key => catalog.policy[key] !== 'off').concat(['']);
+  const payload = {
+    model:'gpt-4.1-mini', store:false, max_output_tokens:1100,
+    instructions:'Soạn bản nháp ngắn bằng tiếng Việt cho ghi chú. Giữ nguyên mã, số lượng và dữ kiện. Không tự bịa, không tuyên bố đã thực hiện thao tác. Gợi ý một ứng dụng phù hợp trong danh sách, ưu tiên lựa chọn của người dùng, dùng chuỗi rỗng nếu chưa rõ.',
+    input:JSON.stringify({app:params.key || '',note:params.text}),
+    text:{format:{type:'json_schema',name:'tool_note',strict:true,schema:{
+      type:'object',additionalProperties:false,required:['key','text'],
+      properties:{key:{type:'string',enum:keys},text:{type:'string'}}
+    }}}
+  };
+  const response = UrlFetchApp.fetch('https://api.openai.com/v1/responses',{
+    method:'post',contentType:'application/json',muteHttpExceptions:true,followRedirects:false,
+    headers:{Authorization:'Bearer ' + props.getProperty('OPENAI_API_KEY')},payload:JSON.stringify(payload)
+  });
+  const unavailable = {ok:false,error:'Chưa nhận được bản nháp AI. Kiểm tra cấu hình hoặc thử lại sau.'};
+  if (response.getResponseCode() !== 200) return unavailable;
+  const body = JSON.parse(response.getContentText());
+  if (body.status !== 'completed') return unavailable;
+  const message = (body.output || []).find(item => item.type === 'message');
+  const part = (message?.content || []).find(item => item.type === 'output_text');
+  if (!part) return unavailable;
+  const draft = JSON.parse(part.text);
+  if (!keys.includes(draft.key) || typeof draft.text !== 'string' || !draft.text.trim() || draft.text.length > 4000) return unavailable;
+  return {ok:true,key:draft.key,text:draft.text};
 }

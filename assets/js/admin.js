@@ -1,12 +1,12 @@
 document.addEventListener("DOMContentLoaded", async () => {
   if (!document.getElementById("adminMenu")) return;
-  const user = await verifySession();
+  const user = await tkToolIdentity();
   if(!user){
     location.href = "../login.html?mode=admin";
     return;
   }
 
-  if(!user.capabilities?.admin){
+  if(!tkIsAppManager(user)){
     alert("Trang admin chỉ dành cho tài khoản có quyền quản trị.");
     location.href = "../index.html";
     return;
@@ -15,8 +15,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const role = user.role || "TVBH";
   document.getElementById("adminUserBox").textContent = (user.full_name || user.username) + " · " + (ROLE_LABELS[role.toLowerCase()] || role);
 
-  const visibleModules = adminModules(user);
-  document.getElementById("adminMenu").innerHTML = visibleModules.map(m => `<a href="${m[3]}">${m[1]}</a>`).join("");
+  const visibleModules = adminModules(user).sort((a,b) => Number(b[0] === "app_manager") - Number(a[0] === "app_manager"));
   document.getElementById("dashGrid").innerHTML = visibleModules.map(m => `<a class="dash-card" href="${m[3]}"><b>${m[1]}</b><span>${m[2]}</span></a>`).join("");
 
   document.getElementById("adminLogout").addEventListener("click", async () => {
@@ -44,7 +43,7 @@ function adminModules(user) {
     ["role_manager","🛡️ Role Manager","Phân quyền","#"],
     ["sheet_sync","🔄 Google Sheet Sync","Đồng bộ dữ liệu","#"],
     ["reserve","📦 Kho Dự Trữ","Miền con và module chưa dùng","../reserve/index.html"],
-    ...(typeof tkIsAppManager === "function" && tkIsAppManager(user) ? [["app_manager","📱 App Manager","Set ứng dụng VIP/thường","app-manager.html"]] : []),
+    ...(typeof tkIsAppManager === "function" && tkIsAppManager(user) ? [["app_manager","⚙️ Quyền ứng dụng","Chỉnh quyền và xem lượt mở từng app","app-manager.html"]] : []),
     ["settings","⚙️ System Setting","Cài đặt hệ thống","#"],
     ["reports","📈 Báo cáo","Báo cáo theo quyền","../pages/module.html?module=bi"]
   ];
@@ -52,28 +51,4 @@ function adminModules(user) {
   const hiddenModules = ["academy_manager", "learning", "sales"];
   if (!TK_MODULE_STATUS.bi) hiddenModules.push("vip", "reports");
   return modules.filter(m => m[3] !== "#" && !hiddenModules.includes(m[0]));
-}
-
-// API 0.0.8 chỉ xác nhận tài khoản trong phản hồi đăng nhập hiện tại.
-function showLegacyAdminLinks(user) {
-  const panel = document.querySelector(".login-panel");
-  const heading = document.createElement("h1");
-  heading.textContent = "Quản trị Thiên Kim";
-  const links = document.createElement("nav");
-  links.className = "unified-login-form";
-  for (const [, title, , href] of adminModules(user)) {
-    const link = document.createElement("a");
-    link.className = "back-link";
-    link.href = "admin/" + href;
-    link.textContent = title;
-    links.append(link);
-  }
-  const logout = document.createElement("button");
-  logout.className = "login-submit";
-  logout.textContent = "Đăng xuất";
-  logout.onclick = () => {
-    clearUser();
-    location.replace("index.html");
-  };
-  panel.replaceChildren(heading, links, logout);
 }

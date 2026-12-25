@@ -1,1 +1,31 @@
-let qs=[],i=0,ok=0,total=0;function load(){qs=data.value.split(/\n/).map(l=>l.split('|').map(x=>x.trim())).filter(x=>x.length>=5);i=0;ok=0;total=0;show()}function show(){let x=qs[i];if(!x){q.textContent='Hết câu';opts.innerHTML='';return}q.textContent=x[0];opts.innerHTML=x.slice(1,4).map((o,k)=>`<button class='btn alt' onclick='ans(${JSON.stringify(String.fromCharCode(65+k))})'>${String.fromCharCode(65+k)}. ${o}</button>`).join('')}function ans(a){let right=qs[i][4].toUpperCase();total++;if(a===right)ok++;score.textContent=`Điểm: ${ok}/${total}`;i++;show()}loadBtn.onclick=load;nextBtn.onclick=()=>{i++;show()};resetBtn.onclick=load;load();
+(() => {
+  const el = id => document.getElementById(id);
+  let questions, index, correct, total;
+  function show() {
+    const item = questions[index];
+    el("score").textContent = "Điểm: " + correct + "/" + total;
+    el("q").textContent = item?.[0] || "Hết câu";
+    el("opts").replaceChildren();
+    if (!item) return;
+    item.slice(1,4).forEach((option,i) => {
+      const letter = "ABC"[i];
+      const b = document.createElement("button");
+      b.className = "btn alt";
+      b.textContent = letter + ". " + option;
+      b.onclick = () => {
+        if (letter === item[4].toUpperCase()) correct++;
+        index++; total++;
+        show();
+      };
+      el("opts").append(b);
+    });
+  }
+  function load() {
+    questions = el("data").value.split(/\n/).map(l=>l.split("|").map(s=>s.trim())).filter(q=>q.length>=5);
+    index = correct = total = 0;
+    show();
+  }
+  el("loadBtn").onclick = el("resetBtn").onclick = load;
+  el("nextBtn").onclick = () => { index++; show(); };
+  load();
+})();

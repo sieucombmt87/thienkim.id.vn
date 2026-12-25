@@ -106,18 +106,17 @@ const TK_MODULES = {
 
 const TK_APP_TOOLS = [
   { key:"kho-phan-mem", title:"Kho Phần Mềm", desc:"Lưu trữ & chia sẻ phần mềm Android, Windows dễ dàng.", icon:"assets/images/app-icons/kho-phan-mem.svg", vip:false },
-  { key:"random-race", title:"Random Race", desc:"Game đua vịt/ngựa/xe random giống demo, Top 1/Top 3 và lịch sử.", icon:"assets/images/app-icons/random-race.svg", vip:false },
+  { key:"random", title:"Random Race", desc:"Mở trò chơi đua ngẫu nhiên cho đội nhóm.", icon:"assets/images/app-icons/random-race.svg", vip:false },
   { key:"bao-cao", title:"Báo Cáo", desc:"Tổng hợp nhanh báo cáo ngày, tuần, tháng.", icon:"assets/images/app-icons/bao-cao.jpg", vip:false },
-  { key:"bai-test", title:"Bài Test", desc:"Tạo bài kiểm tra, checklist và form đánh giá.", icon:"assets/images/app-icons/bai-test.jpg", vip:false },
+  { key:"bai-test", title:"Bài Test", desc:"Nhập câu hỏi trắc nghiệm, chọn đáp án và xem điểm.", icon:"assets/images/app-icons/bai-test.jpg", vip:false },
   { key:"bau-cua", title:"Bầu Cua", desc:"Mini game/tiện ích random vui vẻ cho đội nhóm.", icon:"assets/images/app-icons/bau-cua.jpg", vip:false },
-  { key:"random", title:"Random", desc:"Random tên, số, ca trực, nhiệm vụ hoặc lựa chọn.", icon:"assets/images/app-icons/random.jpg", vip:false },
-  { key:"doc-truyen", title:"Đọc Truyện", desc:"Thư viện truyện chữ/truyện tranh, True Tone và tự cập nhật từ Drive.", icon:"assets/images/app-icons/doc-truyen.jpg", vip:false },
+  { key:"doc-truyen", title:"Đọc Truyện", desc:"Dán truyện chữ, đọc và lưu chương gần nhất trên máy.", icon:"assets/images/app-icons/doc-truyen.jpg", vip:false },
   { key:"kiem-ke", title:"Kiểm kê chung", desc:"Tạo kỳ từ Excel, vào bằng QR, kiểm theo kệ và theo dõi trên Google Sheets.", icon:"apps/kiem-ke/icon.svg", vip:false },
-  { key:"qr-code", title:"QR Code", desc:"Tạo QR/Barcode, import Excel, trình diễn và retry QR lỗi.", icon:"assets/images/app-icons/qr-code.jpg", vip:true, feature_column:"qr_code" },
+  { key:"qr-code", title:"QR Code", desc:"Tạo và quét mã QR, mã vạch, chạy danh sách mã.", icon:"assets/images/app-icons/qr-code.jpg", vip:true, feature_column:"qr_code" },
   { key:"kiem-quy", title:"Kiểm Quỹ", desc:"Kiểm quỹ nhanh, mobile mode, voice count và lịch sử.", icon:"assets/images/app-icons/kiem-quy.jpg", vip:true, feature_column:"kiem_quy" },
   { key:"tinh-tra-gop", title:"Tính Trả Góp", desc:"Tính khoản trả góp, lãi suất và kế hoạch thanh toán.", icon:"assets/images/app-icons/tinh-tra-gop.jpg", vip:true, feature_column:"tinh_tra_gop" },
   { key:"ai-video", title:"AI Video", desc:"Tạo prompt video/hình ảnh bán hàng bằng Gemini/Grok.", icon:"assets/images/app-icons/create-video.jpg", vip:true, feature_column:"ai_video" },
-  { key:"ai-prompt", title:"AI Prompt", desc:"Kho prompt AI, ý tưởng nội dung và trợ lý viết nhanh.", icon:"assets/images/app-icons/ai-prompt.jpg", vip:true, feature_column:"ai_prompt" },
+  { key:"ai-prompt", title:"AI Prompt", desc:"Soạn câu lệnh AI theo mục tiêu, dữ liệu và phong cách.", icon:"assets/images/app-icons/ai-prompt.jpg", vip:true, feature_column:"ai_prompt" },
   { key:"image-prompt", title:"Prompt từ Ảnh", desc:"Upload ảnh mẫu, AI đọc nội dung, tạo prompt để bạn đưa sang ChatGPT/Gemini/Grok.", icon:"assets/images/app-icons/ai-prompt.jpg", vip:true, feature_column:"image_prompt" }
 ];
 
@@ -159,81 +158,78 @@ function tkCanAccess(module, user){
   return false;
 }
 
-// TKver0.0.1 App helpers
-function tkGetAppConfig(){
-  let overrides = {};
-  try{ overrides = JSON.parse(localStorage.getItem("tk_app_config") || "{}"); }catch(e){}
-  return TK_APP_TOOLS.map(app => ({...app, ...(overrides[app.key] || {})}));
+// Public HTML is a launcher. Privileged actions always re-check the server session.
+const TK_TOOL_REMOTE = false; // Enable only after the tools API has been deployed and verified.
+const TK_MODES = Object.freeze({public:"Công khai", member:"Đã đăng nhập", vip:"VIP hoặc được cấp", admin:"Chỉ Admin", off:"Tạm ẩn"});
+const TK_INPUTS = Object.freeze({"bao-cao":"content", "ai-prompt":"data", "ai-video":"shortDesc",
+  "image-prompt":"imageNote", "qr-code":"createInput"});
+const TK_APP_ALIAS = {"random-race":"random","create-video":"ai-video"};
+
+function tkStored(key) {
+  try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
 }
 
-function tkIsYes(value){
-  return ["y","yes","1","true","vip","active","có","co"].includes(String(value || "").toLowerCase());
+function tkIsAppManager(user) {
+  return user?.role?.trim().toLowerCase() === "admin" &&
+    (user.capabilities?.admin === true || user.localOnly === true);
+}
+function tkIsAdminBackUser(user) { return tkIsAppManager(user); }
+
+function tkAppAllowed(user, app) {
+  if (!app || app.mode === "off") return false;
+  if (app.mode === "public" || tkIsAppManager(user)) return true;
+  if (!user || app.mode === "admin") return false;
+  if (app.mode === "member") return true;
+  const yes = value => ["y","yes","1","true","vip","active","có","co"].includes(String(value).trim().toLowerCase());
+  return app.mode === "vip" && (["vip","boss"].includes(user.role?.trim().toLowerCase()) ||
+    yes(user.vip_access) || !!app.feature_column && yes(user[app.feature_column]) ||
+    app.key === "ai-video" && yes(user.create_video));
 }
 
-function tkUserHasVipAccess(user, app){
-  if(!app || !app.vip) return true;
-  if(!user) return false;
-  const username = String(user.username || "").toLowerCase();
-  const role = String(user.role || "").toLowerCase();
-  if(user.all_access === true || username === "0947924444" || username === "0987471471") return true;
-  if(role === "admin" || role === "boss") return true;
-  if(tkIsYes(user.vip_access)) return true;
-  if(app.feature_column && tkIsYes(user[app.feature_column])) return true;
-  return false;
-}
-
-function tkHasVipSession(){
-  try{
-    const raw = JSON.parse(localStorage.getItem("tk_vip_session") || "null");
-    if(!raw) return false;
-    if(Date.now() - Number(raw.created_at || 0) > 24 * 60 * 60 * 1000){
-      localStorage.removeItem("tk_vip_session");
-      return false;
-    }
-    return true;
-  }catch(e){
-    return false;
-  }
-}
-
-function tkSaveVipSession(user){
-  if(!user) return;
-  localStorage.setItem("tk_vip_session", JSON.stringify({
-    username:user.username,
-    role:user.role,
-    created_at:Date.now()
-  }));
-}
-
-function tkTrackAppUse(key){
-  let usage = {};
-  try{ usage = JSON.parse(localStorage.getItem("tk_app_usage") || "{}"); }catch(e){}
-  usage[key] = usage[key] || {count:0,last_used:0};
-  usage[key].count += 1;
-  usage[key].last_used = Date.now();
-  localStorage.setItem("tk_app_usage", JSON.stringify(usage));
-}
-
-function tkGetSortedApps(user){
-  const apps = tkGetAppConfig();
-  let usage = {};
-  let customOrder = [];
-  try{ usage = JSON.parse(localStorage.getItem("tk_app_usage") || "{}"); }catch(e){}
-  try{ customOrder = JSON.parse(user?.app_order || "[]"); }catch(e){}
-
-  return apps.slice().sort((a,b)=>{
-    const ia = customOrder.indexOf(a.key), ib = customOrder.indexOf(b.key);
-    if(ia !== -1 || ib !== -1) return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
-    const ua = usage[a.key] || {}, ub = usage[b.key] || {};
-    return (ub.count || 0) - (ua.count || 0) || (ub.last_used || 0) - (ua.last_used || 0);
+function tkGetAppConfig(policy = tkStored("tk_app_config")) {
+  return TK_APP_TOOLS.map(app => {
+    const alias = Object.keys(TK_APP_ALIAS).find(key => TK_APP_ALIAS[key] === app.key);
+    const record = policy[app.key] ?? policy[alias];
+    const mode = typeof record === "string" && Object.hasOwn(TK_MODES, record)
+      ? record : (typeof record?.vip === "boolean" ? record.vip : app.vip) ? "vip" : "public";
+    return {...app, mode};
   });
 }
 
-
-function tkIsAppManager(user){
-  return String(user?.role || "").toLowerCase() === "admin";
+async function tkCatalog() {
+  if (!TK_TOOL_REMOTE) return {policy:tkStored("tk_app_config"), remote:false};
+  const result = await apiVipRequest(null, "tool_catalog");
+  if (!result.ok || !result.policy || typeof result.revision !== "number") {
+    throw new Error("Không tải được quyền từ máy chủ. Hãy tải lại trang.");
+  }
+  return {...result, remote:true};
 }
 
-function tkIsAdminBackUser(user){
-  return tkIsAppManager(user);
+function tkReadUsage() {
+  const usage = {};
+  for (const [key, value] of Object.entries(tkStored("tk_app_usage"))) {
+    const id = TK_APP_ALIAS[key] || key;
+    if (!TK_APP_TOOLS.some(a => a.key === id)) continue;
+    const count = value?.count ?? value;
+    if (!Number.isSafeInteger(count) || count < 0) continue;
+    const previous = usage[id] || {count:0, last_used:0};
+    usage[id] = {count:previous.count + count,
+      last_used:Math.max(previous.last_used, Number(value?.last_used) || 0)};
+  }
+  return usage;
+}
+
+function tkTrackAppUse(key) {
+  const usage = tkReadUsage();
+  usage[key] = {count:(usage[key]?.count || 0) + 1, last_used:Date.now()};
+  try { localStorage.setItem("tk_app_usage", JSON.stringify(usage)); } catch {}
+}
+
+function tkGetSortedApps(policy, usage = tkReadUsage()) {
+  return tkGetAppConfig(policy).map(app => ({...app, count:usage[app.key]?.count || 0,
+    last:usage[app.key]?.last_used || 0})).sort((a,b) => b.count - a.count || b.last - a.last);
+}
+
+function tkCountLabel(app) {
+  return app.count ? app.count.toLocaleString("vi-VN") + " lượt mở" : "Chưa ghi nhận";
 }

@@ -1,3 +1,36 @@
+function tkDecodeCanvas(reader, canvas) {
+  const source = new ZXing.HTMLCanvasElementLuminanceSource(canvas);
+  return reader.decodeBitmap(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(source)));
+}
+// Use the locally packaged ZXing writer. Never forward the input to a remote renderer.
+function qrUnavailable(preview) {
+  preview.textContent = "Chưa tạo được QR. Kiểm tra độ dài mã và tải lại trang.";
+}
+window.QRCode = {
+  toCanvas(canvas, code, options, callback) {
+    try {
+      const hints = new Map([
+        [ZXing.EncodeHintType.CHARACTER_SET, "UTF-8"],
+        [ZXing.EncodeHintType.ERROR_CORRECTION, "M"],
+        [ZXing.EncodeHintType.MARGIN, 4]
+      ]);
+      const matrix = new ZXing.QRCodeWriter().encode(code, ZXing.BarcodeFormat.QR_CODE,
+        options.width, options.width, hints);
+      canvas.width = matrix.getWidth();
+      canvas.height = matrix.getHeight();
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#000";
+      for (let y = 0; y < canvas.height; y++) {
+        for (let x = 0; x < canvas.width; x++) {
+          if (matrix.get(x,y)) ctx.fillRect(x,y,1,1);
+        }
+      }
+    } catch (error) { return callback(error); }
+    callback(null);
+  }
+};
 /* TKver9.1 QR Code Pro: 3 clean modes */
 const $ = (s)=>document.querySelector(s);
 const video=$("#video"), canvas=$("#scanCanvas"), ctx=canvas.getContext("2d",{willReadFrequently:true});
@@ -65,7 +98,7 @@ async function scanFrame(){
   if(!video.videoWidth)return;
   canvas.width=video.videoWidth; canvas.height=video.videoHeight; ctx.drawImage(video,0,0,canvas.width,canvas.height);
   const values=[];
-  if(zxingReader){try{const r=await zxingReader.decodeFromCanvas(canvas); if(r?.text)values.push(r.text)}catch(e){}}
+  if(zxingReader){try{const r=tkDecodeCanvas(zxingReader,canvas); if(r?.text)values.push(r.text)}catch(e){}}
   if(window.jsQR){try{const data=ctx.getImageData(0,0,canvas.width,canvas.height);const q=jsQR(data.data,data.width,data.height,{inversionAttempts:"attemptBoth"});if(q?.data)values.push(q.data)}catch(e){}}
   if(values.length)handleDetected(values);
 }
@@ -167,7 +200,7 @@ $("#downloadCodeBtn").onclick=()=>{const c=$("#codePreview canvas");if(c){const 
 $("#cameraWrap").addEventListener("pointerdown",e=>{const dot=$("#focusDot"),r=$("#cameraWrap").getBoundingClientRect();dot.style.left=(e.clientX-r.left)+"px";dot.style.top=(e.clientY-r.top)+"px";dot.classList.remove("hidden");setTimeout(()=>dot.classList.add("hidden"),700)});
 $("#lastScan").addEventListener("pointerdown",()=>{if(lastValue)copyText(lastValue)});
 $("#inventoryTableBody").addEventListener("dblclick",e=>{const row=e.target.closest("tr[data-code]");if(row)inventoryDeleteOne(row.dataset.code)});
-switchMode("create"); renderInventory(); renderExportFilters();
+
 
 
 /* TKver9.1 embedded inventory camera */
@@ -175,6 +208,7 @@ let invStream=null, invTimer=null, invZxingReader=null;
 const inventoryVideo = document.getElementById("inventoryVideo");
 const inventoryCanvas = document.getElementById("inventoryScanCanvas");
 const inventoryCtx = inventoryCanvas ? inventoryCanvas.getContext("2d",{willReadFrequently:true}) : null;
+switchMode("create"); renderInventory(); renderExportFilters();
 
 function setInventoryCameraStatus(t){
   const el=document.getElementById("inventoryCameraStatus");
@@ -219,7 +253,7 @@ async function scanInventoryFrame(){
   const values=[];
   values.push(...await detectValuesFromCanvas(inventoryCanvas));
   if(invZxingReader){
-    try{const r=await invZxingReader.decodeFromCanvas(inventoryCanvas); if(r?.text)values.push(r.text)}catch(e){}
+    try{const r=tkDecodeCanvas(invZxingReader,inventoryCanvas); if(r?.text)values.push(r.text)}catch(e){}
   }
   if(values.length){
     const v=sortCodes(values)[0];
@@ -266,14 +300,14 @@ async function scanFrame(){
   if(!video.videoWidth)return;
   canvas.width=video.videoWidth; canvas.height=video.videoHeight; ctx.drawImage(video,0,0,canvas.width,canvas.height);
   const values=[]; values.push(...await detectValuesFromCanvas(canvas));
-  if(zxingReader){try{const r=await zxingReader.decodeFromCanvas(canvas);if(r?.text)values.push(r.text)}catch(e){}}
+  if(zxingReader){try{const r=tkDecodeCanvas(zxingReader,canvas);if(r?.text)values.push(r.text)}catch(e){}}
   if(values.length)handleDetected(values);
 }
 async function scanInventoryFrame(){
   if(!inventoryVideo||!inventoryVideo.videoWidth)return;
   inventoryCanvas.width=inventoryVideo.videoWidth; inventoryCanvas.height=inventoryVideo.videoHeight; inventoryCtx.drawImage(inventoryVideo,0,0,inventoryCanvas.width,inventoryCanvas.height);
   const values=[]; values.push(...await detectValuesFromCanvas(inventoryCanvas));
-  if(invZxingReader){try{const r=await invZxingReader.decodeFromCanvas(inventoryCanvas);if(r?.text)values.push(r.text)}catch(e){}}
+  if(invZxingReader){try{const r=tkDecodeCanvas(invZxingReader,inventoryCanvas);if(r?.text)values.push(r.text)}catch(e){}}
   if(values.length){const v=sortCodes(values)[0];inventoryRecordScan(v);lastValue=v;document.getElementById("lastScan").textContent=v;showSuccessLock(v);setInventoryCameraStatus("Đã quét: "+v);}
 }
 let runCodes=[],runIndex=0,runTimer=null,runErrors=new Set(),runDone=new Set();
@@ -408,7 +442,7 @@ function tkScanSuccessFeedback(code){try{const box=document.getElementById("inve
     const values=[];
     values.push(...await detectValuesFromCanvas(inventoryCanvas));
     if(invZxingReader){
-      try{const r=await invZxingReader.decodeFromCanvas(inventoryCanvas); if(r?.text) values.push(r.text);}catch(e){}
+      try{const r=tkDecodeCanvas(invZxingReader,inventoryCanvas); if(r?.text) values.push(r.text);}catch(e){}
     }
     if(!values.length) return;
     const v=sortCodes(values)[0];
@@ -484,7 +518,7 @@ function tkScanSuccessFeedback(code){try{const box=document.getElementById("inve
 /* TKver9.1 hard QR/Barcode renderer + inventory UX */
 function tk84GetCreateCodes(){const raw=document.getElementById("createInput")?.value||"";return raw.split(/\r?\n|[,;\t]+/).map(x=>x.trim()).filter(Boolean);}
 function tk84RenderQR(preview, code){preview.innerHTML="";const c=document.createElement("canvas");c.id="currentCodeCanvas";preview.appendChild(c);if(window.QRCode&&QRCode.toCanvas){QRCode.toCanvas(c,code,{width:300,margin:2,errorCorrectionLevel:"M"},function(err){if(err)tk84RenderQRFallback(preview,code);});}else{tk84RenderQRFallback(preview,code);}}
-function tk84RenderQRFallback(preview, code){preview.innerHTML="";const img=document.createElement("img");img.className="qr-img-fallback";img.alt="QR Code";img.src="https://chart.googleapis.com/chart?cht=qr&chs=300x300&chl="+encodeURIComponent(code);img.onerror=function(){preview.innerHTML='<div class="qr-fallback">Không tải được QR. Kiểm tra mạng hoặc thư viện QR.<br>'+escapeHtml(code)+'</div>';};preview.appendChild(img);}
+function tk84RenderQRFallback(preview,code){ qrUnavailable(preview); }
 function tk84RenderBarcode(preview, code){preview.innerHTML="";const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.id="currentBarcodeSvg";preview.appendChild(svg);if(window.JsBarcode){try{JsBarcode(svg,code,{format:"CODE128",displayValue:true,lineColor:"#000",background:"#fff",height:90,margin:12});}catch(e){preview.innerHTML='<div class="qr-fallback">Không tạo được Barcode 128.<br>'+escapeHtml(code)+'</div>';}}else{preview.innerHTML='<div class="qr-fallback">Thư viện Barcode chưa tải.<br>'+escapeHtml(code)+'</div>';}}
 function renderCurrentCode(){const preview=document.getElementById("codePreview");if(!preview)return;if(!runCodes||!runCodes.length)runCodes=tk84GetCreateCodes();const code=runCodes[runIndex]||"";if(!code){preview.textContent="Mã sẽ hiện ở đây...";updateRunStats?.();return;}if(currentCodeType==="barcode")tk84RenderBarcode(preview,code);else tk84RenderQR(preview,code);runDone?.add?.(code);updateRunStats?.();}
 function generateCode(){runCodes=tk84GetCreateCodes();runIndex=0;renderCurrentCode();renderRunLists?.();}
@@ -492,7 +526,7 @@ document.querySelectorAll(".type-tab").forEach(btn=>{btn.addEventListener("click
 document.getElementById("generateBtn")?.addEventListener("click",generateCode);let tk84InputTimer=null;document.getElementById("createInput")?.addEventListener("input",function(){clearTimeout(tk84InputTimer);tk84InputTimer=setTimeout(generateCode,220);});
 document.getElementById("finishInventoryInlineBtn")?.addEventListener("click",function(){document.getElementById("finishInventoryBtn")?.click();});
 let tk84LastScanAt=0;let tk84LastScanCode="";let tk84ScanLocked=false;
-async function scanInventoryFrame(){if(tk84ScanLocked)return;if(!inventoryVideo||!inventoryVideo.videoWidth)return;inventoryCanvas.width=inventoryVideo.videoWidth;inventoryCanvas.height=inventoryVideo.videoHeight;inventoryCtx.drawImage(inventoryVideo,0,0,inventoryCanvas.width,inventoryCanvas.height);const values=[];values.push(...await detectValuesFromCanvas(inventoryCanvas));if(invZxingReader){try{const r=await invZxingReader.decodeFromCanvas(inventoryCanvas);if(r?.text)values.push(r.text)}catch(e){}}if(!values.length)return;const v=sortCodes(values)[0];const code=normalizeCode(v);const now=Date.now();const same=code&&code===tk84LastScanCode;const minGap=same?7000:1200;if(now-tk84LastScanAt<minGap)return;tk84ScanLocked=true;tk84LastScanAt=now;tk84LastScanCode=code;inventoryRecordScan(v);lastValue=v;const last=document.getElementById("lastScan");if(last)last.textContent=v;showSuccessLock(v);setInventoryCameraStatus("Đã quét: "+v+" — khóa 1.2s để tránh cộng nhầm");try{if(navigator.vibrate)navigator.vibrate([160,80,160]);const box=document.getElementById("inventoryCameraWrap");if(box){box.classList.remove("scan-cooldown-flash");void box.offsetWidth;box.classList.add("scan-cooldown-flash");}}catch(e){}setTimeout(()=>{tk84ScanLocked=false;},1200);}
+async function scanInventoryFrame(){if(tk84ScanLocked)return;if(!inventoryVideo||!inventoryVideo.videoWidth)return;inventoryCanvas.width=inventoryVideo.videoWidth;inventoryCanvas.height=inventoryVideo.videoHeight;inventoryCtx.drawImage(inventoryVideo,0,0,inventoryCanvas.width,inventoryCanvas.height);const values=[];values.push(...await detectValuesFromCanvas(inventoryCanvas));if(invZxingReader){try{const r=tkDecodeCanvas(invZxingReader,inventoryCanvas);if(r?.text)values.push(r.text)}catch(e){}}if(!values.length)return;const v=sortCodes(values)[0];const code=normalizeCode(v);const now=Date.now();const same=code&&code===tk84LastScanCode;const minGap=same?7000:1200;if(now-tk84LastScanAt<minGap)return;tk84ScanLocked=true;tk84LastScanAt=now;tk84LastScanCode=code;inventoryRecordScan(v);lastValue=v;const last=document.getElementById("lastScan");if(last)last.textContent=v;showSuccessLock(v);setInventoryCameraStatus("Đã quét: "+v+" — khóa 1.2s để tránh cộng nhầm");try{if(navigator.vibrate)navigator.vibrate([160,80,160]);const box=document.getElementById("inventoryCameraWrap");if(box){box.classList.remove("scan-cooldown-flash");void box.offsetWidth;box.classList.add("scan-cooldown-flash");}}catch(e){}setTimeout(()=>{tk84ScanLocked=false;},1200);}
 
 
 /* TKver9.1 HARD OVERRIDE: QR/Barcode renderer + normal scan list + inventory cleanup */
@@ -502,7 +536,7 @@ async function scanInventoryFrame(){if(tk84ScanLocked)return;if(!inventoryVideo|
   window.escapeHtml=window.escapeHtml||esc;
   window.tk85GetCodes=function(){const raw=$("createInput")?.value||"";return raw.split(/\r?\n|[,;\t]+/).map(x=>x.trim()).filter(Boolean)};
   window.tk85RenderQR=function(preview,code){preview.innerHTML="";const canvas=document.createElement("canvas");canvas.id="currentCodeCanvas";preview.appendChild(canvas);if(window.QRCode&&QRCode.toCanvas){QRCode.toCanvas(canvas,code,{width:300,margin:2,errorCorrectionLevel:"M"},function(err){if(err)tk85RenderQRFallback(preview,code)})}else{tk85RenderQRFallback(preview,code)}};
-  window.tk85RenderQRFallback=function(preview,code){preview.innerHTML="";const img=document.createElement("img");img.className="qr-img-fallback";img.alt="QR Code";img.src="https://quickchart.io/qr?size=300&text="+encodeURIComponent(code);img.onerror=function(){preview.innerHTML='<div class="qr-fallback">Không tải được QR.<br>'+esc(code)+'</div>'};preview.appendChild(img)};
+  window.tk85RenderQRFallback=qrUnavailable;
   window.tk85RenderBarcode=function(preview,code){preview.innerHTML="";const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.id="currentBarcodeSvg";preview.appendChild(svg);if(window.JsBarcode){try{JsBarcode(svg,code,{format:"CODE128",displayValue:true,lineColor:"#000",background:"#fff",height:92,margin:12})}catch(e){preview.innerHTML='<div class="qr-fallback">Không tạo được Barcode 128.<br>'+esc(code)+'</div>'}}else{preview.innerHTML='<div class="qr-fallback">Thư viện Barcode chưa tải.<br>'+esc(code)+'</div>'}};
   window.renderCurrentCode=function(){const preview=$("codePreview");if(!preview)return;window.runCodes=tk85GetCodes();if(typeof window.runIndex!=="number")window.runIndex=0;if(window.runIndex>=window.runCodes.length)window.runIndex=0;const code=window.runCodes[window.runIndex]||"";if(!code){preview.textContent="Mã sẽ hiện ở đây...";if(typeof updateRunStats==="function")updateRunStats();return}const mode=window.currentCodeType==="barcode"?"barcode":"qr";if(mode==="barcode")tk85RenderBarcode(preview,code);else tk85RenderQR(preview,code);if(window.runDone&&window.runDone.add)window.runDone.add(code);if(typeof updateRunStats==="function")updateRunStats()};
   window.generateCode=function(){window.runCodes=tk85GetCodes();window.runIndex=0;renderCurrentCode();if(typeof renderRunLists==="function")renderRunLists()};
@@ -516,7 +550,7 @@ async function scanInventoryFrame(){if(tk84ScanLocked)return;if(!inventoryVideo|
   $("copyNormalLatestBtn")?.addEventListener("click",()=>navigator.clipboard?.writeText(tk85LatestNormal||""));$("copyNormalAllBtn")?.addEventListener("click",()=>navigator.clipboard?.writeText(tk85NormalScans.join("\n")));$("exportNormalTxtBtn")?.addEventListener("click",()=>downloadText("qr-da-quet.txt",tk85NormalScans.join("\n"),"text/plain"));$("exportNormalCsvBtn")?.addEventListener("click",()=>downloadText("qr-da-quet.csv","STT,Code\n"+tk85NormalScans.map((x,i)=>`${i+1},"${String(x).replace(/"/g,'""')}"`).join("\n"),"text/csv"));
   if(typeof window.handleDetected==="function"){const oldHandle=window.handleDetected;window.handleDetected=function(values){const v=Array.isArray(values)?(typeof sortCodes==="function"?sortCodes(values)[0]:values[0]):values;if(!window.inventoryMode)tk85AddNormal(v);return oldHandle.apply(this,arguments)}}
   $("finishInventoryInlineBtn")?.addEventListener("click",()=>$("finishInventoryBtn")?.click());["openScanFromInventoryBtn","finishInventoryBtn"].forEach(id=>{const el=$(id);if(el)el.style.display="none"});
-  let lock=false,lastAt=0,lastCode="";window.scanInventoryFrame=async function(){if(lock)return;if(!window.inventoryVideo||!inventoryVideo.videoWidth)return;inventoryCanvas.width=inventoryVideo.videoWidth;inventoryCanvas.height=inventoryVideo.videoHeight;inventoryCtx.drawImage(inventoryVideo,0,0,inventoryCanvas.width,inventoryCanvas.height);const values=[];values.push(...await detectValuesFromCanvas(inventoryCanvas));if(window.invZxingReader){try{const r=await invZxingReader.decodeFromCanvas(inventoryCanvas);if(r?.text)values.push(r.text)}catch(e){}}if(!values.length)return;const v=sortCodes(values)[0];const code=normalizeCode(v);const now=Date.now();const same=code&&code===lastCode;const gap=same?7000:1200;if(now-lastAt<gap)return;lock=true;lastAt=now;lastCode=code;inventoryRecordScan(v);window.lastValue=v;const last=$("lastScan");if(last)last.textContent=v;showSuccessLock(v);setInventoryCameraStatus("Đã quét: "+v+" — khóa 1.2s");try{if(navigator.vibrate)navigator.vibrate([150,80,150]);const cam=$("inventoryCameraWrap");if(cam){cam.classList.remove("scan-cooldown-flash");void cam.offsetWidth;cam.classList.add("scan-cooldown-flash")}}catch(e){}setTimeout(()=>{lock=false},1200)};
+  let lock=false,lastAt=0,lastCode="";window.scanInventoryFrame=async function(){if(lock)return;if(!window.inventoryVideo||!inventoryVideo.videoWidth)return;inventoryCanvas.width=inventoryVideo.videoWidth;inventoryCanvas.height=inventoryVideo.videoHeight;inventoryCtx.drawImage(inventoryVideo,0,0,inventoryCanvas.width,inventoryCanvas.height);const values=[];values.push(...await detectValuesFromCanvas(inventoryCanvas));if(window.invZxingReader){try{const r=tkDecodeCanvas(invZxingReader,inventoryCanvas);if(r?.text)values.push(r.text)}catch(e){}}if(!values.length)return;const v=sortCodes(values)[0];const code=normalizeCode(v);const now=Date.now();const same=code&&code===lastCode;const gap=same?7000:1200;if(now-lastAt<gap)return;lock=true;lastAt=now;lastCode=code;inventoryRecordScan(v);window.lastValue=v;const last=$("lastScan");if(last)last.textContent=v;showSuccessLock(v);setInventoryCameraStatus("Đã quét: "+v+" — khóa 1.2s");try{if(navigator.vibrate)navigator.vibrate([150,80,150]);const cam=$("inventoryCameraWrap");if(cam){cam.classList.remove("scan-cooldown-flash");void cam.offsetWidth;cam.classList.add("scan-cooldown-flash")}}catch(e){}setTimeout(()=>{lock=false},1200)};
   setTimeout(()=>{if($("createInput")?.value.trim())generateCode()},300);
 })();
 
@@ -654,15 +688,7 @@ async function scanInventoryFrame(){if(tk84ScanLocked)return;if(!inventoryVideo|
       QRCode.toCanvas(canvas,code,{width:300,margin:2,errorCorrectionLevel:"M"},err=>{if(err)fallbackQR(preview,code);});
     }else fallbackQR(preview,code);
   }
-  function fallbackQR(preview,code){
-    preview.innerHTML="";
-    const img=document.createElement("img");
-    img.className="qr-img-fallback";
-    img.alt="QR Code";
-    img.src="https://quickchart.io/qr?size=300&text="+encodeURIComponent(code);
-    img.onerror=()=>preview.innerHTML='<div class="qr-fallback">Không tải được QR.<br>'+esc(code)+'</div>';
-    preview.appendChild(img);
-  }
+  function fallbackQR(preview, code){ qrUnavailable(preview); }
   function renderBarcode(preview,code){
     preview.innerHTML="";
     const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
@@ -812,15 +838,7 @@ async function scanInventoryFrame(){if(tk84ScanLocked)return;if(!inventoryVideo|
       qrFallback(preview, code);
     }
   }
-  function qrFallback(preview, code){
-    preview.innerHTML="";
-    const img=document.createElement("img");
-    img.className="qr-img-fallback";
-    img.alt="QR Code";
-    img.src="https://quickchart.io/qr?size=300&text="+encodeURIComponent(code);
-    img.onerror=()=>{ preview.innerHTML='<div class="qr-fallback">Không tải được QR.<br>'+esc(code)+'</div>'; };
-    preview.appendChild(img);
-  }
+  function qrFallback(preview, code){ qrUnavailable(preview); }
   function renderBarcode(preview, code){
     preview.innerHTML="";
     const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");

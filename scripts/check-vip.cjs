@@ -64,7 +64,7 @@ const ctx = vm.createContext({
     })
   },
   ContentService: {createTextOutput: text => ({setMimeType: () => JSON.parse(text)}), MimeType:{JSON:1}},
-  PropertiesService: {getScriptProperties: () => ({getProperty: key => properties[key]})},
+  PropertiesService: {getScriptProperties: () => ({getProperty: key => properties[key],setProperty: (key,value) => { properties[key]=value; }})},
   LockService: {getScriptLock: () => ({waitLock() {}, releaseLock() {}})},
   Utilities: {getUuid: crypto.randomUUID, base64Encode: bytes => Buffer.from(bytes).toString('base64')},
   CacheService: {getScriptCache: () => ({
@@ -86,6 +86,51 @@ const login = username => post('login', {username, password:'sample'});
 const list = (token, filters = {}) => post('vip_list', {token, ...filters});
 const download = (token, id) => post('vip_download', {token,id});
 assert.equal(post('ping').version,'vip-1.0');
+{
+  const admin = login('admin').token, staff = login('denied').token;
+  const catalog = post('tool_catalog');
+  assert.equal(catalog.ai,false);
+  assert.equal(post('tool_ai',{token:admin,text:'hello'}).ok,false);
+  assert.equal(post('tool_stats',{token:staff}).ok,false);
+  const policy = {...catalog.policy,'bao-cao':'vip','ai-video':'off'};
+  const config = {revision:0,policy};
+  assert.equal(post('tool_save',{...config,token:staff}).ok,false);
+  assert.equal(post('tool_save',{...config,token:admin,policy:{...policy,extra:'off'}}).ok,false);
+  assert.equal(post('tool_save',{...config,token:admin}).revision,1);
+  assert.equal(post('tool_save',{...config,token:admin}).ok,false);
+  assert.equal(post('tool_open',{token:staff,key:'bao-cao'}).ok,false);
+  assert.equal(post('tool_open',{token:staff,key:'random'}).ok,true);
+  assert.equal(post('tool_open',{token:admin,key:'ai-video'}).ok,false);
+  assert.equal(post('tool_stats',{token:admin}).usage.random.count,1);
+  assert.equal(post('tool_open',{token:login('vip').token,key:'bao-cao'}).ok,true);
+  properties.TK_AI_ENABLED = 'true';
+  properties.OPENAI_API_KEY = 'mock';
+  ctx.Utilities.formatDate = () => '20261225';
+  let calls = 0;
+  ctx.UrlFetchApp = {fetch(url,opts){
+    calls++;
+    assert.equal(url,'https://api.openai.com/v1/responses');
+    const body = JSON.parse(opts.payload);
+    assert.equal(body.store,false);
+    assert.deepEqual(JSON.parse(body.input),{app:'bao-cao',note:'hello'});
+    return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({status:'completed',output:[{
+      type:'message',content:[{type:'output_text',text:JSON.stringify({key:'bao-cao',text:'draft'})}]
+    }]})};
+  }};
+  const note = {key:'bao-cao',text:'hello'};
+  assert.equal(post('tool_ai',{...note,token:staff}).ok,false);
+  assert.equal(post('tool_ai',{...note,token:admin,text:'a'.repeat(4001)}).ok,false);
+  assert.equal(post('tool_ai',{...note,token:admin}).text,'draft');
+  properties.TK_AI_USAGE = JSON.stringify({day:'20261225',count:20});
+  assert.equal(post('tool_ai',{...note,token:admin}).ok,false);
+  delete properties.TK_AI_USAGE;
+  users[1][2] = 'TVBH';
+  assert.equal(post('tool_ai',{...note,token:admin}).ok,false);
+  assert.equal(calls,1);
+  users[1][2] = 'Admin';
+  delete properties.OPENAI_API_KEY;
+  console.log('PASS: tool policy, revocation, counters, AI routing, size and quota limits (mock API).');
+}
 assert.equal(ctx.doGet({parameter:{action:'login'}}).ok,false);
 ctx.setupVipData();
 const docs = sheets.VIP_Documents;

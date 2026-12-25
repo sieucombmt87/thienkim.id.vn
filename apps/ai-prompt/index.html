@@ -2,6 +2,12 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+  <style>html[data-check-tools] body{visibility:hidden!important}</style>
+  <script>document.documentElement.setAttribute("data-check-tools","")</script>
+  <script defer src="../../config/google-sheet.js?v=tools1"></script>
+  <script defer src="../../config/modules.js?v=tools1"></script>
+  <script defer src="../../assets/js/tk-auth.js?v=tools1"></script>
+  <script defer src="../../assets/js/tool-entry.js?v=tools1" data-tool="ai-prompt"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>AI Prompt • TKver8.6</title>
 <link rel="stylesheet" href="../_shared/app-lite.css?v=TKver8.6">
@@ -16,7 +22,7 @@
   
 <section class="grid"><div class="card"><label>Mục tiêu</label><input id="goal" placeholder="Tạo ảnh / video / content..."><label>Dữ liệu đầu vào</label><textarea id="data"></textarea><label>Phong cách</label><input id="style" value="sang trọng, rõ ràng, chuyên nghiệp"><div class="btns"><button class="btn" id="makeBtn">Tạo prompt</button><button class="btn alt" id="copyBtn">Copy</button><button class="btn red" id="clearBtn">Xóa</button></div></div><div class="card"><h2>Prompt VIP</h2><textarea id="prompt"></textarea></div></section>
 </main>
-<script src="app.js?v=TKver8.6"></script>
+<script src="app.js?v=tools1"></script>
 
 </body>
 </html>

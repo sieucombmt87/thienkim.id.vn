@@ -38,7 +38,28 @@
     return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY);
   }
 
+  // Legacy login is only a tab-local UI identity. Never use it for privileged APIs.
+  const LEGACY_KEY = "tk_tools_tab";
+  function legacyUser() {
+    try {
+      const record = JSON.parse(sessionStorage.getItem(LEGACY_KEY));
+      const age = Date.now() - record.at;
+      if (age >= 0 && age < 8 * 3600000 && record.user.username === getSavedUser()?.username &&
+          record.user.status.toLowerCase() === "active" && !getSessionToken()) {
+        return { ...record.user, localOnly: true };
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  window.tkLegacyUser = legacyUser;
+  window.tkToolIdentity = async () => getSessionToken() ? verifySession() : legacyUser();
+  window.tkToolRequest = (action, fields) => apiVipRequest(getSessionToken(), action, fields);
+
   function saveSession(user, token, remember) {
+    sessionStorage.removeItem(LEGACY_KEY);
+    sessionStorage.removeItem("tk_handoff");
+    if (!token) sessionStorage.setItem(LEGACY_KEY, JSON.stringify({user, at:Date.now()}));
     sessionStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(TOKEN_KEY);
     if (token) (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
@@ -60,6 +81,8 @@
 
   function clearUser() {
     try {
+      sessionStorage.removeItem(LEGACY_KEY);
+      sessionStorage.removeItem("tk_handoff");
       sessionStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem(STORAGE_KEY);

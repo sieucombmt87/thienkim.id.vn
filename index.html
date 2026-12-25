@@ -74,10 +74,14 @@
     </section>
   </main>
 
-  <script src="config/local.js"></script>
-  <script src="config/google-sheet.js"></script>
-  <script src="assets/js/tk-auth.js"></script>
-  <script src="assets/js/app.js"></script>
+  <script>
+  if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
+    document.write('<script src="config/local.js"><\/script>');
+  }
+</script>
+<script src="config/google-sheet.js?v=tools1"></script>
+  <script src="assets/js/tk-auth.js?v=tools1"></script>
+  <script src="assets/js/app.js?v=tools1"></script>
   <script src="config/version.js"></script>
 </body>
 </html>

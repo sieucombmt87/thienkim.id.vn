@@ -6,7 +6,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function canGoAdmin(u){
     if(!u) return false;
-    return u.capabilities?.admin === true;
+    return u.capabilities?.admin === true || window.tkLegacyUser?.()?.role?.toLowerCase() === "admin";
   }
 
   if(user){

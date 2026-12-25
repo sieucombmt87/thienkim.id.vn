@@ -1,149 +1,93 @@
-
-(function(){
-  window.TK_APP_TOOLS = Array.isArray(window.TK_APP_TOOLS) ? window.TK_APP_TOOLS : (typeof TK_APP_TOOLS !== "undefined" ? TK_APP_TOOLS : []);
-  const hasAiVideo = window.TK_APP_TOOLS.some(app => app && (app.key === "ai-video" || app.key === "create-video"));
-  if(!hasAiVideo){
-    window.TK_APP_TOOLS.unshift({
-      key:"ai-video",
-      title:"AI Video",
-      desc:"Tạo prompt video/hình ảnh bán hàng bằng Gemini/Grok.",
-      icon:"assets/images/app-icons/create-video.jpg",
-      vip:true,
-      feature_column:"ai_video"
-    });
-  }else{
-    window.TK_APP_TOOLS = window.TK_APP_TOOLS.map(app => {
-      if(app && app.key === "create-video"){
-        return {...app, key:"ai-video", title:"AI Video", desc:"Tạo prompt video/hình ảnh bán hàng bằng Gemini/Grok.", feature_column:"ai_video"};
-      }
-      return app;
-    });
-  }
-})();
-
-
-/* guest usage sort */
-function tkGetCurrentUserForAppCenter(){try{return JSON.parse(localStorage.getItem("tk_current_user")||localStorage.getItem("currentUser")||localStorage.getItem("tk_user")||"null")}catch(e){return null}}
-function tkReadAppUsage(){try{return JSON.parse(localStorage.getItem("tk_app_usage")||"{}")}catch(e){return {}}}
-function tkTrackAppUsage(key){try{const u=tkReadAppUsage();u[key]=(u[key]||0)+1;localStorage.setItem("tk_app_usage",JSON.stringify(u))}catch(e){}}
-document.addEventListener("click",e=>{const a=e.target.closest("[data-app-key],.app-card,a[href*='/apps/']");if(!a)return;const key=a.dataset.appKey||a.dataset.key||(a.getAttribute("href")||"").split("/").filter(Boolean).pop()||a.textContent.trim();if(key)tkTrackAppUsage(key)});
-function tkApplyGuestUsageDomSort(){const user=tkGetCurrentUserForAppCenter();if(user&&(user.role||user.phone||user.name||user.username))return;const grid=document.querySelector(".app-grid,.apps-grid,#appGrid");if(!grid)return;const usage=tkReadAppUsage();[...grid.children].sort((a,b)=>{const ak=a.dataset.appKey||a.dataset.key||a.textContent.trim();const bk=b.dataset.appKey||b.dataset.key||b.textContent.trim();return (usage[bk]||0)-(usage[ak]||0)}).forEach(el=>grid.appendChild(el))}
-document.addEventListener("DOMContentLoaded",()=>setTimeout(tkApplyGuestUsageDomSort,180));
-
-(function(){
-  window.TK_APP_TOOLS = Array.isArray(window.TK_APP_TOOLS) ? window.TK_APP_TOOLS : (typeof TK_APP_TOOLS !== "undefined" ? TK_APP_TOOLS : []);
-  const hasRace = window.TK_APP_TOOLS.some(app => app && app.key === "random-race");
-  if(!hasRace){
-    window.TK_APP_TOOLS.unshift({
-      key:"random-race",
-      title:"Random Race",
-      desc:"Quay random bằng hiệu ứng cuộc đua, Top 1/Top 3 và lịch sử.",
-      icon:"assets/images/app-icons/random-race.svg",
-      vip:false
-    });
-  }
-})();
-
-
-(function(){
-  if(document.getElementById("tk47AppCenterFix")) return;
-  const style=document.createElement("style");
-  style.id="tk47AppCenterFix";
-  style.textContent=`
-    .clean-app-tool .app-icon-wrap{display:inline-flex!important;position:relative!important;align-items:center!important;justify-content:center!important;margin-bottom:8px!important}
-    .clean-app-tool .app-icon-wrap img,.clean-app-tool img{display:block!important;opacity:1!important;visibility:visible!important}
-    .clean-app-tool .vip-logo-badge{display:inline-flex!important}
-  `;
-  document.head.appendChild(style);
-})();
-
-document.addEventListener("DOMContentLoaded", () => {
-  const user = typeof getSavedUser === "function" ? getSavedUser() : null;
-  const status = document.getElementById("appUserStatus");
-  const content = document.getElementById("appCenterContent");
-
-  if(status){
-    if(user){
-      const name = user.full_name || user.username || "User";
-      const role = user.role || "User";
-      const canBack = typeof tkIsAdminBackUser === "function" ? tkIsAdminBackUser(user) : false;
-      status.innerHTML = `
-        <span class="hello-user ${canBack ? "admin-return-chip" : ""}" ${canBack ? 'data-admin-return="1" title="Quay lại Admin"' : ""}>
-          ✨ Chào <b>${name}</b> <em>• ${role}</em>
-        </span>
-        <button id="quickMoodHeart" class="quick-mood-heart" type="button" title="Hôm nay bạn thế nào?">💗</button>
-      `;
-    }else{
-      status.innerHTML = `<span class="hello-user">✨ Chào bạn</span>`;
+(async function () {
+  const el = id => document.getElementById(id);
+  const normalize = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replaceAll("đ","d");
+  const signIn = "../login.html?mode=vip&next=app";
+  const account = el("account");
+  try {
+    const [user, catalog] = await Promise.all([tkToolIdentity(), tkCatalog()]);
+    const apps = tkGetSortedApps(catalog.policy).filter(a => a.mode !== "off");
+    if (tkIsAppManager(user)) {
+      el("manage").textContent = "Chỉnh quyền";
+      el("manage").href = "../admin/app-manager.html";
     }
-    status.classList.remove("hidden");
-  }
-
-  renderAppCenter(content, user);
-  bindAppClicks();
-  bindHeaderActions();
-});
-
-function bindHeaderActions(){
-  document.querySelectorAll("[data-admin-return]").forEach(el => {
-    el.addEventListener("click", () => location.href = "../admin/index.html");
-  });
-  const heart = document.getElementById("quickMoodHeart");
-  if(heart){
-    heart.addEventListener("click", () => {
-      alert("Thiên Kim chúc bạn hôm nay nhẹ nhàng, tập trung và thật nhiều năng lượng tích cực 💗");
-    });
-  }
-}
-
-function appUrl(tool){
-  if(tool.key === "ai-video" || tool.key === "create-video") return "ai-video/";
-  if(tool.key === "ai-prompt") return "ai-prompt/";
-  if(tool.key === "image-prompt") return "image-prompt/";
-  if(tool.key === "kho-phan-mem") return "kho-phan-mem/";
-  return tool.key + "/";
-}
-
-function renderAppCenter(box, user){
-  if(!box) return;
-  const apps = typeof tkGetSortedApps === "function" ? tkGetSortedApps(user) : TK_APP_TOOLS;
-  const showManager = typeof tkIsAppManager === "function" ? tkIsAppManager(user) : false;
-  box.innerHTML = `
-    ${showManager ? `<div class="app-manager-inline"><button class="app-manager-shortcut" onclick="location.href='../admin/app-manager.html'">⚙️ App Manager</button></div>` : ""}
-    <div class="app-grid clean-app-grid">
-      ${apps.map(tool => `
-        <a class="app-tool clean-app-tool ${tool.vip ? "vip-app" : ""}" href="${appUrl(tool)}" data-app-key="${tool.key}" data-vip="${tool.vip ? "1" : "0"}">
-          <span class="app-icon-wrap">
-            <img src="../${tool.icon}" alt="${tool.title}">
-            ${tool.vip ? `<span class="vip-logo-badge">VIP</span>` : ""}
-          </span>
-          <strong>${tool.title}</strong>
-        </a>`).join("")}
-    </div>`;
-}
-
-function bindAppClicks(){
-  document.querySelectorAll(".app-tool[data-app-key]").forEach(el => {
-    el.addEventListener("click", e => {
-      const key = el.dataset.appKey;
-      const isVip = el.dataset.vip === "1";
-      const user = typeof getSavedUser === "function" ? getSavedUser() : null;
-      const apps = typeof tkGetAppConfig === "function" ? tkGetAppConfig() : TK_APP_TOOLS;
-      const app = apps.find(a => a.key === key) || {key, title:key, vip:isVip};
-
-      if(isVip){
-        const hasVip = typeof tkUserHasVipAccess === "function" ? tkUserHasVipAccess(user, app) : !!user;
-        const hasSession = typeof tkHasVipSession === "function" ? tkHasVipSession() : false;
-        if(!user || (!hasVip && !hasSession)){
-          e.preventDefault();
-          sessionStorage.setItem("tk_pending_app", key);
-          location.href = "../login.html?mode=vip&next=app";
-          return;
-        }
-        if(typeof tkSaveVipSession === "function") tkSaveVipSession(user);
+    if (user) {
+      el("login").textContent = "Đăng xuất";
+      el("login").href = "./";
+      el("login").onclick = async event => { event.preventDefault(); await logoutSession(); location.replace("./"); };
+    }
+    account.textContent = (user ? (user.full_name || user.username) + " · " + user.role : "Khách") +
+      (location.search.includes("denied") ? " · Bạn chưa được cấp quyền mở ứng dụng này." : "");
+    let opening = false;
+    async function launch(event, app, text) {
+      event?.preventDefault();
+      if (opening) return;
+      opening = true;
+      try { await openTool(app, text); }
+      finally { opening = false; }
+    }
+    async function openTool(app, text) {
+      const [current, settings] = await Promise.all([tkToolIdentity(), tkCatalog()]);
+      if (current?.username !== user?.username) return location.reload();
+      const item = tkGetAppConfig(settings.policy).find(a => a.key === app.key);
+      if (!tkAppAllowed(current, item)) {
+        if (!current && item.mode !== "off") return location.assign(signIn);
+        account.textContent = "Bạn chưa được cấp quyền mở " + app.title + ".";
+        account.scrollIntoView({block:"center"});
+        return;
       }
-
-      if(typeof tkTrackAppUse === "function") tkTrackAppUse(key);
-    });
-  });
-}
+      if (sessionStorage.getItem("tk_handoff")) sessionStorage.removeItem("tk_handoff");
+      if (text && TK_INPUTS[app.key]) {
+        sessionStorage.setItem("tk_handoff",JSON.stringify({key:app.key, owner:user?.username || null,
+          text, expires:Date.now()+120000}));
+      }
+      if (settings.remote && current) {
+        const result = await tkToolRequest("tool_open",{key:item.key});
+        if (!result.ok) throw Error(result.error || "Hãy đăng nhập lại.");
+      }
+      tkTrackAppUse(item.key);
+      location.assign("./" + item.key + "/");
+    }
+    function render() {
+      const search = normalize(el("search").value.trim());
+      const filter = el("filter").value;
+      const list = apps.filter(a => normalize([a.title,a.key,a.desc].join(" ")).includes(search) &&
+        ({all:true, allowed:tkAppAllowed(user,a), used:a.count>0, unused:!a.count})[filter]);
+      el("summary").textContent = list.length + "/" + apps.length +
+        " ứng dụng · Xếp theo lượt mở từ trang này trên trình duyệt hiện tại, từ nhiều đến ít.";
+      el("cards").replaceChildren(...list.map(app => {
+        const allowed = tkAppAllowed(user,app);
+        const card = document.createElement("a");
+        card.href = allowed ? "./"+app.key+"/" : signIn;
+        card.dataset.key = app.key;
+        const header = document.createElement("div");
+        const footer = document.createElement("div");
+        header.className = footer.className = "row";
+        const icon = new Image();
+        icon.src = "../"+app.icon;
+        icon.alt = "";
+        const badge = document.createElement("span");
+        badge.className = "badge" + (allowed ? "" : " lock");
+        badge.textContent = TK_MODES[app.mode];
+        const title = document.createElement("b");
+        title.textContent = app.title;
+        const desc = document.createElement("span");
+        desc.textContent = app.desc;
+        const count = document.createElement("span");
+        count.textContent = tkCountLabel(app);
+        footer.append(count, allowed ? "Mở →" : user ? "Chưa có quyền" : "Đăng nhập →");
+        header.append(icon,badge);
+        card.append(header,title,desc,footer);
+        card.onclick = e => launch(e,app).catch(error => {account.textContent = error.message;});
+        return card;
+      }));
+      if (!list.length) el("cards").textContent = "Không có app phù hợp. Thử bỏ bộ lọc hoặc đổi từ khóa.";
+    }
+    el("search").oninput = el("filter").onchange = render;
+    render();
+    tkNotes(user, apps.filter(a => tkAppAllowed(user,a)), catalog, (app,text) => launch(null, app, text));
+  } catch (error) { account.textContent = error.message; }
+})();
+window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
+window.addEventListener("storage", e => {
+  if (!e.key || ["tk_app_config","tk_user_session","tk_app_usage"].includes(e.key)) location.reload();
+});

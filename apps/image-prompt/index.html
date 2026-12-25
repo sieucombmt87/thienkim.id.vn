@@ -2,6 +2,12 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+  <style>html[data-check-tools] body{visibility:hidden!important}</style>
+  <script>document.documentElement.setAttribute("data-check-tools","")</script>
+  <script defer src="../../config/google-sheet.js?v=tools1"></script>
+  <script defer src="../../config/modules.js?v=tools1"></script>
+  <script defer src="../../assets/js/tk-auth.js?v=tools1"></script>
+  <script defer src="../../assets/js/tool-entry.js?v=tools1" data-tool="image-prompt"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Prompt từ Ảnh</title>
 <link rel="stylesheet" href="../_shared/app-lite.css">
@@ -577,18 +583,7 @@ ${promptText}`;
 
   function escapeHtml(s){ return String(s||'').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\'':'&#39;','"':'&quot;'}[c])); }
 
-  function requireLogin(){
-    const user = typeof getSavedUser === "function" ? getSavedUser() : null;
-    if(!user){
-      alert("Bạn cần đăng nhập để dùng app này.");
-      location.href = "../login.html?mode=vip&next=app";
-      return false;
-    }
-    return true;
-  }
-
   document.addEventListener('DOMContentLoaded', () => {
-    if(!requireLogin()) return;
     renderProviderSelector();
     renderApiSections();
     renderPromptHistory();

@@ -63,19 +63,15 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      if(!data.token && String(data.user.role).toLowerCase() === "admin" && !next){
-        saveSession(data.user, null, remember);
-        showLegacyAdminLinks(data.user);
-        return;
-      }
-      if(mode === "admin" && !data.user.capabilities?.admin){
+      const admin = data.token ? data.user.capabilities?.admin === true :
+        String(data.user.role).trim().toLowerCase() === "admin";
+      if((mode === "admin" || next === "manager") && !admin){
         msg.className = "login-message error";
         msg.textContent = "Cổng này chỉ dành cho Admin.";
         return;
       }
 
       saveSession(data.user, data.token, remember);
-      if(mode === "vip" && typeof tkSaveVipSession === "function") tkSaveVipSession(data.user);
       msg.className = "login-message success";
       msg.textContent = "Đăng nhập thành công. Đang chuyển trang...";
 
@@ -84,7 +80,9 @@ document.addEventListener("DOMContentLoaded", () => {
           location.href = "apps/index.html";
         }else if(next === "bi"){
           location.href = "bi/index.html";
-        }else if(data.user.capabilities?.admin){
+        }else if(next === "manager" && admin){
+          location.href = "admin/app-manager.html";
+        }else if(admin){
           location.href = "admin/index.html";
         }else{
           location.href = "index.html";
@@ -97,11 +95,3 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 });
-
-
-/* TKver8.6 behavior: VIP/Sales star redirects to Admin; Admin star pulses only. */
-
-function tkSaveVipSession(user){
-  if(!user) return;
-  localStorage.setItem("tk_vip_session", JSON.stringify({username:user.username, role:user.role, created_at:Date.now()}));
-}

@@ -1,6 +1,7 @@
 document.addEventListener("DOMContentLoaded", async () => {
   const key = document.body.dataset.module || new URLSearchParams(location.search).get("module") || "me";
   const module = tkGetModule(key);
+  if(module?.type === "app" || key === "app") return location.replace("../apps/");
   const user = typeof getSavedUser === "function" ? getSavedUser() : null;
 
   if(!module){
@@ -86,7 +87,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     content.innerHTML = renderComfortLayer(user) + renderModule(module, key, user);
     bindComfortLayer();
     startWellnessReminder();
-    bindAppCenterClicks();
   }
 });
 
@@ -239,7 +239,6 @@ function renderModule(module, key, user){
   if(module.type === "profile") return profileDemo();
   if(module.type === "academy") return renderAdminBackButton(user) + academyDemo();
   if(module.type === "store") return renderAdminBackButton(user) + storeDemo();
-  if(module.type === "app") return appCenterDemo();
   if(module.type === "reserve") return renderAdminBackButton(user) + reserveDemo();
   if(module.type === "vault") return vaultDemo(user);
   if(module.type === "reserveItem") return reserveItemDemo(module);
@@ -297,29 +296,6 @@ function storeDemo(){
     </div>`;
 }
 
-function appCenterDemo(){
-  const user = typeof getSavedUser === "function" ? getSavedUser() : null;
-  const apps = typeof tkGetSortedApps === "function" ? tkGetSortedApps(user) : TK_APP_TOOLS;
-  const showManager = typeof tkIsAppManager === "function" ? tkIsAppManager(user) : false;
-  return `
-    ${renderAdminBackButton(user)}
-    ${showManager ? `<div class="app-manager-inline"><button class="app-manager-shortcut" onclick="location.href='../admin/app-manager.html'">⚙️ App Manager</button></div>` : ""}
-    <div class="app-grid clean-app-grid">
-      ${apps.map(tool => `
-        <a class="app-tool clean-app-tool ${tool.vip ? "vip-app" : ""}" href="${appUrl(tool)}" data-app-key="${tool.key}" data-vip="${tool.vip ? "1" : "0"}">
-          ${tool.vip ? `<span class="vip-badge">👑 VIP</span>` : ""}
-          <img src="../${tool.icon}" alt="${tool.title}">
-          <strong>${tool.title}</strong>
-        </a>`).join("")}
-    </div>`;
-}
-
-function appUrl(tool){
-  if(tool.key === "create-video") return "../apps/ai-video/";
-  if(tool.key === "ai-prompt") return "../apps/ai-prompt/";
-  return "../apps/" + tool.key + "/";
-}
-
 function reserveDemo(){
   return `
     <div class="demo-card">
@@ -342,41 +318,4 @@ function reserveItemDemo(module){
 
 function genericDemo(module){
   return `<div class="demo-card"><h3>${module.title}</h3><p>${module.description}</p></div>`;
-}
-
-
-/* TKver8.6 app click handler */
-function bindAppCenterClicks(){
-  document.querySelectorAll(".app-tool[data-app-key]").forEach(el => {
-    el.addEventListener("click", (e) => {
-      e.preventDefault();
-      const key = el.dataset.appKey;
-      const isVip = el.dataset.vip === "1";
-      const user = typeof getSavedUser === "function" ? getSavedUser() : null;
-      const apps = typeof tkGetAppConfig === "function" ? tkGetAppConfig() : TK_APP_TOOLS;
-      const app = apps.find(a => a.key === key) || {key, title:key, vip:isVip};
-
-      if(isVip){
-        const hasVip = typeof tkUserHasVipAccess === "function" ? tkUserHasVipAccess(user, app) : !!user;
-        const hasSession = typeof tkHasVipSession === "function" ? tkHasVipSession() : false;
-        if(!user || (!hasVip && !hasSession)){
-          sessionStorage.setItem("tk_pending_app", key);
-          location.href = "../login.html?mode=vip&next=app";
-          return;
-        }
-        if(typeof tkSaveVipSession === "function") tkSaveVipSession(user);
-      }
-
-      if(typeof tkTrackAppUse === "function") tkTrackAppUse(key);
-      showAppLaunch(app);
-    });
-  });
-}
-
-function showAppLaunch(app){
-  const key = app.key;
-  let url = "../apps/" + key + "/";
-  if(key === "create-video") url = "../apps/ai-video/";
-  if(key === "ai-prompt") url = "../apps/ai-prompt/";
-  location.href = url;
 }
