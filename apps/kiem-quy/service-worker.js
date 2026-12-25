@@ -1,9 +1,9 @@
 // Only manage this app's static resources. Never cache POST requests or login responses.
-const CACHE_NAME = 'kim-quy-v8';
+const CACHE_NAME = 'kim-quy-v9';
 const ASSETS = [
   './index.html', './manifest.json', './html2canvas-1.4.1.min.js',
-  '../../config/google-sheet.js?v=tools1', '../../config/modules.js?v=tools1',
-  '../../assets/js/tk-auth.js?v=tools1', '../../assets/js/tool-entry.js?v=tools1'
+  '../../config/tool-policy.json', '../../config/google-sheet.js?v=tools1', '../../config/modules.js?v=shared3',
+  '../../assets/js/tk-auth.js?v=shared3', '../../assets/js/tool-entry.js?v=shared3'
 ].map(path => new URL(path, self.location.href).href);
 
 self.addEventListener('install', event => {

@@ -28,5 +28,5 @@
 })(document.currentScript.dataset.tool);
 window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 window.addEventListener("storage", e => {
-  if (!e.key || e.key === "tk_user_session" || e.key === "tk_app_config") location.reload();
+  if (!e.key || e.key === "tk_user_session") location.reload();
 });

@@ -9,6 +9,10 @@ function tkNotes(user, apps, catalog, launch) {
   let editing = saved.editing || null;
   let manual = saved.manual || "";
   let version = saved.version;
+  const canSync = !!(user && !user.localOnly && catalog.remote && catalog.notes);
+  let enabled = !!saved.sync && canSync, busy = false, pending = false;
+  let base = Array.isArray(saved.base) ? saved.base : [];
+  const syncStatus = text => { el("syncState").textContent = text; };
   const status = text => { el("noteStatus").textContent = text; };
   const find = key => apps.find(a => a.key === key);
   const rules = [
@@ -38,13 +42,89 @@ function tkNotes(user, apps, catalog, launch) {
         return false;
       }
       const next = (version || 0) + 1;
-      localStorage.setItem(storage, JSON.stringify({notes, draft:box.value, kind:kind.value, manual, editing, version:next}));
+      localStorage.setItem(storage, JSON.stringify({notes, base, sync:canSync ? enabled : !!saved.sync, draft:box.value, kind:kind.value, manual, editing, version:next}));
       version = next;
       return true;
     } catch {
       status("Không lưu được trên máy. Hãy sao chép nội dung trước khi rời trang.");
       return false;
     }
+  }
+  // Merge by stable note ID. Independent edits survive and deletions only remove unchanged copies.
+  function merge(remote) {
+    const index = list => new Map(list.map(n => [n.id,n]));
+    const old = index(base), mine = index(notes), theirs = index(remote);
+    const result = [];
+    const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+    let conflicts = false;
+    for (const id of new Set([...mine.keys(),...theirs.keys()])) {
+      const a = mine.get(id), b = theirs.get(id), prior = old.get(id);
+      if (equal(a,b) || equal(b,prior)) { if (a) result.push(a); }
+      else if (equal(a,prior)) { if (b) result.push(b); }
+      else {
+        if (b) result.push(b);
+        if (a) result.push(b ? {...a,id:crypto.randomUUID()} : a);
+        conflicts = true;
+      }
+    }
+    return {items:result.sort((a,b)=>b.at-a.at || a.id.localeCompare(b.id)),conflicts};
+  }
+  async function sync() {
+    if (!enabled) return;
+    if (busy) { pending = true; return; }
+    if (editing) { syncStatus("Sẽ đồng bộ sau khi bạn lưu phần đang sửa."); return; }
+    busy = true;
+    el("syncToggle").disabled = true;
+    syncStatus("Đang đối chiếu ghi chú…");
+    try {
+      for (let attempt=0; attempt<3; attempt++) {
+        const remote = await tkToolRequest("tool_notes",{owner:user.username});
+        if (!remote.ok || !Array.isArray(remote.notes)) throw Error(remote.error || "Không đọc được ghi chú.");
+        if (editing || current().version !== version) throw Error("Đang sửa tại máy hoặc dữ liệu ở tab khác đã đổi. Lưu và tải lại.");
+        const {items,conflicts} = merge(remote.notes);
+        const old = notes, original = base;
+        notes = items;
+        base = remote.notes;
+        if (!persist()) { notes = old; base = original; throw Error("Chưa lưu được trên thiết bị."); }
+        render();
+        if (conflicts) status("Hai thiết bị sửa cùng một ghi chú. Đã giữ các bản còn nội dung để bạn đối chiếu.");
+        if (JSON.stringify(items) !== JSON.stringify(remote.notes)) {
+          const snapshot = structuredClone(items);
+          const result = await tkToolRequest("tool_notes",{owner:user.username,revision:remote.revision,notes:snapshot});
+          if (result.conflict) continue;
+          if (!result.ok) throw Error(result.error || "Không gửi được ghi chú.");
+          base = snapshot;
+          if (!persist()) throw Error("Đã gửi. Hãy tải lại để đối chiếu.");
+        }
+        syncStatus("Đã đồng bộ lúc " + new Date().toLocaleTimeString("vi-VN"));
+        return;
+      }
+      throw Error("Thiết bị khác vừa lưu. Hãy bấm Đồng bộ ngay.");
+    } catch (error) { syncStatus("Chưa đồng bộ xong. " + error.message); }
+    finally {
+      busy = false;
+      el("syncToggle").disabled = false;
+      if (pending) { pending = false; void sync(); }
+    }
+  }
+  if (canSync) {
+    function options() {
+      el("noteSync").hidden = false;
+      el("syncToggle").textContent = enabled ? "Dừng đồng bộ trên máy này" : "Bật đồng bộ ghi chú";
+      el("syncNow").hidden = !enabled;
+    }
+    el("syncToggle").onclick = () => {
+      if (!enabled && !confirm("Đồng bộ mọi ghi chú đã lưu của tài khoản này với tệp Google Sheets riêng của chủ website? Chủ website có thể đọc. Bản nháp chỉ ở trên máy.")) return;
+      enabled = !enabled;
+      if (!persist()) { enabled = !enabled; return; }
+      options();
+      if (enabled) void sync();
+      else syncStatus("Đã dừng. Các bản đã lưu trên máy chủ được giữ nguyên.");
+    };
+    options();
+    el("syncNow").onclick = sync;
+    window.addEventListener("focus",sync);
+    document.addEventListener("visibilitychange",()=>{if (!document.hidden) void sync();});
   }
   function show(open, focus) {
     el("capture").hidden = !open;
@@ -86,12 +166,19 @@ function tkNotes(user, apps, catalog, launch) {
     suggest();
     render();
     status("Đã lưu trên máy.");
+    void sync();
     return true;
   }
   el("saveNote").onclick = commit;
   el("send").onclick = async () => {
     const app = find(target.value), text = box.value.trim();
     if (!app || kind.value === "idea" || !commit()) return;
+    if (busy) {
+      el("send").disabled = true;
+      const until = Date.now()+12000;
+      while (busy && Date.now()<until) await new Promise(resolve=>setTimeout(resolve,100));
+      suggest();
+    }
     try { await launch(app, text); } catch (err) { status(err.message); }
   };
   async function copy(text) {
@@ -129,14 +216,14 @@ function tkNotes(user, apps, catalog, launch) {
       button("Sao chép", () => copy(n.text));
       button(n.done ? "Mở lại" : "Xong", () => {
         n.done = !n.done;
-        if (persist()) render(); else n.done = !n.done;
+        if (persist()) { render(); void sync(); } else n.done = !n.done;
       });
       button("Xóa", () => {
-        if (!confirm("Xóa ghi chú này trên máy?")) return;
+        if (!confirm(enabled ? "Xóa ghi chú trên tất cả thiết bị đồng bộ?" : "Xóa ghi chú này trên máy?")) return;
         const old = notes;
         notes = notes.filter(item => item.id !== n.id);
         if (editing === n.id) editing = null;
-        if (persist()) { render(); suggest(); } else notes = old;
+        if (persist()) { render(); suggest(); void sync(); } else notes = old;
       });
       article.append(meta,body,actions);
       return article;
@@ -169,6 +256,7 @@ function tkNotes(user, apps, catalog, launch) {
     el("privacy").append(" Có thể dùng mic trên bàn phím để nhập.");
   }
   render(); suggest();
+  if (enabled) void sync();
   const assistant = tkToolAI({user,catalog,find,show,status,copy,apply(text,key) {
     if (box.value.trim() && !confirm("Thay bản nháp hiện tại bằng kết quả này?")) return;
     box.value = text;
@@ -183,4 +271,11 @@ function tkNotes(user, apps, catalog, launch) {
   if (saved.draft) show(true,false);
   showSection();
   window.addEventListener("hashchange", showSection);
+  return latest => {
+    apps = latest;
+    if (!find(manual)) manual = "";
+    target.replaceChildren(new Option("Chưa phân loại",""));
+    apps.forEach(a => target.add(new Option(a.title,a.key)));
+    suggest();
+  };
 }

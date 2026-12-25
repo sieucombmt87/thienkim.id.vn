@@ -1,0 +1,18 @@
+{
+  "revision": 1,
+  "policy": {
+    "kho-phan-mem": "public",
+    "random": "public",
+    "bao-cao": "off",
+    "bai-test": "off",
+    "bau-cua": "public",
+    "doc-truyen": "vip",
+    "kiem-ke": "off",
+    "qr-code": "public",
+    "kiem-quy": "public",
+    "tinh-tra-gop": "off",
+    "ai-video": "off",
+    "ai-prompt": "off",
+    "image-prompt": "off"
+  }
+}

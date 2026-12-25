@@ -29,6 +29,9 @@
  */
 
 const SPREADSHEET_ID = '11vvybEWeClcJFCZIchZ12MsClXDPJ-39iRNQtWGpRDs';
+function accountSheetId_() {
+  return PropertiesService.getScriptProperties().getProperty('TK_ACCOUNT_SHEET_ID') || SPREADSHEET_ID;
+}
 const SHEET_GID = 1334014683;
 const USER_SHEET_NAME = 'Users_Permissions';
 const PERM_SHEET_NAME = 'user_permissions';
@@ -61,7 +64,7 @@ function handleRequest_(e) {
     if (!e || !e.postData) {
       return json_({ ok: false, error: 'Yêu cầu POST.' });
     }
-    if (['tool_catalog','tool_save','tool_ai','tool_stats','tool_open'].includes(action)) return toolRequest_(action, params);
+    if (['tool_catalog','tool_save','tool_ai','tool_stats','tool_open','tool_notes'].includes(action)) return toolRequest_(action, params);
     if (action === 'login') return login_(params);
     if (action === 'logout') {
       if (validSessionToken_(params.token)) sessionCache_().remove('auth:' + params.token);
@@ -124,7 +127,7 @@ function login_(params) {
 
   let ss;
   try {
-    ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    ss = SpreadsheetApp.openById(accountSheetId_());
   } catch (err) {
     return json_({ ok: false, error: 'Không mở được Google Sheet. Kiểm tra quyền truy cập.' });
   }
@@ -242,8 +245,8 @@ function login_(params) {
   const currentUser = sessionAccountFromRows_(values, targetUsername);
   if (!currentUser) return json_({ ok: false, error: 'Tài khoản chưa được kích hoạt hoặc bị trùng.' });
 
-  // Cập nhật last_login
-  try {
+  // Leave the source directory untouched during a pilot.
+  if (PropertiesService.getScriptProperties().getProperty('TK_ACCOUNT_READ_ONLY') !== 'true') try {
     const userRowIdx = values.findIndex((row, i) => i > 0 && normalizeUsername_(clean_(row[idx.username])).toLowerCase() === targetUsername);
     if (userRowIdx > 0) {
       const tsCol = headers.indexOf('last_login');
@@ -263,7 +266,7 @@ function getUsers_(params) {
   const requester = clean_(params.requester_username);
   if (!requester) return json_({ ok: false, error: 'Thiếu requester_username.' });
 
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const ss = SpreadsheetApp.openById(accountSheetId_());
   const userSheet = getUserSheet_(ss);
   if (!userSheet) return json_({ ok: false, error: 'Không tìm thấy sheet user.' });
 
@@ -292,7 +295,7 @@ function setUserPermissions_(params) {
   const targetUsername = clean_(params.username);
   if (!requester || !targetUsername) return json_({ ok: false, error: 'Thiếu requester_username hoặc username.' });
 
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const ss = SpreadsheetApp.openById(accountSheetId_());
   const sheet = getUserSheet_(ss);
   if (!sheet) return json_({ ok: false, error: 'Không tìm thấy sheet user.' });
 
@@ -322,7 +325,7 @@ function setUserPermissions_(params) {
 }
 
 function getAppPermissions_(params) {
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const ss = SpreadsheetApp.openById(accountSheetId_());
   const sh = ss.getSheetByName(APP_SHEET_NAME);
   if (!sh) return json_({ ok: true, apps: [] });
   const values = sh.getDataRange().getValues();
@@ -339,7 +342,7 @@ function getAppPermissions_(params) {
 
 function getLoginAudit_(params) {
   const limit = Math.max(1, Math.min(parseInt(params.limit, 10) || 50, 500));
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const ss = SpreadsheetApp.openById(accountSheetId_());
   const sh = ss.getSheetByName(AUDIT_SHEET_NAME);
   if (!sh) return json_({ ok: true, rows: [] });
   const values = sh.getDataRange().getValues();
@@ -370,6 +373,7 @@ function readLegacyPermission_(ss, username) {
 }
 
 function logAudit_(ss, username, status, detail) {
+  if (PropertiesService.getScriptProperties().getProperty('TK_ACCOUNT_READ_ONLY') === 'true') return;
   try {
     const sh = ensureSheet_(ss, AUDIT_SHEET_NAME, ['timestamp','username','status','detail']);
     sh.appendRow([new Date(), String(username).replace(/^=/, "'="), status, detail || '']);
@@ -430,7 +434,7 @@ function isActiveAccount_(status) {
 }
 
 function accountForSession_(username) {
-  const sheet = getUserSheet_(SpreadsheetApp.openById(SPREADSHEET_ID));
+  const sheet = getUserSheet_(SpreadsheetApp.openById(accountSheetId_()));
   if (!sheet) return null;
 
   return sessionAccountFromRows_(sheet.getDataRange().getValues(), username);
@@ -490,7 +494,7 @@ function vipRequest_(action, params) {
     return json_({ ok: false, error: 'Kho VIP Data đang tạm đóng.' });
   }
 
-  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName('VIP_Documents');
+  const sheet = SpreadsheetApp.openById(accountSheetId_()).getSheetByName('VIP_Documents');
   const documents = vipDocuments_(sheet);
   if (!documents) return json_({ ok: false, error: 'Kiểm tra tiêu đề VIP_Documents.' });
   const visible = documents.filter(doc => vipVisible_(doc, user));
@@ -585,7 +589,7 @@ function setupVipData() {
     if (properties.getProperty('VIP_DATA_ENABLED') === 'true') {
       throw new Error('Kho đang mở. Đặt VIP_DATA_ENABLED=false trước khi chuẩn bị thử.');
     }
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const ss = SpreadsheetApp.openById(accountSheetId_());
     const users = getUserSheet_(ss);
     if (!users) throw new Error('Không tìm thấy Users_Permissions. Kiểm tra SPREADSHEET_ID.');
     const accounts = users.getDataRange().getValues();
@@ -682,9 +686,19 @@ function setupVipData() {
 
 // App Center is independent of VIP Data. Deploy only to the login web app.
 const TOOL_DEFAULTS_ = {
-  "kho-phan-mem":"public", random:"public", "bao-cao":"public", "bai-test":"public",
-  "bau-cua":"public", "doc-truyen":"public", "kiem-ke":"public", "qr-code":"vip",
-  "kiem-quy":"vip", "tinh-tra-gop":"vip", "ai-video":"vip", "ai-prompt":"vip", "image-prompt":"vip"
+  "kho-phan-mem": "public",
+  "random": "public",
+  "bao-cao": "off",
+  "bai-test": "off",
+  "bau-cua": "public",
+  "doc-truyen": "vip",
+  "kiem-ke": "off",
+  "qr-code": "public",
+  "kiem-quy": "public",
+  "tinh-tra-gop": "off",
+  "ai-video": "off",
+  "ai-prompt": "off",
+  "image-prompt": "off"
 };
 const TOOL_KEYS_ = Object.keys(TOOL_DEFAULTS_);
 function toolCatalog_(props) {
@@ -692,6 +706,7 @@ function toolCatalog_(props) {
   return {
     ok:true, revision:saved.revision || 0,
     policy:Object.assign({}, TOOL_DEFAULTS_, saved.policy || {}),
+    notes:true,
     ai:!!props.getProperty('OPENAI_API_KEY') && props.getProperty('TK_AI_ENABLED') === 'true'
   };
 }
@@ -713,15 +728,72 @@ const TOOL_AI_TASKS_ = {
   plan:'Tách ý tưởng thành các việc có thứ tự ưu tiên và kết quả cần đạt.',
   feature:'Viết yêu cầu cải tiến ứng dụng có vấn đề, thao tác mong muốn, điều kiện kiểm tra và các câu hỏi còn thiếu.'
 };
+// Called inside the script lock. A dedicated private spreadsheet keeps notes
+// separate from the shared account directory. The client never supplies a row.
+function toolNotes_(user, params, props) {
+  const account = 'user:' + normalizeUsername_(user.username).toLowerCase();
+  const invalid = {ok:false,error:'Ghi chú không hợp lệ hoặc quá dài. Dữ liệu trên máy vẫn được giữ.'};
+  if (params.owner !== user.username) return {ok:false,error:'Tài khoản đã đổi. Hãy tải lại trang.'};
+  const writing = Object.prototype.hasOwnProperty.call(params,'notes');
+  let payload;
+  if (writing) {
+    const seen = new Set();
+    if (!Number.isSafeInteger(params.revision) || !Array.isArray(params.notes) || params.notes.length > 500) return invalid;
+    const clean = [];
+    for (const n of params.notes) {
+      if (!n || typeof n.id !== 'string' || !/^[a-f0-9-]{36}$/i.test(n.id) || seen.has(n.id) ||
+          !Number.isSafeInteger(n.at) || n.at < 0 || typeof n.done !== 'boolean' ||
+          !['idea','work'].includes(n.kind) || (n.key !== '' && !TOOL_KEYS_.includes(n.key)) ||
+          typeof n.text !== 'string' || n.text.length > 4000 || !n.text.trim()) return invalid;
+      seen.add(n.id);
+      clean.push({id:n.id,at:n.at,key:n.key,kind:n.kind,text:n.text,done:n.done});
+    }
+    payload = JSON.stringify({notes:clean});
+    if (payload.length > 45000) return invalid;
+  }
+  let id = props.getProperty('TK_NOTES_SHEET_ID');
+  const empty = {ok:true,revision:0,notes:[]};
+  if (!id) {
+    if (!writing) return empty;
+    if (params.revision !== 0) return {ok:false,conflict:true};
+    const book = SpreadsheetApp.create('Thiên Kim · Ghi chú ứng dụng');
+    id = book.getId();
+    const tab = book.getSheets()[0];
+    tab.setName('Notes');
+    tab.getRange(1,1,1,3).setValues([['account','revision','data']]);
+    SpreadsheetApp.flush();
+    props.setProperty('TK_NOTES_SHEET_ID',id);
+  }
+  const file = DriveApp.getFileById(id);
+  if (file.getSharingAccess() !== DriveApp.Access.PRIVATE || file.getEditors().length || file.getViewers().length)
+    return {ok:false,error:'Tệp ghi chú cần đặt riêng tư, chỉ chủ dự án có quyền truy cập.'};
+  const sheet = SpreadsheetApp.openById(id).getSheetByName('Notes');
+  const last = sheet.getLastRow();
+  if (last < 1) throw Error('Notes');
+  const accounts = last > 1 ? sheet.getRange(2,1,last-1,1).getValues().map(row=>row[0]) : [];
+  const i = accounts.indexOf(account);
+  if (i !== accounts.lastIndexOf(account)) throw Error('Notes');
+  const row = i < 0 ? last+1 : i+2;
+  const previous = i < 0 ? [0,'{"notes":[]}'] : sheet.getRange(row,2,1,2).getValues()[0];
+  const revision = previous[0];
+  if (!Number.isSafeInteger(revision) || revision < 0) throw Error('Notes');
+  if (!writing) return {ok:true,revision,notes:JSON.parse(previous[1]).notes};
+  if (params.revision !== revision) return {ok:false,conflict:true};
+  sheet.getRange(row,1,1,3).setValues([[account,revision+1,payload]]);
+  SpreadsheetApp.flush();
+  return {ok:true,revision:revision+1};
+}
+
 function toolRequest_(action, params) {
   const props = PropertiesService.getScriptProperties();
   if (action === 'tool_catalog') return json_(toolCatalog_(props));
   const user = sessionUser_(params.token);
   const denied = {ok:false, error:'Phiên hết hạn hoặc tài khoản chưa được cấp quyền.'};
-  if (!user || (action !== 'tool_open' && !user.capabilities.admin)) return json_(denied);
+  if (!user || (!['tool_open','tool_notes'].includes(action) && !user.capabilities.admin)) return json_(denied);
   const lock = LockService.getScriptLock();
   lock.waitLock(6000);
   try {
+    if (action === 'tool_notes') return json_(toolNotes_(user,params,props));
     const catalog = toolCatalog_(props);
     if (action === 'tool_save') {
       if (params.revision !== catalog.revision) return json_({ok:false,error:'Danh mục đã đổi. Hãy tải lại trang.'});
@@ -764,7 +836,7 @@ function toolAI_(props, params) {
   const catalog = toolCatalog_(props);
   const keys = TOOL_KEYS_.filter(key => catalog.policy[key] !== 'off').concat(['']);
   const payload = {
-    model:'gpt-4.1-mini', store:false, max_output_tokens:1100,
+    model:props.getProperty('TK_OPENAI_MODEL') || 'gpt-6-luna', store:false, max_output_tokens:1100,
     instructions:[
       TOOL_AI_TASKS_[params.task || 'draft'],
       'Viết ngắn gọn bằng tiếng Việt. Giữ nguyên mã, số lượng và dữ kiện. Nếu có previous, chỉnh bản nháp này theo note.',

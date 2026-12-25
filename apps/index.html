@@ -13,6 +13,7 @@
 <section id="capture" class="panel capture" hidden>
   <div class="row"><h2>Ghi nhanh</h2><button id="hideNote">Thu gọn</button></div>
   <p id="privacy"></p>
+  <div class="actions" hidden id="noteSync"><button id="syncToggle"></button><button id="syncNow">Đồng bộ ngay</button><span role="status" id="syncState"></span></div>
   <label for="draft">Nội dung hoặc ý tưởng cải tiến</label>
   <textarea id="draft" maxlength="4000" rows="4" placeholder="Ví dụ, làm báo cáo bán hàng hôm nay, ca sáng bán được…"></textarea>
   <div class="actions"><button id="voice">🎙 Nói tiếng Việt</button><span id="draftStatus" role="status"></span></div>
@@ -61,10 +62,10 @@
   }
 </script>
 <script src="../config/google-sheet.js?v=tools1"></script>
-<script src="../config/modules.js?v=tools1"></script>
-<script src="../assets/js/tk-auth.js?v=tools1"></script>
+<script src="../config/modules.js?v=shared3"></script>
+<script src="../assets/js/tk-auth.js?v=shared3"></script>
 <script src="../assets/js/tool-ai.js?v=1"></script>
-<script src="../assets/js/tool-notes.js?v=tools2"></script>
-<script src="../assets/js/apps-center.js?v=tools1"></script>
+<script src="../assets/js/tool-notes.js?v=shared3"></script>
+<script src="../assets/js/apps-center.js?v=shared3"></script>
 </body>
 </html>

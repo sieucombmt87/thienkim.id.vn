@@ -186,7 +186,7 @@ function tkAppAllowed(user, app) {
     app.key === "ai-video" && yes(user.create_video));
 }
 
-function tkGetAppConfig(policy = tkStored("tk_app_config")) {
+function tkGetAppConfig(policy = {}) {
   return TK_APP_TOOLS.map(app => {
     const alias = Object.keys(TK_APP_ALIAS).find(key => TK_APP_ALIAS[key] === app.key);
     const record = policy[app.key] ?? policy[alias];
@@ -196,13 +196,25 @@ function tkGetAppConfig(policy = tkStored("tk_app_config")) {
   });
 }
 
+// All devices read the published catalog. Old per-browser overrides never change access.
+function tkValidCatalog(record) {
+  return record && Number.isSafeInteger(record.revision) && record.revision >= 0 &&
+    record.policy && Object.keys(record.policy).length === TK_APP_TOOLS.length &&
+    TK_APP_TOOLS.every(({key}) => typeof record.policy[key] === "string" && Object.hasOwn(TK_MODES,record.policy[key]));
+}
+
 async function tkCatalog() {
-  if (!TK_TOOL_REMOTE) return {policy:tkStored("tk_app_config"), remote:false};
-  const result = await apiVipRequest(null, "tool_catalog");
-  if (!result.ok || !result.policy || typeof result.revision !== "number") {
-    throw new Error("Không tải được quyền từ máy chủ. Hãy tải lại trang.");
+  let result;
+  if (TK_TOOL_REMOTE) {
+    result = await apiVipRequest(null, "tool_catalog");
+    if (!result.ok) throw new Error("Máy chủ chưa trả quyền ứng dụng. Vui lòng tải lại.");
+  } else {
+    const reply = await fetch("/config/tool-policy.json",{cache:"no-store",credentials:"omit"});
+    if (!reply.ok) throw new Error("Chưa đọc được quyền chung. Kiểm tra kết nối rồi tải lại.");
+    result = await reply.json();
   }
-  return {...result, remote:true};
+  if (!tkValidCatalog(result)) throw new Error("Danh mục quyền chưa khớp với phiên bản ứng dụng. Hãy tải lại trang.");
+  return {...result, remote:TK_TOOL_REMOTE};
 }
 
 function tkReadUsage() {

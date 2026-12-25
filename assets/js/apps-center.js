@@ -5,7 +5,7 @@
   const account = el("account");
   try {
     const [user, catalog] = await Promise.all([tkToolIdentity(), tkCatalog()]);
-    const apps = tkGetSortedApps(catalog.policy).filter(a => a.mode !== "off");
+    let apps = tkGetSortedApps(catalog.policy).filter(a => a.mode !== "off");
     if (tkIsAppManager(user)) {
       el("manage").textContent = "Chỉnh quyền";
       el("manage").href = "../admin/app-manager.html";
@@ -84,10 +84,28 @@
     }
     el("search").oninput = el("filter").onchange = render;
     render();
-    tkNotes(user, apps.filter(a => tkAppAllowed(user,a)), catalog, (app,text) => launch(null, app, text));
+    const refreshTargets = tkNotes(user, apps.filter(a => tkAppAllowed(user,a)), catalog, (app,text) => launch(null, app, text));
+    let refreshing = false;
+    async function refresh() {
+      if (document.hidden || refreshing || opening) return;
+      refreshing = true;
+      try {
+        const latest = await tkCatalog();
+        if (latest.revision !== catalog.revision || JSON.stringify(latest.policy) !== JSON.stringify(catalog.policy)) {
+          Object.assign(catalog,latest);
+          apps = tkGetSortedApps(catalog.policy).filter(a => a.mode !== "off");
+          render();
+          refreshTargets(apps.filter(a => tkAppAllowed(user,a)));
+        }
+      } catch { account.textContent = "Chưa kiểm tra được quyền mới. Hãy kiểm tra kết nối."; }
+      finally { refreshing = false; }
+    }
+    window.addEventListener("focus",refresh);
+    document.addEventListener("visibilitychange",refresh);
+    if (!catalog.remote) setInterval(refresh,60000);
   } catch (error) { account.textContent = error.message; }
 })();
 window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 window.addEventListener("storage", e => {
-  if (!e.key || ["tk_app_config","tk_user_session","tk_app_usage"].includes(e.key)) location.reload();
+  if (!e.key || ["tk_user_session","tk_app_usage"].includes(e.key)) location.reload();
 });

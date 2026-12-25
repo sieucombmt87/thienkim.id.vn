@@ -5,10 +5,10 @@
   <style>html[data-check-tools] body{visibility:hidden!important}</style>
   <script>document.documentElement.setAttribute("data-check-tools","")</script>
   <script defer src="../../config/google-sheet.js?v=tools1"></script>
-  <script defer src="../../config/modules.js?v=tools1"></script>
-  <script defer src="../../assets/js/tk-auth.js?v=tools1"></script>
-  <script defer src="../../assets/js/tool-entry.js?v=tools1" data-tool="kiem-quy"></script>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script defer src="../../config/modules.js?v=shared3"></script>
+  <script defer src="../../assets/js/tk-auth.js?v=shared3"></script>
+  <script defer src="../../assets/js/tool-entry.js?v=shared3" data-tool="kiem-quy"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
     <meta name="theme-color" content="#1565c0">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -643,64 +643,62 @@
             .expected-input-wrapper input::placeholder { color: transparent; }
         }
 
-        /* Mobile uses one continuous vertical sheet. No nested scrolling in the table. */
+        /* One cash slip in the visible viewport. Controls and history follow below. */
         @media screen and (max-width: 767px) {
             body { min-height: 100dvh; }
-            .container {
-                padding: 8px 8px calc(22px + env(safe-area-inset-bottom));
-                max-width: 560px;
-                gap: 10px;
-            }
-            header { display: flex; align-items: baseline; justify-content: space-between; padding: 6px 6px 0; }
-            header h1 { font-size: 18px; }
-            header p { color: #61718a; }
+            .container { padding: 4px 6px calc(16px + env(safe-area-inset-bottom)); max-width: 560px; gap: 4px; }
+            header { display: flex; align-items: center; justify-content: space-between; padding: 0 5px; height: 21px; }
+            header h1 { font-size: 15px; }
+            header p { color: #61718a; font-size: 11px; }
             .content {
                 flex: none;
                 grid-template-columns: minmax(0, 1fr);
-                grid-template-rows: auto;
+                grid-template-rows: auto var(--table-height, auto) auto auto;
                 grid-template-areas: "people" "notes" "result" "controls";
-                gap: 9px;
+                gap: 5px;
             }
             .top-section, .bottom-section { display: contents; }
-            .expected-card { grid-area: people; gap: 14px; padding: 14px; }
-            .people { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-            .expected-input-wrapper label { color: #34445c; font-size: 14px; line-height: 1.35; }
-            .expected-input-wrapper input { min-height: 46px; border-color: #d9e1ec; }
-            .expected-input-wrapper input:focus { border-color: #1565c0; }
-            #expectedInput { font-size: 20px; }
-            .denom-card { grid-area: notes; overflow: visible; padding: 12px 9px 7px; }
-            .denom-header { margin: 0 3px 6px; padding-bottom: 8px; }
-            .denom-header h2 { font-size: clamp(14px, 4.1vw, 17px); }
-            .total-badge { font-size: 13px; padding: 4px 10px; }
-            .denom-table-wrap { flex: none; overflow: visible; }
-            .denom-table thead th { position: static; padding: 9px 1px; font-size: clamp(12px, 3.6vw, 15px); }
-            .denom-table thead th:first-child { width: 26%; padding-left: 5px; }
+            .expected-card { grid-area: people; gap: 5px; padding: 7px 9px; }
+            .people { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+            .expected-input-wrapper label { color: #34445c; font-weight: 600; font-size: clamp(12px,3.55vw,14px); line-height: 1.2; margin-bottom: 3px; }
+            .expected-input-wrapper input { padding: 5px 7px; height: clamp(34px,5dvh,43px); border: 1px solid #ccd7e7; border-radius: 8px; font-size: 16px; }
+            .expected-input-wrapper input:focus { outline: 2px solid #237aca; outline-offset: -2px; }
+            .expected-card > .expected-input-wrapper { display: flex; align-items: center; gap: 8px; }
+            .expected-card > .expected-input-wrapper label { flex: 0 0 auto; margin-bottom: 0; }
+            #expectedInput { flex: 1; min-width: 0; font-size: 17px; }
+            .denom-card { grid-area: notes; padding: 4px 8px; }
+            .denom-header { margin: 0; padding: 1px 2px 4px; border-bottom: 0; }
+            .denom-header h2 { font-size: 13px; }
+            .total-badge { font-size: 12px; padding: 2px 9px; }
+            .denom-table-wrap { overflow-y: auto; scroll-padding-top: 26px; }
+            .denom-table { height: 100%; }
+            .denom-table thead th { padding: 4px 1px; font-size: clamp(12px,3.55vw,14px); height: 25px; }
+            .denom-table thead th:first-child { width: 26%; padding-left: 4px; }
             .denom-table thead th:nth-child(2) { width: 26%; }
-            .denom-table thead th:last-child { text-align: right; padding-right: 6px; }
-            .denom-table tbody td { padding: 4px 1px; }
-            .denom-table .denom-value { padding-left: 5px; font-size: 18px; }
-            .denom-table .denom-value small { font-size: 11px; color: #606e80; }
+            .denom-table thead th:last-child { text-align: right; padding-right: 5px; }
+            .denom-table tbody td { padding: 1px; }
+            .denom-table .denom-value { padding-left: 4px; font-size: 16px; line-height: 1; }
+            .denom-table .denom-value small { font-size: 10px; color: #53667f; }
             .denom-table input {
-                font-size: 18px;
-                height: 44px;
-                max-width: 96px;
-                padding: 4px 2px;
-                border-radius: 10px;
-                scroll-margin-block: 64px;
+                font-size: 17px;
+                height: clamp(28px, var(--count-height, 36px), 46px);
+                max-width: 108px;
+                padding: 1px 2px;
+                border-radius: 8px;
             }
             .denom-table .line-amount, .denom-table .line-amount.has-value {
-                padding: 4px 4px 4px 1px;
+                padding: 1px 4px 1px 1px;
                 font-size: clamp(15px, 4.6vw, 20px);
             }
             .denom-table .line-amount.long { font-size: clamp(12px, 3.65vw, 16px); }
-            .result-card { grid-area: result; padding: 10px; }
-            .result-main { padding: 14px 8px; }
-            .result-main .label { font-size: 14px; }
-            .result-main .amount { font-size: clamp(23px, 7.5vw, 33px); }
-            .result-main .currency-text { line-height: 1.4; font-size: 15px; }
-            .diff-row { padding: 12px !important; }
-            .diff-row .label { font-size: 15px; }
-            .diff-row .value { font-size: clamp(16px, 4.8vw, 20px); }
+            .result-card { grid-area: result; padding: 5px; gap: 4px; }
+            .result-main { padding: 6px 8px; margin: 0; border-radius: 9px; }
+            .result-main .label { font-size: 12px; }
+            .result-main .amount { font-size: clamp(21px, 6.6vw, 29px); }
+            .result-main .currency-text { line-height: 1.22; font-size: 13px; margin-top: 2px; }
+            .diff-row { padding: 7px 9px !important; border-radius: 8px; }
+            .diff-row .label { font-size: 14px; }
+            .diff-row .value { font-size: clamp(15px, 4.5vw, 19px); }
             .right-col { grid-area: controls; gap: 9px; overflow: visible; }
             .action-card { padding: 10px; }
             .btn-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -714,6 +712,17 @@
             .history-item-header { flex-wrap: wrap; gap: 6px; }
             .history-item-details { font-size: 14px; line-height: 1.4; }
             .install-banner { position: static; }
+
+            .compact header, .compact .denom-header { display:none; }
+            .compact .result-main { display:flex; align-items:center; justify-content:space-between; gap:5px; flex-wrap:wrap; }
+            .compact .result-main .amount { font-size: 19px; margin-left:auto; }
+            .compact .result-main .currency-text { width:100%; font-size:12px; }
+            .compact .expected-card { padding:4px 7px; }
+            .compact .expected-input-wrapper input { height:32px; }
+            .typing .result-main .currency-text { display:none; }
+            .typing .diff-row { padding-block:4px!important; }
+            .typing .denom-table input { height: 37px; }
+            .typing .denom-table-wrap { scroll-padding-bottom: 3px; }
         }
 
         @media screen and (min-width: 768px) and (max-width: 1023px) {
@@ -988,16 +997,16 @@
                     <div class="people">
                         <div class="expected-input-wrapper">
                             <label for="userInput">Người Kiểm quỹ</label>
-                            <input type="text" id="userInput" placeholder="Tên người kiểm quỹ (tùy chọn)" maxlength="100" autocomplete="off" enterkeyhint="next">
+                            <input type="text" id="userInput" placeholder="Nhập tên" maxlength="100" autocomplete="off" enterkeyhint="next">
                         </div>
                         <div class="expected-input-wrapper">
                             <label for="handoverInput">Người bàn giao</label>
-                            <input type="text" id="handoverInput" placeholder="Tên người bàn giao (tùy chọn)" maxlength="100" autocomplete="off" enterkeyhint="next">
+                            <input type="text" id="handoverInput" placeholder="Nhập tên" maxlength="100" autocomplete="off" enterkeyhint="next">
                         </div>
                     </div>
                     <div class="expected-input-wrapper">
-                        <label for="expectedInput">Tiền kiểm quỹ (nhập số tiền để so sánh chênh lệch)</label>
-                        <input type="text" id="expectedInput" inputmode="numeric" placeholder="0" enterkeyhint="next" onfocus="this.select()" oninput="onExpectedChange(this)">
+                        <label for="expectedInput">Tiền kiểm quỹ</label>
+                        <input type="text" id="expectedInput" aria-label="Tiền kiểm quỹ dự kiến để tính chênh lệch" inputmode="numeric" placeholder="0" enterkeyhint="next" onfocus="this.select()" oninput="onExpectedChange(this)">
                     </div>
                 </div>
 
@@ -1275,6 +1284,9 @@
                 onclone(doc) {
                     // The shared slip must not reveal staff or totals from earlier shifts.
                     doc.querySelector('.right-col').remove();
+                    doc.querySelector('.container').classList.remove('compact','typing');
+                    doc.querySelector('.content').style.removeProperty('--table-height');
+                    doc.querySelector('.denom-table-wrap').scrollTop = 0;
                     const styles = doc.createElement('style');
                     styles.textContent = [
                         '.container, .content, .bottom-section, .denom-table-wrap {height:auto!important;min-height:0!important;overflow:visible!important;flex:none!important}',
@@ -1553,7 +1565,7 @@
 
         // Register Service Worker — ưu tiên bản mới từ server
         if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('service-worker.js?v=8')
+            navigator.serviceWorker.register('service-worker.js?v=9')
                 .then((reg) => {
                     reg.update();
                     reg.addEventListener('updatefound', () => {
@@ -1581,6 +1593,60 @@
                 document.querySelector('.result-card').scrollIntoView({block: 'center'});
             }
         });
+
+        // Size the denomination list from the space left by the actual names and totals.
+        // When the keyboard is open only the list needs to scroll.
+        (function setupMobileSlip() {
+            const media = matchMedia('screen and (max-width: 767px)');
+            const container = document.querySelector('.container');
+            const content = document.querySelector('.content');
+            const people = document.querySelector('.expected-card');
+            const results = document.querySelector('.result-card');
+            const scrollBox = document.querySelector('.denom-table-wrap');
+            const viewport = window.visualViewport;
+            let frame = 0;
+            function fit() {
+                frame = 0;
+                if (!media.matches) {
+                    container.classList.remove('compact', 'typing');
+                    content.style.removeProperty('--table-height');
+                    content.style.removeProperty('--count-height');
+                    return;
+                }
+                const height = Math.floor(viewport?.height || innerHeight);
+                const focus = document.activeElement;
+                const entering = focus?.matches('.content input');
+                const typing = entering && height < 545;
+                container.classList.toggle('compact', height < 620);
+                container.classList.toggle('typing', typing);
+                const start = people.getBoundingClientRect().top + scrollY;
+                const room = Math.floor(height - start - people.offsetHeight - results.offsetHeight - 14);
+                const table = Math.min(584, Math.max(80,room));
+                content.style.setProperty('--table-height',table + 'px');
+                content.style.setProperty('--count-height',Math.floor((table - (height < 620 ? 37 : 62))/9 - 4) + 'px');
+                if (!entering || viewport?.scale > 1.01) return;
+                if (scrollBox.contains(focus)) {
+                    const box = scrollBox.getBoundingClientRect();
+                    const row = focus.getBoundingClientRect();
+                    const top = box.top + 27;
+                    if (row.top < top) scrollBox.scrollTop -= top - row.top;
+                    else if (row.bottom > box.bottom - 2) scrollBox.scrollTop += row.bottom - box.bottom + 2;
+                }
+                if (height > 260 && scrollY > 0) window.scrollTo(0,0);
+            }
+            function schedule() {
+                if (!frame) frame = requestAnimationFrame(fit);
+            }
+            if (window.ResizeObserver) {
+                const observer = new ResizeObserver(schedule);
+                [people, results].forEach(node => observer.observe(node));
+            }
+            window.addEventListener('resize',schedule);
+            viewport?.addEventListener('resize',schedule);
+            content.addEventListener('focusin',schedule);
+            content.addEventListener('focusout',schedule);
+            schedule();
+        })();
 
         // Initialize
         renderDenominations();

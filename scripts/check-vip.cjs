@@ -58,6 +58,10 @@ let fileSize = 4;
 let reads = 0;
 const ctx = vm.createContext({
   SpreadsheetApp: {
+    create() {
+      const rows = [];
+      return {getId:()=> 'notes-private',getSheets:()=>[{...mockSheet(rows),setName(name){sheets[name]=rows;}}]};
+    },
     openById: () => spreadsheet, flush() {},
     newDataValidation: () => ({
       requireValueInList() { return this; }, setAllowInvalid() { return this; }, build() {}
@@ -74,7 +78,7 @@ const ctx = vm.createContext({
   DriveApp: {
     Access: {PRIVATE: 'private'},
     getFileById: id => ({
-      getName: () => id + '.pdf', getMimeType: () => 'application/pdf',
+      getEditors:()=>[], getViewers:()=>[], getName: () => id + '.pdf', getMimeType: () => 'application/pdf',
       getSize: () => fileSize, getSharingAccess: () => sharing, isTrashed: () => false,
       getBlob() { reads++; return {getBytes: () => [1,2,3,4]}; }
     })
@@ -89,6 +93,26 @@ assert.equal(post('ping').version,'vip-1.0');
 {
   const admin = login('admin').token, staff = login('denied').token;
   const catalog = post('tool_catalog');
+  assert.equal(catalog.notes,true);
+  {
+  const note = {id:crypto.randomUUID(),at:1,key:'random',kind:'work',text:'=1+1',done:false};
+  const notes = fields => post('tool_notes',{token:staff,owner:'denied',...fields});
+  assert.equal(notes({token:null}).ok,false);
+  assert.equal(notes({owner:'admin'}).ok,false);
+  assert.equal(notes({}).revision,0);
+  assert.equal(notes({revision:0,notes:[note]}).revision,1);
+  assert.equal(notes({}).notes[0].text,note.text);
+  assert.equal(notes({token:admin,owner:'admin'}).notes.length,0);
+  assert.equal(notes({revision:0,notes:[]}).conflict,true);
+  assert.equal(notes({revision:1,notes:[note,note]}).ok,false);
+  assert.equal(notes({revision:1,notes:[{...note,text:'x'.repeat(4001)}]}).ok,false);
+  sharing = 'anyone';
+  assert.equal(notes({}).ok,false);
+  sharing = 'private';
+  assert.equal(notes({revision:1,notes:[]}).revision,2);
+  assert.equal(notes({}).notes.length,0);
+  console.log('PASS: private notes, session scope, sharing guard, size, delete and stale revisions.');
+  }
   assert.equal(catalog.ai,false);
   assert.equal(post('tool_ai',{token:admin,text:'hello'}).ok,false);
   assert.equal(post('tool_stats',{token:staff}).ok,false);
