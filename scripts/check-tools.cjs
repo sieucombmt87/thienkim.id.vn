@@ -10,6 +10,9 @@ const context = vm.createContext({localStorage:store(data),sessionStorage:store(
 context.window = context;
 const run = code => vm.runInContext(code,context);
 for (const f of ["config/modules.js","assets/js/tk-auth.js"]) run(fs.readFileSync(f,"utf8"));
+run(fs.readFileSync("assets/js/app-suggestions.js","utf8"));
+assert.deepEqual([...context.tkNewSuggestions(["random-race","random","edu-lab","create-video",
+  "kiem-quy","tool-moi","tool-moi","../hidden",42])],["tool-moi"]);
 const tools = run("TK_APP_TOOLS"), inputs = run("TK_INPUTS");
 assert.equal(new Set(tools.map(a=>a.key)).size,tools.length);
 for (const app of tools) {

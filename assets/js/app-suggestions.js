@@ -1,7 +1,12 @@
+function tkNewSuggestions(keys) {
+    const known = new Set([...TK_APP_TOOLS.map(app => app.key), ...Object.keys(TK_APP_ALIAS), "edu-lab"]);
+    return [...new Set(keys)].filter(key => typeof key === "string" &&
+      /^[a-z0-9]+(-[a-z0-9]+)*$/.test(key) && !known.has(key));
+}
 async function tkAppSuggestions(list) {
     try {
       const response = await fetch("../apps/suggested-apps.json", {cache:"no-store"});
-      const suggestions = (await response.json()).filter(key => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(key));
+      const suggestions = tkNewSuggestions(await response.json());
       list.textContent = suggestions.length ? "Chỉ xem thử trước khi thêm vào danh mục." : "Chưa có ứng dụng mới.";
       for (const slug of suggestions) {
         const p = document.createElement("p");
