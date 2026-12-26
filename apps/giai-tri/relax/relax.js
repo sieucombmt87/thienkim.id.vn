@@ -46,7 +46,7 @@ const basics=[
 ];
 
 
-const data=JSON.parse($('driveData').textContent),privateMode=!!data.root;
+
 let groups=[],library=[],temporary=[],index=new Map(),seenCloud=new Set();
 const storageKey='tk_relax_v1';let state={fav:[],recent:[],pos:{},size:19,docs:[]};
 try{Object.assign(state,JSON.parse(localStorage.getItem(storageKey)||'{}'))}catch{}
@@ -62,19 +62,19 @@ function catalog(arr){
   if(typeof g.name!=='string'||!Array.isArray(g.items))continue;
   const group={name:g.name.trim(),key:String(groups.length),count:0};
   groups.push(group);
-  for(const [file,n,album,kind] of g.items){
+  for(const [file,n,album,kind,modified] of g.items){
    if(!idOK(file)||typeof n!=='string'||seenCloud.has(file))continue;
    const ext=n.split('.').pop().toUpperCase(),type=cloudTypes.includes(kind)?kind:'music';
    const title=n.replace(/\.[^.]+$/,'').trim();
    const by=[g.name,album].filter(Boolean).join('  •  ');
-   const item={file,id:'d'+file,type,title,by,ext,pic:{book:7,film:8,music:3,audio:4}[type],group:group.key};
+   const item={file,modified:Number(modified)||0,id:'d'+file,type,title,by,ext,pic:{book:7,film:8,music:3,audio:4}[type],group:group.key};
    seenCloud.add(file);library.push(item);group.count++;
   }
  }
  const order=new Intl.Collator('vi',{numeric:true,sensitivity:'base'});
  library.sort((a,b)=>Number(a.group)-Number(b.group)||order.compare(a.by,b.by)||order.compare(a.title,b.title));
 }
-if(data.groups)catalog(data.groups);
+
 function reindex(){
  index=new Map();
  for(const item of [...temporary,...state.docs,...basics,...library]){
@@ -123,21 +123,53 @@ function nav(){
  $('mobileNav').innerHTML=bar([pages[0],['search','Tìm kiếm','search'],...pages.slice(2)]);
 }
 function urlLink(url,label){return /^https:\/\/drive\.google\.com\//.test(url)?`<a class="btn ghost" href="${clean(url)}" target="_blank" rel="noopener noreferrer">${icon('external',16)}${clean(label)}</a>`:''}
+let cloudState='loading',lastCheck=0;
+const statusLine=()=>{
+ const outdated=lastCheck&&Date.now()-lastCheck>20*60000;
+ const text={
+  loading:'Đang kết nối Google Drive…',
+  setup:'Google Drive đang chờ kích hoạt',
+  session:'Đăng nhập để xem kho Google Drive',
+  waiting:'Đang lập danh mục Google Drive',
+  offline:library.length?'Mất kết nối · Đang xem bản gần nhất':'Chưa kết nối được Google Drive',
+  ready:(outdated?'Chậm cập nhật · ':'')+count(library.length)+' tệp Drive'+(lastCheck?' · '+new Date(lastCheck).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'')
+ };
+ const action=cloudState==='session'?'<a href="../../login.html?mode=vip&amp;next=giai-tri">Đăng nhập →</a>':
+  cloudState==='setup'?'<a href="../">Trang ứng dụng</a>':
+  cloudState==='loading'?'':btn('Kiểm tra bản cập nhật','data-sync','Làm mới','link');
+ return '<span class="syncText">'+icon('folder',17)+clean(text[cloudState])+'</span>'+action;
+};
+function receiveCloud(event){
+ const logout=event.status==='session'&&library.length;
+ cloudState=event.status;
+ if(event.checked)lastCheck=event.checked;
+ if(event.groups){
+  const selected=groups.find(g=>g.key===folder)?.name;
+  catalog(event.groups);
+  folder=selected?groups.find(g=>g.name===selected)?.key||'':'';
+  reindex();
+  if(logout&&modal.open)dismiss();
+  draw();
+ }
+ for(const el of document.querySelectorAll('.driveState'))el.innerHTML=statusLine();
+}
+const driveBar=()=>'<div class="driveState" role="status">'+statusLine()+'</div>';
 function draw(){
  nav();
  let out='';
  if(section==='home'){
   const recent=state.recent.map(id=>index.get(id)).filter(Boolean).slice(0,4);
-  out=hero()+categoryCards();
+  out=hero()+categoryCards()+driveBar();
+  if(library.length)out+=heading('Mới trên Drive',toPage('library','Mở thư viện'))+rows([...library].sort((a,b)=>b.modified-a.modified).slice(0,4));
   if(recent.length)out+=heading('Tiếp tục',toPage('recent'))+cards(recent);
   out+=heading('Gợi ý hôm nay',toPage('all'))+cards([basics[1],basics[2],basics[3],basics[4]]);
   out+=heading('Tủ truyện nhỏ',toPage('book'))+cards([basics[5],basics[6],basics[7],basics[8]]);
-  if(library.length)out+=heading('Từ Google Drive',toPage('music','Mở kho nhạc'))+rows(library.slice(0,4));
+
  }else{
   const title=({recent:'Gần đây',fav:'Đã lưu',library:'Thư viện của bạn',search:'Tìm kiếm',all:'Tất cả gợi ý'})[section]||cats[section]?.[0];
   let items=[...index.values()];
   if(section==='recent'||section==='fav')items=state[section].map(id=>index.get(id)).filter(Boolean);
-  if(section==='library')items=items.filter(x=>!basics.includes(x));
+  if(section==='library')items=items.filter(x=>!basics.includes(x)).sort((a,b)=>(b.modified||0)-(a.modified||0));
   if(section==='all')items=basics;
   if(cat)items=items.filter(x=>x.type===cat);
   if(folder)items=items.filter(x=>x.group===folder);
@@ -145,13 +177,14 @@ function draw(){
   if(words.length)items=items.filter(x=>words.every(w=>x.match.includes(w)));
   out+=`<div class="bar"><div class="row">${btn('Khám phá','data-home',icon('back'),'round')}<div><h1>${clean(title)}</h1><small>${count(items.length)} mục${phrase?' cho “'+clean(phrase)+'”':''}</small></div></div>
   ${section==='library'?btn('Nguồn','data-settings',icon('folder',17)+'Nguồn','btn ghost'):btn('Thêm nội dung','data-add',icon('plus',18)+'Thêm','btn ghost')}</div>`;
+  if(section!=='all')out+=driveBar();
   if(section in cats)out+=categoryCards();
   else if(!['all'].includes(section))out+=`<div class="chips">${[['','Tất cả'],...Object.entries(cats).map(([k,v])=>[k,v[0]])].map(([k,v])=>btn(v,`data-filter="${k}"`,v,'chip'+(cat===k?' active':''))).join('')}</div>`;
   if(library.length&&['music','library','search','audio','film','book'].includes(section)){
    const valid=new Set(library.filter(x=>!cat||x.type===cat).map(x=>x.group));
    if(valid.size)out+=`<select class="form" aria-label="Lọc theo thư mục Drive" id="group"><option value="">Tất cả thư mục Drive (${valid.size})</option>${groups.filter(g=>valid.has(g.key)).map(g=>`<option value="${g.key}" ${g.key===folder?'selected':''}>${clean(g.name)} (${g.count})</option>`).join('')}</select>`;
   }
-  if(section==='library')out+=`<div class="actions">${btn('Thêm tệp','data-add',icon('plus',18)+'Thêm tệp')}${privateMode?urlLink(data.root,'Google Drive'):''}</div>`;
+  if(section==='library')out+=`<div class="actions">${btn('Thêm tệp','data-add',icon('plus',18)+'Thêm tệp')}</div>`;
   if(!items.length)out+=blank(section==='fav'?'Bạn chưa lưu mục nào':section==='recent'?'Chưa có lịch sử':section==='library'?'Thư viện đang trống':'Chưa tìm thấy kết quả',section==='fav'?'Bấm trái tim trên bìa để lưu vào đây.':section==='library'?'Thêm tệp hoặc dán nội dung truyện để bắt đầu.':'Thử mở một nội dung hoặc chọn bộ lọc khác.');
   else{
    const visible=items.slice(0,take);
@@ -161,7 +194,7 @@ function draw(){
    if(items.length>take)out+=btn('Xem thêm','data-more',`Xem thêm ${Math.min(40,items.length-take)} mục`,'btn ghost more');
   }
  }
- main.innerHTML=out+`<footer><span>Thiên Kim · Bản thử${library.length?' · '+count(library.length)+' tệp Drive':' · Nội dung minh họa'}</span>${btn('Nguồn và thiết bị','data-settings',icon('folder',16)+'Nguồn và thiết bị','link')}${privateMode?'':'<a href="./">Mở Đọc Truyện cũ ↗</a>'}</footer>`;
+ main.innerHTML=out+`<footer><span>Thiên Kim · Giải trí${library.length?' · '+count(library.length)+' tệp Drive':' · Nội dung minh họa'}</span>${btn('Nguồn và thiết bị','data-settings',icon('folder',16)+'Nguồn và thiết bị','link')}<a href="../doc-truyen/chu.html">Bản đọc chữ cũ</a><a href="../">← Trang ứng dụng</a></footer>`;
  if($('group'))$('group').onchange=e=>{folder=e.target.value;take=40;draw()};
 }
 function goto(p){
@@ -177,11 +210,12 @@ function show(title,body,cls=''){
 }
 function dismiss(){if(modal.open)modal.close()}
 function settings(){
- show('Nguồn và thiết bị',`<p>${library.length?'Đã lập danh mục '+count(library.length)+' tệp trong '+groups.length+' thư mục. Chỉ tên và đường dẫn được lưu. Google Drive kiểm tra quyền khi mở tệp.':'Bản thử dùng truyện, nhạc và phim minh họa. Bạn có thể thêm nội dung riêng trên thiết bị.'}</p>
- ${privateMode?`<div class="actions">${urlLink(data.root,'Mở Drive gốc')}</div>`:''}
+ show('Nguồn và thiết bị',`<p>${library.length?'Đã lập danh mục '+count(library.length)+' tệp trong '+groups.length+' thư mục. Chỉ tên và đường dẫn được lưu. Google Drive kiểm tra quyền khi mở tệp.':'Mở kho Drive hoặc chọn tệp riêng trên thiết bị. Các gợi ý có sẵn là nội dung minh họa.'}</p>
+ ${driveBar()}
+ <p>Ứng dụng kiểm tra danh mục khi bạn mở trang, quay lại và định kỳ trong lúc sử dụng. Nút Làm mới kiểm tra bản đã lưu trên máy chủ.</p>
  ${btn('Thư viện','data-page="library"',icon('folder',24)+'<span class="grow">Thư viện của bạn<small>Tệp cá nhân và thư mục Drive</small></span>'+icon('right'),'sourceRow')}
  ${btn('Gần đây','data-page="recent"',icon('history',24)+'<span class="grow">Gần đây<small>Xem lại nội dung đã mở trên máy</small></span>'+icon('right'),'sourceRow')}
- ${btn('Thêm nội dung','data-add',icon('plus',24)+'<span class="grow">Thêm nội dung<small>Tệp, danh mục Drive hoặc truyện chữ</small></span>'+icon('right'),'sourceRow')}
+ ${btn('Thêm nội dung','data-add',icon('plus',24)+'<span class="grow">Thêm nội dung<small>Mở tệp trên máy hoặc dán truyện chữ</small></span>'+icon('right'),'sourceRow')}
  <p>Tiến độ, truyện đã dán và mục yêu thích nằm trên trình duyệt này. Các tệp mở từ máy chỉ dùng trong phiên. Tiến độ phát trong khung Google Drive do Google quản lý.</p>`);
 }
 
@@ -297,11 +331,11 @@ function launch(x){
  }else reader(x);
 }
 function add(){
- show('Thêm nội dung',`<p>Mở tệp từ máy hoặc chọn danh mục JSON của Google Drive. Danh mục nhập vào thay cho danh mục hiện có đến khi bạn tải lại trang.</p>
- ${btn('Chọn tệp','id="choose"',icon('folder',23)+'<span class="grow">Chọn tệp trên máy<small>Truyện TXT, PDF, nhạc, phim hoặc danh mục Drive</small></span>'+icon('right'),'sourceRow')}
+ show('Thêm nội dung',`<p>Tệp mở ở đây chỉ dùng trên máy này. Để chia sẻ giữa các thiết bị, hãy tải tệp lên đúng thư mục của kho Giải trí trên Google Drive.</p>
+ ${btn('Chọn tệp','id="choose"',icon('folder',23)+'<span class="grow">Chọn tệp trên máy<small>Truyện TXT, PDF, nhạc hoặc phim</small></span>'+icon('right'),'sourceRow')}
  <select id="audioType" class="form" aria-label="Phân loại tệp âm thanh"><option value="music">Tệp âm thanh là nhạc</option><option value="audio">Tệp âm thanh là truyện audio</option></select>
  <p>Hoặc dán truyện chữ để lưu trên máy này.</p><input class="form" id="docTitle" placeholder="Tên truyện" maxlength="120"><textarea class="form" rows="5" id="bodyText" placeholder="Nội dung truyện…"></textarea>
- <div class="actions">${btn('Lưu và đọc','id="pasteDoc"',icon('book')+'Lưu và đọc')}${privateMode?urlLink(data.root,'Mở Drive'):''}</div><p id="issue"></p>`);
+ <div class="actions">${btn('Lưu và đọc','id="pasteDoc"',icon('book')+'Lưu và đọc')}</div><p id="issue"></p>`);
  try{const legacy=JSON.parse(localStorage.getItem('tk_story'));if(legacy?.t){$('docTitle').value=legacy.n||'';$('bodyText').value=legacy.t}}catch{}
  $('choose').onclick=()=>$('file').click();
  $('pasteDoc').onclick=()=>{
@@ -316,12 +350,7 @@ $('file').onchange=async e=>{
   const n=file.name,ext=n.split('.').pop().toUpperCase();
   const x={id:'f'+crypto.randomUUID().replaceAll('-',''),title:n.replace(/\.[^.]+$/,''),ext,by:'Tệp trên máy'};
   try{
-   if(ext==='JSON'){
-    if(file.size>15000000)throw Error();
-    const incoming=JSON.parse(await file.text());
-    if(!Array.isArray(incoming.groups)||!incoming.groups.length||!incoming.groups.every(g=>g&&typeof g.name==='string'&&Array.isArray(g.items)&&g.items.every(a=>Array.isArray(a)&&idOK(a[0])&&typeof a[1]==='string')))throw Error();
-    catalog(incoming.groups);total+=library.length;continue;
-   }else if(['TXT','MD'].includes(ext)){
+   if(['TXT','MD'].includes(ext)){
     if(file.size>5000000)throw Error();x.type='book';x.chapters=[['Bản đọc',await file.text()]]
    }else if(ext==='PDF')x.type='book';
    else if(file.type.startsWith('video/')||['MP4','WEBM','M4V','MOV'].includes(ext))x.type='film';
@@ -338,6 +367,7 @@ $('file').onchange=async e=>{
 document.addEventListener('click',ev=>{
  const el=ev.target.closest('button');if(!el)return;
  const d=el.dataset;
+ if('sync' in d){refreshCloud();return}
  if('home'in d||d.page||d.cat){dismiss();goto(d.page||d.cat||'home');return}
  if(d.fav){
   const id=d.fav;
@@ -382,6 +412,7 @@ main.addEventListener('touchend',e=>{
 if(synth)synth.getVoices();
 window.addEventListener('pagehide',()=>{stop()});
 draw();
+const refreshCloud=observeLibrary(receiveCloud);
 
 }
 function startAfterCheck(){

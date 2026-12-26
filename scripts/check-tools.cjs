@@ -12,14 +12,20 @@ const run = code => vm.runInContext(code,context);
 for (const f of ["config/modules.js","assets/js/tk-auth.js"]) run(fs.readFileSync(f,"utf8"));
 run(fs.readFileSync("assets/js/app-suggestions.js","utf8"));
 assert.deepEqual([...context.tkNewSuggestions(["random-race","random","edu-lab","create-video",
-  "kiem-quy","tool-moi","tool-moi","../hidden",42])],["tool-moi"]);
+  "kiem-quy","giai-tri","tool-moi","tool-moi","../hidden",42])],["tool-moi"]);
 const tools = run("TK_APP_TOOLS"), inputs = run("TK_INPUTS");
 assert.equal(new Set(tools.map(a=>a.key)).size,tools.length);
 for (const app of tools) {
   assert.ok(fs.existsSync(app.icon),app.icon);
-  const html = fs.readFileSync("apps/"+app.key+"/index.html","utf8");
+  const html = fs.readFileSync("apps/"+(app.path||app.key)+"/index.html","utf8");
   if (app.key !== "kiem-ke") assert.ok(html.includes('data-tool="'+app.key+'"'),app.key);
   if (inputs[app.key]) assert.ok(html.includes('id="'+inputs[app.key]+'"'),app.key);
+}
+const media=tools.find(x=>x.key==="doc-truyen");
+assert.equal(media.title,"Giải trí");
+assert.equal(media.path,"giai-tri");
+for(const f of ["index.html","giai-tri.html"]){
+  assert.ok(fs.readFileSync("apps/doc-truyen/"+f,"utf8").includes('location.replace("../giai-tri/")'));
 }
 const script = vm.createContext({});
 vm.runInContext(fs.readFileSync("apps-script/Code.gs","utf8"),script);

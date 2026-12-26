@@ -28,6 +28,25 @@ if (typeof window !== 'undefined') {
   window.TK_GOOGLE_SHEET_API_DEV = TK_GOOGLE_SHEET_API_DEV;
 }
 
+// Dedicated VIP library service. No other sign-in flow sends credentials here.
+const TK_MEDIA_API = '';
+async function tkMediaRequest(body) {
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(TK_MEDIA_API)) return {ok:false,code:"setup"};
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 35000);
+  try {
+    const res = await fetch(TK_MEDIA_API, {
+      method:"POST", credentials:"omit", cache:"no-store", referrerPolicy:"no-referrer",
+      headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(body),
+      signal:controller.signal
+    });
+    if (res.ok) return await res.json();
+  } catch (_) {
+    // Reconnect when the library becomes visible again.
+  } finally { clearTimeout(timer); }
+  return {ok:false,code:"network"};
+}
+
 async function tkLoginWithSheet(username, password) {
   if (!TK_GOOGLE_SHEET_API) return { ok: false, error: 'Kiểm tra URL /exec trong config/local.js.' };
   const ping = await fetchWithSheetPost(TK_GOOGLE_SHEET_API, { action: 'ping' });

@@ -56,7 +56,16 @@
   window.tkToolIdentity = async () => getSessionToken() ? verifySession() : legacyUser();
   window.tkToolRequest = (action, fields) => apiVipRequest(getSessionToken(), action, fields);
 
+  function clearMediaSession() {
+    let session;
+    try { session = JSON.parse(sessionStorage.getItem("tk_media_session")); } catch {}
+    sessionStorage.removeItem("tk_media_session");
+    if (session?.token && typeof tkMediaRequest === "function") {
+      tkMediaRequest({action:"logout",token:session.token}).catch(()=>{});
+    }
+  }
   function saveSession(user, token, remember) {
+    clearMediaSession();
     sessionStorage.removeItem(LEGACY_KEY);
     sessionStorage.removeItem("tk_handoff");
     if (!token) sessionStorage.setItem(LEGACY_KEY, JSON.stringify({user, at:Date.now()}));
@@ -81,6 +90,7 @@
 
   function clearUser() {
     try {
+      clearMediaSession();
       sessionStorage.removeItem(LEGACY_KEY);
       sessionStorage.removeItem("tk_handoff");
       sessionStorage.removeItem(TOKEN_KEY);

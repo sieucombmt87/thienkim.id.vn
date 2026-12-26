@@ -7,7 +7,7 @@ import re
 def discover(root):
     apps = root / "apps"
     modules = (root / "config/modules.js").read_text(encoding="utf-8")
-    reserved = set(re.findall(r'\bkey:\s*"([^"]+)"', modules)) | {"edu-lab", "create-video", "random-race"}
+    reserved = set(re.findall(r'\bkey:\s*"([^"]+)"', modules)) | {"giai-tri", "edu-lab", "create-video", "random-race"}
     suggestions = []
     for app in sorted(apps.iterdir()):
         if not app.is_dir() or app.is_symlink() or (hasattr(app, "is_junction") and app.is_junction()):

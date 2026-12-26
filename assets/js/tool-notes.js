@@ -19,8 +19,9 @@ function tkNotes(user, apps, catalog, launch) {
     ["kiem-ke", /kiem ke|ton kho|kiem kho|imei/], ["kiem-quy", /kiem quy|tien mat/],
     ["tinh-tra-gop", /tra gop|lai suat/], ["qr-code", /\bqr\b|ma vach|barcode/],
     ["bai-test", /trac nghiem|bai test|cau hoi/], ["bao-cao", /bao cao|doanh so|doanh thu/],
+    ["doc-truyen", /giai tri|doc truyen|nghe truyen|truyen audio|nghe nhac|xem phim|podcast/],
     ["ai-video", /video|kich ban|clip/], ["image-prompt", /\banh\b|hinh minh hoa/],
-    ["doc-truyen", /doc truyen/], ["kho-phan-mem", /phan mem/],
+    ["kho-phan-mem", /phan mem/],
     ["ai-prompt", /prompt|bai dang|noi dung|quang cao|caption/]
   ];
   function suggest() {

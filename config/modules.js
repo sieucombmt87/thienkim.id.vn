@@ -110,7 +110,7 @@ const TK_APP_TOOLS = [
   { key:"bao-cao", title:"Báo Cáo", desc:"Tổng hợp nhanh báo cáo ngày, tuần, tháng.", icon:"assets/images/app-icons/bao-cao.jpg", vip:false },
   { key:"bai-test", title:"Bài Test", desc:"Nhập câu hỏi trắc nghiệm, chọn đáp án và xem điểm.", icon:"assets/images/app-icons/bai-test.jpg", vip:false },
   { key:"bau-cua", title:"Bầu Cua", desc:"Mini game/tiện ích random vui vẻ cho đội nhóm.", icon:"assets/images/app-icons/bau-cua.jpg", vip:false },
-  { key:"doc-truyen", title:"Đọc Truyện", desc:"Dán truyện chữ, đọc và lưu chương gần nhất trên máy.", icon:"assets/images/app-icons/doc-truyen.jpg", vip:false },
+  { key:"doc-truyen", path:"giai-tri", title:"Giải trí", desc:"Đọc truyện, nghe truyện audio, nghe nhạc và xem phim từ Google Drive.", icon:"apps/giai-tri/icon.svg", vip:true },
   { key:"kiem-ke", title:"Kiểm kê chung", desc:"Tạo kỳ từ Excel, vào bằng QR, kiểm theo kệ và theo dõi trên Google Sheets.", icon:"apps/kiem-ke/icon.svg", vip:false },
   { key:"qr-code", title:"QR Code", desc:"Tạo và quét mã QR, mã vạch, chạy danh sách mã.", icon:"assets/images/app-icons/qr-code.jpg", vip:true, feature_column:"qr_code" },
   { key:"kiem-quy", title:"Kiểm Quỹ", desc:"Kiểm quỹ nhanh, mobile mode, voice count và lịch sử.", icon:"assets/images/app-icons/kiem-quy.jpg", vip:true, feature_column:"kiem_quy" },
@@ -163,7 +163,7 @@ const TK_TOOL_REMOTE = false; // Enable only after the tools API has been deploy
 const TK_MODES = Object.freeze({public:"Công khai", member:"Đã đăng nhập", vip:"VIP hoặc được cấp", admin:"Chỉ Admin", off:"Tạm ẩn"});
 const TK_INPUTS = Object.freeze({"bao-cao":"content", "ai-prompt":"data", "ai-video":"shortDesc",
   "image-prompt":"imageNote", "qr-code":"createInput"});
-const TK_APP_ALIAS = {"random-race":"random","create-video":"ai-video"};
+const TK_APP_ALIAS = {"giai-tri":"doc-truyen","random-race":"random","create-video":"ai-video"};
 
 function tkStored(key) {
   try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }

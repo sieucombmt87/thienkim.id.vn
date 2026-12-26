@@ -120,3 +120,9 @@ video,iframe{width:100%;max-height:65dvh;display:block;border:0;border-radius:12
 @media(min-width:1101px) and (max-width:1220px){.header nav{gap:16px;margin-left:10px}.header .search{width:23vw}}
 @media(max-width:630px){.fileRow .grow .title:first-child,.cardTitle{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.fileRow .grow .title:first-child{line-height:1.55}.cardInfo .save{margin-left:auto}.header{height:70px}}
 @media(max-width:370px){.tile{font-size:10.5px}.tile .square{height:45px;width:46px}.cardInfo .save{display:flex;width:18px}.cardInfo .save svg{width:16px}}
+
+.driveState{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;margin:18px 0 8px;color:#ccceda;background:#171a23;border:1px solid #ffffff14;border-radius:14px;font-size:13px;line-height:1.5}
+.driveState .syncText{display:flex;gap:9px;align-items:center;min-width:0}
+.driveState svg{color:#ffb36c;flex:none}
+.driveState a,.driveState button{color:#ffbd83;font-size:inherit;white-space:nowrap;font-weight:600;line-height:1.4;padding:6px 0;text-decoration:none}
+@media(max-width:560px){.driveState{font-size:12px;padding:7px 10px;gap:6px;margin-top:14px}.driveState .syncText{gap:6px}.driveState a,.driveState button{white-space:normal;text-align:right;flex-shrink:0;max-width:38%}}

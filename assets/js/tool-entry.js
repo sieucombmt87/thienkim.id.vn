@@ -1,10 +1,10 @@
 // Shared UI guard for static modules. No application data is sent to the login API.
-(async function (key) {
+(async function (key, next) {
   try {
     const [user, catalog] = await Promise.all([tkToolIdentity(), tkCatalog()]);
     const app = tkGetAppConfig(catalog.policy).find(a => a.key === key);
     if (!tkAppAllowed(user,app)) {
-      return location.replace(user || app?.mode === "off" ? "../?denied=1" : "../../login.html?mode=vip&next=app");
+      return location.replace(user || app?.mode === "off" ? "../?denied=1" : "../../login.html?mode=vip&next=" + (next === "giai-tri" ? next : "app"));
     }
     document.documentElement.removeAttribute("data-check-tools");
     const raw = sessionStorage.getItem("tk_handoff");
@@ -25,7 +25,7 @@
   } catch {
     location.replace("../?denied=1");
   }
-})(document.currentScript.dataset.tool);
+})(document.currentScript.dataset.tool, document.currentScript.dataset.next);
 window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 window.addEventListener("storage", e => {
   if (!e.key || e.key === "tk_user_session") location.reload();

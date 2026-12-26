@@ -2,6 +2,8 @@
   const el = id => document.getElementById(id);
   const normalize = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replaceAll("đ","d");
   const signIn = "../login.html?mode=vip&next=app";
+  const loginFor = app => app.path === "giai-tri" ? "../login.html?mode=vip&next=giai-tri" : signIn;
+  const urlFor = app => "./" + (app.path || app.key) + "/";
   const account = el("account");
   try {
     const [user, catalog] = await Promise.all([tkToolIdentity(), tkCatalog()]);
@@ -30,7 +32,7 @@
       if (current?.username !== user?.username) return location.reload();
       const item = tkGetAppConfig(settings.policy).find(a => a.key === app.key);
       if (!tkAppAllowed(current, item)) {
-        if (!current && item.mode !== "off") return location.assign(signIn);
+        if (!current && item.mode !== "off") return location.assign(loginFor(item));
         account.textContent = "Bạn chưa được cấp quyền mở " + app.title + ".";
         account.scrollIntoView({block:"center"});
         return;
@@ -45,7 +47,7 @@
         if (!result.ok) throw Error(result.error || "Hãy đăng nhập lại.");
       }
       tkTrackAppUse(item.key);
-      location.assign("./" + item.key + "/");
+      location.assign(urlFor(item));
     }
     function render() {
       const search = normalize(el("search").value.trim());
@@ -57,7 +59,7 @@
       el("cards").replaceChildren(...list.map(app => {
         const allowed = tkAppAllowed(user,app);
         const card = document.createElement("a");
-        card.href = allowed ? "./"+app.key+"/" : signIn;
+        card.href = allowed ? urlFor(app) : loginFor(app);
         card.dataset.key = app.key;
         const header = document.createElement("div");
         const footer = document.createElement("div");
