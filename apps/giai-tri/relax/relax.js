@@ -125,8 +125,9 @@ function nav(){
 function urlLink(url,label){return /^https:\/\/drive\.google\.com\//.test(url)?`<a class="btn ghost" href="${clean(url)}" target="_blank" rel="noopener noreferrer">${icon('external',16)}${clean(label)}</a>`:''}
 let cloudState='loading',lastCheck=0;
 const statusLine=()=>{
- const outdated=lastCheck&&Date.now()-lastCheck>20*60000;
+ const outdated=false;
  const text={
+  scanning:'Đang quét Drive, vui lòng đợi…',cooldown:'Vui lòng chờ 2 phút giữa hai lần quét.',busy:'Đang có lượt cập nhật khác.',forbidden:'Chỉ Admin được quét Drive.',
   loading:'Đang kết nối Google Drive…',
   setup:'Google Drive đang chờ kích hoạt',
   session:'Đăng nhập để xem kho Google Drive',
@@ -136,8 +137,8 @@ const statusLine=()=>{
  };
  const action=cloudState==='session'?'<a href="../../login.html?mode=vip&amp;next=giai-tri">Đăng nhập →</a>':
   cloudState==='setup'?'<a href="../">Trang ứng dụng</a>':
-  cloudState==='loading'?'':btn('Kiểm tra bản cập nhật','data-sync','Làm mới','link');
- return '<span class="syncText">'+icon('folder',17)+clean(text[cloudState])+'</span>'+action;
+  ['loading','scanning'].includes(cloudState)?'':btn('Tải danh sách đã lưu','data-sync','Tải danh sách','link');
+ return '<span class="syncText">'+icon('folder',17)+clean(text[cloudState])+'</span>'+action+(String(getSavedUser()?.role).toLowerCase()==='admin'&&['ready','waiting','cooldown','busy'].includes(cloudState)?btn('Cập nhật nhạc','data-scan','Cập nhật nhạc','link'):'');
 };
 function receiveCloud(event){
  const logout=event.status==='session'&&library.length;
@@ -159,11 +160,13 @@ function draw(){
  let out='';
  if(section==='home'){
   const recent=state.recent.map(id=>index.get(id)).filter(Boolean).slice(0,4);
-  out=hero()+categoryCards()+driveBar();
+  out=(library.length?'':hero())+categoryCards()+driveBar();
+  const tracks=library.filter(x=>x.type==='music').sort((a,b)=>Number(/mp3|m4a/i.test(b.ext))-Number(/mp3|m4a/i.test(a.ext)));
+  if(tracks.length)out+=heading('Nghe nhạc',toPage('music','Tất cả bài hát'))+rows(tracks.slice(0,6));
   if(library.length)out+=heading('Mới trên Drive',toPage('library','Mở thư viện'))+rows([...library].sort((a,b)=>b.modified-a.modified).slice(0,4));
   if(recent.length)out+=heading('Tiếp tục',toPage('recent'))+cards(recent);
-  out+=heading('Gợi ý hôm nay',toPage('all'))+cards([basics[1],basics[2],basics[3],basics[4]]);
-  out+=heading('Tủ truyện nhỏ',toPage('book'))+cards([basics[5],basics[6],basics[7],basics[8]]);
+  if(!library.length)out+=heading('Gợi ý hôm nay',toPage('all'))+cards([basics[1],basics[2],basics[3],basics[4]]);
+  if(!library.length)out+=heading('Tủ truyện nhỏ',toPage('book'))+cards([basics[5],basics[6],basics[7],basics[8]]);
 
  }else{
   const title=({recent:'Gần đây',fav:'Đã lưu',library:'Thư viện của bạn',search:'Tìm kiếm',all:'Tất cả gợi ý'})[section]||cats[section]?.[0];
@@ -171,6 +174,7 @@ function draw(){
   if(section==='recent'||section==='fav')items=state[section].map(id=>index.get(id)).filter(Boolean);
   if(section==='library')items=items.filter(x=>!basics.includes(x)).sort((a,b)=>(b.modified||0)-(a.modified||0));
   if(section==='all')items=basics;
+  if(library.length&&section!=='all')items=items.filter(x=>x.id!=='vinyl');
   if(cat)items=items.filter(x=>x.type===cat);
   if(folder)items=items.filter(x=>x.group===folder);
   const words=norm(phrase).split(' ').filter(Boolean);
@@ -212,7 +216,7 @@ function dismiss(){if(modal.open)modal.close()}
 function settings(){
  show('Nguồn và thiết bị',`<p>${library.length?'Đã lập danh mục '+count(library.length)+' tệp trong '+groups.length+' thư mục. Chỉ tên và đường dẫn được lưu. Google Drive kiểm tra quyền khi mở tệp.':'Mở kho Drive hoặc chọn tệp riêng trên thiết bị. Các gợi ý có sẵn là nội dung minh họa.'}</p>
  ${driveBar()}
- <p>Ứng dụng kiểm tra danh mục khi bạn mở trang, quay lại và định kỳ trong lúc sử dụng. Nút Làm mới kiểm tra bản đã lưu trên máy chủ.</p>
+ <p>Sau khi thêm tệp, Admin bấm Cập nhật nhạc để quét Drive. Trên thiết bị khác, bấm Tải danh sách để đọc bản đã lưu.</p>
  ${btn('Thư viện','data-page="library"',icon('folder',24)+'<span class="grow">Thư viện của bạn<small>Tệp cá nhân và thư mục Drive</small></span>'+icon('right'),'sourceRow')}
  ${btn('Gần đây','data-page="recent"',icon('history',24)+'<span class="grow">Gần đây<small>Xem lại nội dung đã mở trên máy</small></span>'+icon('right'),'sourceRow')}
  ${btn('Thêm nội dung','data-add',icon('plus',24)+'<span class="grow">Thêm nội dung<small>Mở tệp trên máy hoặc dán truyện chữ</small></span>'+icon('right'),'sourceRow')}
@@ -320,9 +324,10 @@ function launch(x){
   <p>${other?'Định dạng này có thể cần trình phát riêng. ':''}Mở bằng tài khoản được cấp quyền. Nếu Google chưa hỗ trợ xem trước, hãy mở tệp gốc trên Drive.</p>
   <div class="actions">${btn('Xem trước trên Drive','id="previewDrive"',icon('play',15)+'Thử xem trước')}${urlLink(url+'/view?usp=drivesdk','Mở trên Drive')}</div>`,'view');
   $('previewDrive').onclick=()=>{
-   const frame=document.createElement('iframe');frame.title=x.title;frame.src=url+'/preview';frame.allowFullscreen=true;frame.referrerPolicy='no-referrer';$('embed').replaceWith(frame);$('previewDrive').hidden=true;mark(x)
+   const frame=document.createElement('iframe');frame.title=x.title;frame.src=url+'/preview';frame.allow='autoplay; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='no-referrer';$('embed').replaceWith(frame);$('previewDrive').hidden=true;mark(x)
   };
   modal.querySelector('a').onclick=()=>mark(x);
+  if(['music','audio'].includes(x.type))$('previewDrive').click();
  }else if(x.type==='film')movie(x);
  else if(x.type==='music'||x.type==='audio'&&x.src)sound(x);
  else if(x.type==='audio')show(x.title,`<div class="dialogArt">${image(x.pic)}</div><p>${clean(x.chapters[0][1].slice(0,151))}…</p><p>Giọng đọc tiếng Việt phụ thuộc thiết bị. Dịch vụ giọng đọc của trình duyệt có thể xử lý văn bản trực tuyến.</p><div class="actions">${btn('Nghe truyện',`data-speak="${x.id}"`,icon('audio',17)+'Nghe ngay')}${btn('Đọc chữ',`data-read="${x.id}"`,icon('book',17)+'Đọc chữ','btn ghost')}${heart(x.id)}</div>`);
@@ -367,6 +372,7 @@ $('file').onchange=async e=>{
 document.addEventListener('click',ev=>{
  const el=ev.target.closest('button');if(!el)return;
  const d=el.dataset;
+ if('scan' in d){refreshCloud('scan');return}
  if('sync' in d){refreshCloud();return}
  if('home'in d||d.page||d.cat){dismiss();goto(d.page||d.cat||'home');return}
  if(d.fav){

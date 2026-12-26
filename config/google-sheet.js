@@ -29,11 +29,11 @@ if (typeof window !== 'undefined') {
 }
 
 // Dedicated VIP library service. No other sign-in flow sends credentials here.
-const TK_MEDIA_API = '';
+const TK_MEDIA_API = 'https://script.google.com/macros/s/AKfycbwp2bx8Fx-JyELv4b_yxsMJoU0WiGBnPohJjsxp1AECt-SAMhylbc-R5gAjDpHhSDYO0A/exec';
 async function tkMediaRequest(body) {
   if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(TK_MEDIA_API)) return {ok:false,code:"setup"};
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 35000);
+  const timer = setTimeout(() => controller.abort(), body.action==="refresh"?330000:35000);
   try {
     const res = await fetch(TK_MEDIA_API, {
       method:"POST", credentials:"omit", cache:"no-store", referrerPolicy:"no-referrer",

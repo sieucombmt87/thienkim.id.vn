@@ -8,16 +8,13 @@ const TYPES_ = {
   'sach noi - podcast':'audio','truyen - chu':'book','phim - video':'film'
 };
 function caiDat() {
-  const info = Drive.Files.get(ROOT_,{fields:'id,mimeType,trashed'});
-  if (info.trashed || info.mimeType!==FOLDER_) throw Error('Kiểm tra lại thư mục nguồn.');
-  dongBo_(true);
-  if (!ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='capNhat')) {
-    ScriptApp.newTrigger('capNhat').timeBased().everyMinutes(5).create();
+  for(const t of ScriptApp.getProjectTriggers()){
+    if(t.getHandlerFunction()==='capNhat')ScriptApp.deleteTrigger(t);
   }
-  const m = trangThai_();
-  console.log('Đã bật đồng bộ 5 phút. Số tệp ' + m.count + ', số nhóm ' + m.groups);
+  kiemTraDongBo();
 }
-function capNhat() { dongBo_(false); }
+// Old scheduled callbacks never scan.
+function capNhat() { return; }
 function chuan_(s) {
   return String(s||'').trim().toLowerCase().normalize('NFD')
     .replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/\s+/g,' ');
@@ -26,7 +23,7 @@ function loai_(name, kind) {
   const ext=name.split('.').pop().toLowerCase();
   if (/^(mp4|m4v|webm|mov|mkv|avi)$/.test(ext)) return 'film';
   if (/^(flac|wav|dsf|ape|m4a|m4b|aiff?|mp3|dts|opus|aac|ogg|wma|dff)$/.test(ext)) return kind==='audio'?'audio':'music';
-  if (/^(pdf|txt|md|epub|cbz)$/.test(ext)) return 'book';
+  if (kind!=='music' && /^(pdf|txt|md|epub|cbz)$/.test(ext)) return 'book';
   return '';
 }
 // Only follow real child folders. Ignore shortcuts, trashed items and unclassified folders.
@@ -34,10 +31,11 @@ function lapDanhMuc_(list) {
   const seen=new Set([ROOT_]), ids=[ROOT_], groups=new Map();
   let queue=[{id:ROOT_,path:[],kind:''}], count=0;
   while(queue.length) {
-    const batch=queue.splice(0,15), parents=new Map(batch.map(f=>[f.id,f]));
-    for(const f of list(batch.map(p=>p.id))) {
-      const parent=parents.get((f.parents||[])[0]);
-      if(!parent || seen.has(f.id) || f.trashed || !/^[\w-]{8,150}$/.test(f.id) ||
+    // A multi-parent OR query omits some link-shared children on Drive.
+    // A single parent query also works when a shared file omits the parents field.
+    const parent=queue.shift();
+    for(const f of list(parent.id)) {
+      if((f.parents?.length && !f.parents.includes(parent.id)) || seen.has(f.id) || f.trashed || !/^[\w-]{8,150}$/.test(f.id) ||
          f.mimeType==='application/vnd.google-apps.shortcut')continue;
       const name=f.name.trim().normalize('NFC'), norm=chuan_(name);
       if(!name || norm==='cho phan loai' || norm==='0.0 nhan den ban')continue;
@@ -62,11 +60,11 @@ function lapDanhMuc_(list) {
   }
   return {groups:[...groups.values()].sort((a,b)=>a.name.localeCompare(b.name,'vi')),ids,count};
 }
-function list_(parents) {
+function list_(parent) {
   let pageToken, files=[];
   do {
     const page=Drive.Files.list({
-      q:'trashed = false and ('+parents.map(id=>"'"+id+"' in parents").join(' or ')+')',
+      q:"'"+parent+"' in parents and trashed = false",
       fields:'nextPageToken,incompleteSearch,files(id,name,mimeType,parents,modifiedTime,trashed)',
       pageSize:100, ...(pageToken?{pageToken}:{})
     });
@@ -79,52 +77,30 @@ function list_(parents) {
 function trangThai_() {
   return JSON.parse(PropertiesService.getScriptProperties().getProperty('TK_MEDIA')||'{}');
 }
-function kiemTra_(m) {
-  if(!m.cursor || !m.folders || Date.now()-m.built>3*3600000)return null;
-  let token=m.cursor;
-  let snapshot;
-  const folders=new Set(m.folders.length ? m.folders : (snapshot=docKho_(m.id)).folders);
-  for(let i=0;i<8;i++) {
-    const page=Drive.Changes.list(token,{spaces:'drive',pageSize:100,includeRemoved:true,
-      fields:'nextPageToken,newStartPageToken,changes(fileId,removed,file(parents,trashed))'});
-    // A removed or moved file may have lost its original parents. Reconcile those by ID.
-    const changed=page.changes||[];
-    if(changed.some(c=>folders.has(c.fileId)||(c.file?.parents||[]).some(p=>folders.has(p))))return null;
-    if(changed.length){
-      const files=new Set(changed.map(c=>c.fileId));
-      if((snapshot||docKho_(m.id)).groups.some(g=>g.items.some(item=>files.has(item[0])))) return null;
-    }
-    if(!page.nextPageToken)return page.newStartPageToken||null;
-    token=page.nextPageToken;
-  }
-  return null;
-}
-function dongBo_(force) {
+function dongBo_() {
   const lock=LockService.getScriptLock();
-  if(!lock.tryLock(1000))return;
+  if(!lock.tryLock(500))return {ok:false,code:'busy'};
   try {
-    const props=PropertiesService.getScriptProperties(), m=trangThai_();
-    let cursor=force?null:kiemTra_(m);
-    if(cursor) {
-      m.cursor=cursor;m.checked=Date.now();
-      props.setProperty('TK_MEDIA',JSON.stringify(m));
-      return;
-    }
-    cursor=Drive.Changes.getStartPageToken().startPageToken;
+    const props=PropertiesService.getScriptProperties(),m=trangThai_();
+    if(Date.now()-Number(props.getProperty('LAST_SCAN')||0)<120000)return {ok:false,code:'cooldown'};
+    props.setProperty('LAST_SCAN',String(Date.now()));
     const result=lapDanhMuc_(list_), rev=Utilities.getUuid();
     const body={rev,groups:result.groups,folders:result.ids};
     const blob=Utilities.newBlob(JSON.stringify(body),'application/json','thu-vien.json');
     // Alternate two private snapshots. Publish the pointer only after a complete write.
     const id=m.spare ? Drive.Files.update({},m.spare,blob,{fields:'id'}).id :
       Drive.Files.create({name:'thu-vien.json',parents:['appDataFolder']},blob,{fields:'id'}).id;
+    const confirmed=docKho_(id);
+    if(confirmed.rev!==rev || confirmed.groups.reduce((n,g)=>n+g.items.length,0)!==result.count)
+      throw Error('Không xác nhận được bản mới, tiếp tục dùng bản trước.');
     const next={id,spare:m.id||'',rev,count:result.count,groups:result.groups.length,
-      checked:Date.now(),built:Date.now(),cursor,folders:result.ids};
+      checked:Date.now(),built:Date.now(),folders:result.ids};
     if(Utilities.newBlob(JSON.stringify(next)).getBytes().length>8800) {
       // When the folder map outgrows one property, check all changes against the snapshot.
       next.folders=[];
     }
     props.setProperty('TK_MEDIA',JSON.stringify(next));
-    console.log('Đã cập nhật '+result.count+' tệp.');
+    return {ok:true,rev,count:result.count};
   } finally { lock.releaseLock(); }
 }
 function docKho_(id) {
@@ -137,7 +113,21 @@ function docKho_(id) {
 function json_(v) {
   return ContentService.createTextOutput(JSON.stringify(v)).setMimeType(ContentService.MimeType.JSON);
 }
-function doGet() {return json_({ok:true,service:'tk-relax-v1',ready:!!trangThai_().rev});}
+function doGet() {
+  const m=trangThai_();
+  return json_({ok:true,service:'tk-relax-v1',build:3,ready:!!m.rev,checked:m.checked||0});
+}
+function kiemTraDongBo() {
+  const m=trangThai_(), data=docKho_(m.id);
+  const ids=new Set(), totals={book:0,audio:0,music:0,film:0};
+  for (const g of data.groups) for (const item of g.items) {
+    ids.add(item[0]);totals[item[3]]++;
+  }
+  if(data.rev!==m.rev || ids.size!==m.count)throw Error('Danh mục không khớp');
+  console.log('Đọc lại thành công '+ids.size+' tệp riêng biệt, '+data.folders.length+' thư mục, '+JSON.stringify(totals));
+  console.log('Lịch capNhat '+ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()==='capNhat').length+
+    ' | Quét '+new Date(m.built).toISOString()+' | Kiểm tra '+new Date(m.checked).toISOString());
+}
 function coQuyen_(u) {
   return u && u.username && chuan_(u.status)==='active' &&
     (['admin','boss','vip'].includes(chuan_(u.role)) ||
@@ -160,7 +150,7 @@ function dangNhap_(p) {
   if(login.ok!==true || !coQuyen_(u))return denied;
   cache.remove(key);
   const token=(Utilities.getUuid()+Utilities.getUuid()).replace(/-/g,'');
-  cache.put('media:'+token,String(u.username),21600);
+  cache.put('media:'+token,chuan_(u.role)==='admin'?'manager':'listener',21600);
   const user={username:u.username,full_name:u.full_name||u.username,role:u.role,status:'active',department:u.department||''};
   for(const field of ['vip_access','family_access','ai_prompt','create_video','ai_video','image_prompt','qr_code','kiem_quy','tinh_tra_gop','app_order']) {
     user[field]=u[field]??u.permissions?.[field];
@@ -175,6 +165,10 @@ function doPost(e) {
     const cache=CacheService.getScriptCache(), key='media:'+p.token;
     if(typeof p.token!=='string'||!/^[0-9a-f]{64}$/.test(p.token)||!cache.get(key))return json_({ok:false,code:'session'});
     if(p.action==='logout'){cache.remove(key);return json_({ok:true});}
+    if(p.action==='refresh'){
+      if(cache.get(key)!=='manager')return json_({ok:false,code:'forbidden'});
+      return json_(dongBo_());
+    }
     if(p.action!=='library')return json_({ok:false,code:'invalid'});
     const m=trangThai_();
     if(!m.id || !m.rev)return json_({ok:false,code:'waiting'});

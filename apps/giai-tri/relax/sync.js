@@ -15,7 +15,7 @@ function observeLibrary(update) {
     return null;
   }
   async function refresh(manual=false) {
-    if (!alive || busy || document.hidden) return;
+    if (!alive || busy) return;
     if (!TK_MEDIA_API) return reset('setup');
     const auth=session();
     if (!auth) return reset('session');
@@ -24,6 +24,14 @@ function observeLibrary(update) {
     busy=true;
     if (!rev || manual) update({status:'loading'});
     try {
+      if(manual==='scan'){
+        update({status:'scanning'});
+        const r=await tkMediaRequest({action:'refresh',token:auth.token});
+        if(!r.ok){
+          if(r.code==='session')return reset('session');
+          return update({status:['cooldown','forbidden','busy'].includes(r.code)?r.code:'offline'});
+        }
+      }
       const result=await tkMediaRequest({action:'library',token:auth.token,rev});
       if(!alive)return;
       if(!session() || result.code==='session'||result.code==='denied') {
@@ -43,18 +51,6 @@ function observeLibrary(update) {
       if(alive) update({status:'offline'});
     } finally { busy=false; }
   }
-  const check=()=>refresh();
-  document.addEventListener('visibilitychange',check);
-  window.addEventListener('online',check);
-  window.addEventListener('focus',check);
-  const timer=setInterval(check,90000);
-  window.addEventListener('pagehide',()=>{
-    alive=false;
-    clearInterval(timer);
-    document.removeEventListener('visibilitychange',check);
-    window.removeEventListener('online',check);
-    window.removeEventListener('focus',check);
-  },{once:true});
   refresh();
-  return ()=>refresh(true);
+  return (mode=true)=>refresh(mode);
 }
