@@ -241,7 +241,9 @@ function reader(x,p=pageNo(x)){
 }
 function stop(){
  if(speaking){speaking=null;synth?.cancel()}
- if(playing){song.pause();song.removeAttribute('src');song.load();playing=null}
+ if(playing){
+ if('mediaSession' in navigator){navigator.mediaSession.metadata=null;for(const name of ['nexttrack','previoustrack'])try{navigator.mediaSession.setActionHandler(name,null)}catch{}}
+ song.pause();song.removeAttribute('src');song.load();playing=null}
  player.hidden=true;player.innerHTML='';
 }
 function audioBar(x,voice=false){
@@ -287,8 +289,25 @@ function speak(x){
   u.onerror=()=>{if(speaking===task)noVoice(x)};u.onend=run;synth.speak(u)
  };run();
 }
+function queueFor(x){
+ const list=state.fav.includes(x.id)?state.fav.map(id=>index.get(id)).filter(Boolean):(x.file?library:temporary.slice().reverse());
+ return list.filter(t=>t.type===x.type&&!!t.file===!!x.file&&(t.file||t.src));
+}
+function stepTrack(x,delta,wrap=true){
+ const q=queueFor(x),i=q.indexOf(x);
+ if(i<0||q.length<2||(!wrap&&i+delta>=q.length))return false;
+ launch(q[(i+delta+q.length)%q.length]);return true;
+}
 function sound(x){
  stop();dismiss();playing=x;audioBar(x);
+ if('mediaSession' in navigator){
+   navigator.mediaSession.metadata=new MediaMetadata({title:x.title,artist:x.by});
+   for(const [act,delta] of [['nexttrack',1],['previoustrack',-1]])try{navigator.mediaSession.setActionHandler(act,()=>stepTrack(x,delta))}catch{}
+ }
+ if(queueFor(x).length>1){
+   const next=document.createElement('button');next.textContent='⏭';next.setAttribute('aria-label','Bài tiếp theo');next.onclick=()=>stepTrack(x,1);$('speed').after(next);
+   next.oncontextmenu=ev=>{ev.preventDefault();stepTrack(x,-1)};
+ }
  song.onloadedmetadata=()=>{if(playing!==x)return;
   x.duration=song.duration;
   const pos=state.pos[x.id];if(pos>0&&pos<song.duration-1)song.currentTime=pos;
@@ -301,7 +320,7 @@ function sound(x){
  };
  song.onplay=()=>{if(playing===x){mark(x);pauseIcon(false)}};
  song.onpause=()=>{if(playing===x)pauseIcon(true)};
- song.onended=()=>{state.pos[x.id]=0;save();pauseIcon(true);if(section==='home')draw()};
+ song.onended=()=>{state.pos[x.id]=0;save();pauseIcon(true);if(x.type==='music'&&stepTrack(x,1,false))return;if(section==='home')draw()};
  song.src=x.src;song.playbackRate=speed;
  song.play().catch(()=>{if(playing===x){stop();notice('Không phát được âm thanh. Thử tệp MP3 hoặc WAV.')}});
 }
@@ -327,7 +346,15 @@ function launch(x){
    const frame=document.createElement('iframe');frame.title=x.title;frame.src=url+'/preview';frame.allow='autoplay; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='no-referrer';$('embed').replaceWith(frame);$('previewDrive').hidden=true;mark(x)
   };
   modal.querySelector('a').onclick=()=>mark(x);
-  if(['music','audio'].includes(x.type))$('previewDrive').click();
+  if(['music','audio'].includes(x.type)){
+    $('previewDrive').click();
+    const controls=modal.querySelector('.actions');
+    for(const [label,fn] of [['Tải lại nếu đứng 0:00',()=>launch(x)],['‹ Bài trước',()=>stepTrack(x,-1)],['Bài tiếp ›',()=>stepTrack(x,1)]]){
+      if(!label.startsWith('Tải')&&queueFor(x).length<2)continue;
+      const b=document.createElement('button');b.className='btn ghost';b.textContent=label;b.onclick=fn;controls.append(b);
+    }
+    const hint=document.createElement('p');hint.textContent='Nhấn ▶ trong khung Drive để nghe. Lưu bằng nút tim để chuyển bài trong danh sách đã lưu.';controls.before(hint);
+  }
  }else if(x.type==='film')movie(x);
  else if(x.type==='music'||x.type==='audio'&&x.src)sound(x);
  else if(x.type==='audio')show(x.title,`<div class="dialogArt">${image(x.pic)}</div><p>${clean(x.chapters[0][1].slice(0,151))}…</p><p>Giọng đọc tiếng Việt phụ thuộc thiết bị. Dịch vụ giọng đọc của trình duyệt có thể xử lý văn bản trực tuyến.</p><div class="actions">${btn('Nghe truyện',`data-speak="${x.id}"`,icon('audio',17)+'Nghe ngay')}${btn('Đọc chữ',`data-read="${x.id}"`,icon('book',17)+'Đọc chữ','btn ghost')}${heart(x.id)}</div>`);

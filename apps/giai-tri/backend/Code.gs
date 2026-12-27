@@ -155,7 +155,7 @@ function dangNhap_(p) {
   for(const field of ['vip_access','family_access','ai_prompt','create_video','ai_video','image_prompt','qr_code','kiem_quy','tinh_tra_gop','app_order']) {
     user[field]=u[field]??u.permissions?.[field];
   }
-  return {ok:true,mediaToken:token,user};
+  return {ok:true,mediaToken:token,user:login.token?u:user,token:login.token};
 }
 function doPost(e) {
   try {

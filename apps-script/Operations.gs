@@ -23,7 +23,7 @@ function saoLuuThienKim(){
  p.setProperty('TK_LAST_BACKUP',day);
 }
 function dashboard_(props){
- const ss=SpreadsheetApp.openById(accountSheetId_()),[head,...rows]=ss.getSheetByName(USER_SHEET_NAME).getDisplayValues();
+ const ss=SpreadsheetApp.openById(accountSheetId_()),[head,...rows]=ss.getSheetByName(USER_SHEET_NAME).getDataRange().getDisplayValues();
  const h=head.map(x=>x.trim().toLowerCase()),users=rows.filter(r=>r[h.indexOf('username')]?.trim());
  const log=ss.getSheetByName(AUDIT_SHEET_NAME),n=log?Math.max(0,log.getLastRow()-1):0;
  const events=n?log.getRange(Math.max(2,n-998),1,Math.min(1000,n),3).getValues():[];

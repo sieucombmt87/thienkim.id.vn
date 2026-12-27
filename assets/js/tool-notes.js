@@ -186,11 +186,14 @@ function tkNotes(user, apps, catalog, launch) {
     try { await navigator.clipboard.writeText(text); status("Đã sao chép."); return true; }
     catch { status("Trình duyệt chặn sao chép. Hãy chọn và sao chép nội dung bằng tay."); return false; }
   }
+  el("noteView").onchange = el("noteQuery").oninput = render;
   function render() {
+    const view=el("noteView").value, q=el("noteQuery").value.trim().toLowerCase();
+    const visible=notes.filter(n=>(!view||(view==="todo"?!n.done:n.kind===view))&&n.text.toLowerCase().includes(q));
     const pending = notes.filter(n => !n.done).length;
     el("quick").textContent = "＋ Ghi nhanh" + (pending ? " (" + pending + ")" : "");
     el("inboxTitle").textContent = "Ghi chú đã lưu · " + pending + " cần xử lý";
-    el("inbox").replaceChildren(...notes.slice().sort((a,b)=>Number(a.done)-Number(b.done)).map(n => {
+    el("inbox").replaceChildren(...visible.slice().sort((a,b)=>Number(a.done)-Number(b.done)).map(n => {
       const article = document.createElement("article");
       article.className = "note";
       const meta = document.createElement("small");
@@ -206,6 +209,11 @@ function tkNotes(user, apps, catalog, launch) {
         b.onclick = onClick;
         actions.append(b);
       }
+      if(n.kind==="idea")button("Lập kế hoạch với AI",()=>{
+        if(box.value.trim()&&!confirm("Dùng ý tưởng này thay cho bản nháp hiện tại?"))return;
+        editing=null;manual=find(n.key)?.key||"";kind.value="work";box.value=n.text;input();
+        el("aiTask").value="plan";assistant.open();
+      });
       button("Sửa / chuyển app", () => {
         if (box.value && !confirm("Thay bản nháp hiện tại bằng ghi chú này?")) return;
         editing = n.id;
