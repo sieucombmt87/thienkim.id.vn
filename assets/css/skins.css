@@ -120,3 +120,52 @@ html[data-skin] .universe .logo{margin-right:auto}
  html[data-skin] [data-kim-tool] :is(input,select,button):focus-visible{outline:3px solid var(--ks-alt);outline-offset:2px}
  html[data-skin] [data-kim-tool] :is(.card,.panel){border-top:2px solid var(--ks-alt)}
 }
+#skinNotice{position:fixed;inset:auto 50% max(24px,env(safe-area-inset-bottom)) auto;transform:translateX(50%);width:max-content;max-width:90vw;z-index:900;padding:12px 20px;border-radius:30px;background:var(--ks-ink);color:var(--ks-card);box-shadow:0 8px 28px #05071b29;font:600 14px/1.45 system-ui;pointer-events:none}
+#skinNotice[hidden]{display:none}
+html[data-skin] body :is(a.back-link,a.back-link:active,a.back-link:hover,a.back-link:visited){background:none!important;box-shadow:none!important;border:none!important;text-decoration:none}
+html[data-skin] body.login-page .back-link{text-shadow:0 0 10px var(--ks-card)}
+#skinBox{width:min(820px,94vw);padding:clamp(16px,3vw,30px)}
+#skinBox div{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#skinBox button[data-choice]{position:relative;box-shadow:none;border-radius:16px}
+#skinBox [aria-pressed=true]::after{content:"✓";position:absolute;top:8px;right:8px;width:26px;line-height:26px;border-radius:50%;color:var(--ks-card);background:var(--ks-ink)}
+#skinBox [aria-pressed=true] span:before{content:none}
+#skinBox img{aspect-ratio:2.1;object-position:65% 46%}
+#skinBox p:empty{display:none}
+html[data-skin]:not([data-skin=portal]) .universe .copy{padding:0;backdrop-filter:none;background:none}
+html[data-skin]:not([data-skin=portal]) .universe:before{background:linear-gradient(var(--ks-bg),transparent 20%,transparent 61%,var(--ks-bg) 99%),linear-gradient(90deg,var(--ks-bg) 3%,var(--ks-glass) 32%,transparent 64%),var(--ks-art) 66% center/cover}
+html[data-skin] .universe form{border-radius:36px!important}
+html[data-skin] .tools .hero>div:first-child{background:none!important;backdrop-filter:none!important;padding:0!important}
+html[data-skin]:not([data-skin=portal]) .tools:before{background:linear-gradient(var(--ks-bg),transparent 20%,transparent 47%,var(--ks-bg) 95%),linear-gradient(90deg,var(--ks-bg) 5%,var(--ks-glass) 35%,transparent 74%),var(--ks-art) 65% center/cover}
+html[data-skin] .kim-admin :is(#adminMenu>p,main>p){background:none;padding:0}
+html[data-skin] .kim-admin .grid a{border-top:1px solid var(--ks-edge)!important}
+@media(max-width:900px){
+ html[data-skin]:not([data-skin=portal]) .universe:before{background:linear-gradient(var(--ks-bg) 0%,transparent 21%,transparent 44%,var(--ks-bg) 74%),var(--ks-art) 68% center/cover}
+ html[data-skin]:not([data-skin=portal]) .tools:before{background:linear-gradient(var(--ks-bg),transparent 24%,transparent 36%,var(--ks-bg) 64%),var(--ks-art) 67% center/cover}
+ html[data-skin]:not([data-skin=portal]) .tools .hero{padding-top:215px}
+}
+@media(max-width:550px){#skinBox div{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+@media(prefers-reduced-motion:no-preference){
+ #skinBox[open],#skinBox [data-choice],.universe .copy,.kim-admin .grid a,.tools #cards a{animation:tkIn .45s both}
+ #skinBox [data-choice]:nth-child(3n+2),.kim-admin .grid a:nth-child(3n+2),.tools #cards a:nth-child(3n+2){animation-delay:.06s}
+ #skinBox [data-choice]:nth-child(3n),.kim-admin .grid a:nth-child(3n),.tools #cards a:nth-child(3n){animation-delay:.12s}
+ @keyframes tkIn{from{opacity:0;translate:0 9px}to{opacity:1;translate:0 0}}
+ #skinBox img{transition:transform .45s}
+ #skinBox button:hover img{transform:scale(1.06)}
+ .universe:before,.tools:before{animation:tkLight 11s ease-in-out infinite alternate}
+ @keyframes tkLight{from{filter:brightness(.98)}to{filter:brightness(1.04) saturate(1.07)}}
+}
+html[data-skin]:not([data-skin=portal]) body.universe .intro .copy{background:transparent!important;backdrop-filter:none!important;padding:0!important}
+html[data-skin] body.kim-admin{background:var(--ks-bg)!important;isolation:isolate}
+html[data-skin] body.kim-admin:before{content:'';position:absolute;inset:0 0 auto;z-index:-1;height:clamp(430px,43vw,680px);background:linear-gradient(transparent 17%,var(--ks-bg) 100%),linear-gradient(90deg,var(--ks-bg) 6%,var(--ks-glass) 33%,transparent 82%),var(--ks-art) 64% 43%/cover}
+html[data-skin] .kim-admin #scope{max-width:60ch;color:var(--ks-ink);font-size:15px;line-height:1.6}
+@media(max-width:820px){
+ html[data-skin] body.kim-admin:before{background:linear-gradient(transparent 0%,var(--ks-bg) 78%),linear-gradient(90deg,var(--ks-bg) 2%,var(--ks-glass) 49%,transparent 100%),var(--ks-art) 70% 35%/cover}
+ html[data-skin] body.kim-admin #scope{font-size:14px;background:var(--ks-glass);border-radius:14px;padding:12px 14px;backdrop-filter:blur(12px)}
+}
+@media(max-width:900px){
+ html[data-skin]:not([data-skin=portal]) .universe:before{background:linear-gradient(var(--ks-bg),transparent 23%,transparent 45%,var(--ks-bg) 72%),var(--ks-art) 67% 48%/cover}
+}
+html[data-skin] .login-page #buildVersion{display:none}
+html[data-skin] .login-page #skinOpen{background:var(--ks-card)!important;color:var(--ks-ink)!important}
+html[data-skin] body.kim-admin #dashGrid a{border:1px solid var(--ks-edge)!important}
+html[data-skin] .tools .hero h1,html[data-skin] .kim-admin h1{font-weight:650}

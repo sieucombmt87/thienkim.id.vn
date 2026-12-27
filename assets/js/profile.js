@@ -41,6 +41,7 @@ async function loadData(){
     .sort((a,b) => String(b.date || "").localeCompare(String(a.date || "")));
 }
 
+function escapePost(x){const span=document.createElement("span");span.textContent=x||"";return span.innerHTML.replaceAll('"',"&quot;")}
 function normalizePost(post){
   const date = post.date || `${post.year || TK_CURRENT_YEAR}-${String(post.month || 1).padStart(2,"0")}-01`;
   const parts = String(date).split("-");
@@ -50,8 +51,8 @@ function normalizePost(post){
 }
 
 function asset(path){
-  if(!path) return "../assets/images/ui/admin-star.png";
-  if(path.startsWith("http") || path.startsWith("../")) return path;
+  if(typeof path!=="string"||/["<>]/.test(path)||!path) return "../assets/images/ui/admin-star.png";
+  if(path.startsWith("data:image/") || path.startsWith("http") || path.startsWith("../")) return path;
   return "../" + path;
 }
 
@@ -61,10 +62,9 @@ function renderInfo(){
   if($("profileName")) $("profileName").textContent = TK_PROFILE.name || "Thiên Kim";
   if($("profileSubtitle")) $("profileSubtitle").textContent = TK_PROFILE.subtitle || "Một vũ trụ nhỏ đầy sắc màu.";
   if($("profileIntro")) $("profileIntro").textContent = TK_PROFILE.intro || "Hành trình trưởng thành được lưu lại theo từng năm, từng tháng.";
-  if($("profileAvatar")) $("profileAvatar").src = asset(TK_PROFILE.avatar);
-  if($("profileQr")) $("profileQr").src = asset(TK_PROFILE.qr_contact);
+
   if($("profileSocials")){
-    $("profileSocials").innerHTML = (TK_PROFILE.social_links || []).map(item => `<a href="${item.url || "#"}" target="_blank">${item.label || "Link"}</a>`).join("");
+    $("profileSocials").innerHTML = (TK_PROFILE.social_links || []).filter(item=>/^(https:\/\/|mailto:)/.test(item.url)).map(item => `<a href="${item.url || "#"}" target="_blank">${item.label || "Link"}</a>`).join("");
   }
 }
 
@@ -115,23 +115,7 @@ function renderAll(){
   renderAchievements();
   renderGoals();
   renderGallery();
-}
-
-function yearRange(){
-  const years = [];
-  for(let year = TK_CURRENT_YEAR; year >= TK_START_YEAR; year--) years.push(year);
-  return years;
-}
-
-function postsFor(year, month){
-  return TK_POSTS.filter(post => Number(post.year) === Number(year) && Number(post.month) === Number(month));
-}
-
-function randomFrom(list){ return list && list.length ? list[Math.floor(Math.random() * list.length)] : ""; }
-
-function monthImage(year, month){
-  const imgs = postsFor(year, month).flatMap(post => post.images && post.images.length ? post.images : (post.cover_image ? [post.cover_image] : []));
-  return randomFrom(imgs.slice(0, 5));
+  window.dispatchEvent(new Event("profile-filter"));
 }
 
 function monthLabel(month){ return `Tháng ${String(month).padStart(2,"0")}`; }
@@ -139,18 +123,31 @@ function monthLabel(month){ return `Tháng ${String(month).padStart(2,"0")}`; }
 function renderMemoryWall(){
   const box = $("memoryWall");
   if(!box) return;
-  const years = yearRange().filter(year => TK_FILTER.year === "all" || String(year) === String(TK_FILTER.year));
-  box.innerHTML = years.map(year => {
-    const months = TK_MONTHS.map(Number).filter(month => TK_FILTER.month === "all" || String(month) === String(TK_FILTER.month));
-    return `<section class="memory-year"><div class="memory-year-head"><h3>${year}</h3><span>${year === TK_CURRENT_YEAR ? "Hiện tại" : "Ký ức"}</span></div><div class="memory-month-grid">${months.map(month => renderMonthCard(year, month)).join("")}</div></section>`;
-  }).join("");
-}
-
-function renderMonthCard(year, month){
-  const posts = postsFor(year, month);
-  const img = monthImage(year, month);
-  const count = posts.reduce((sum, post) => sum + Math.max(1, (post.images || []).length), 0);
-  return `<article class="memory-month-card ${posts.length ? "has-memory" : "is-empty"}"><div class="memory-thumb">${img ? `<img src="${asset(img)}" alt="${year} ${monthLabel(month)}">` : `<span>✦</span>`}</div><div class="memory-month-info"><b>${monthLabel(month)}</b><em>${count ? `${count} ảnh/kỷ niệm` : "Chưa cập nhật"}</em></div></article>`;
+  const grouped=new Map();
+  for(const post of filtered()){
+    const label=monthLabel(post.month)+' · '+post.year;
+    if(!grouped.has(label))grouped.set(label,new Map());
+    const images=grouped.get(label);
+    for(const path of post.images)if(path)images.set(path,post.title);
+  }
+  box.replaceChildren();
+  for(const [label,images] of grouped){
+    if(!images.size)continue;
+    const section=document.createElement('section');
+    const h=document.createElement('h3'),grid=document.createElement('div');
+    h.textContent=label;
+    grid.className='photo-strip';
+    for(const [path,title] of images){
+      const img=new Image(),button=document.createElement('button');
+      img.alt=title||'Xem kỷ niệm';img.src=asset(path);img.loading='lazy';
+      button.dataset.lightbox=img.src;
+      button.append(img);
+      const caption=document.createElement('span');
+      caption.textContent=title||label;button.append(caption);grid.append(button)
+    }
+    section.append(h,grid);box.append(section)
+  }
+  if(!box.childElementCount)box.textContent='Chưa có ảnh trong khoảng thời gian này. Chọn tháng khác hoặc đặt lại bộ lọc.';
 }
 
 function renderTimeline(){
@@ -164,6 +161,7 @@ function renderTimeline(){
 }
 
 function renderPostCard(post){
+  post={...post,title:escapePost(post.title),content:escapePost(post.content)};
   return `<article class="profile-post-card">${post.cover_image ? `<img src="${asset(post.cover_image)}" alt="${post.title || ""}" data-lightbox="${asset(post.cover_image)}">` : ""}<div><span>${String(post.date || "").split("-").reverse().join("/")}</span><h4>${post.title || "Kỷ niệm"}</h4><p>${post.content || ""}</p></div></article>`;
 }
 
@@ -192,6 +190,7 @@ function setupLightbox(){
   const lightbox = $("profileLightbox");
   const image = $("lightboxImage");
   const close = $("closeLightbox");
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')lightbox.classList.add('hidden')});
   document.addEventListener("click", event => {
     const target = event.target.closest("[data-lightbox]");
     if(!target || !lightbox || !image) return;

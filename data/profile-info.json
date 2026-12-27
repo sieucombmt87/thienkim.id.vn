@@ -1,9 +1,8 @@
 {
   "name": "Thiên Kim",
-  "subtitle": "Một vũ trụ nhỏ đầy sắc màu, học hỏi và tỏa sáng mỗi ngày.",
-  "avatar": "assets/images/ui/admin-star.png",
-  "intro": "Flex Profile lưu lại hành trình, mục tiêu, thành tích, hình ảnh và các cột mốc đáng nhớ theo từng năm/tháng.",
-  "qr_contact": "assets/images/ui/admin-star.png",
+  "subtitle": "Từng chút một, mình lớn lên.",
+  "avatar": "assets/images/kim-192.png",
+  "intro": "Góc nhỏ lưu lại những lần đầu tiên, những điều mình học được và cả những ngày bình thường bên gia đình.",
   "social_links": [
     {
       "label": "Facebook",

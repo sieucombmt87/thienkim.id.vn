@@ -3,10 +3,27 @@
  const owner=()=>window.getSavedUser?.()?.username;
  const namespace=()=>owner()?'user:'+owner():'guest';
  const scope=namespace();
- $('album').innerHTML=`<button id="addPhotos" type="button">＋ Thêm ảnh</button>
+ $('album').innerHTML=`<div class="album-tools"><button id="addPhotos" type="button">＋ Thêm ảnh</button>
  <input hidden type="file" multiple accept="image/jpeg,image/png,image/webp" id="photos">
- <p>Chọn một hoặc nhiều ảnh JPG, PNG, WebP. Ảnh chỉ lưu trong trình duyệt này, người dùng chung máy có thể xem. Hãy giữ bản gốc vì xóa dữ liệu trình duyệt sẽ làm mất album.</p>
+ <p>Chọn ảnh từ điện thoại hoặc máy tính. Ảnh lưu trong trình duyệt này, người dùng chung máy có thể xem.</p></div>
  <p role="status" id="albumStatus"></p><div id="albumGrid"></div>`;
+  const gallery=$('memoryWall'),album=$('album');
+ const bar=document.createElement('div');
+ bar.id='wallModes';
+ album.before(bar);
+
+ const parts=[[album,'Ảnh trên máy'],[gallery,'Theo tháng']];
+ function show(node){
+  for(const [el] of parts)el.hidden=el!==node;
+  for(const b of bar.children)b.setAttribute('aria-pressed',String(b.dataset.target===node.id));
+
+ }
+ for(const [el,title] of parts){
+  const b=document.createElement('button');b.textContent=title;b.dataset.target=el.id;b.onclick=()=>show(el);bar.append(b)
+ }
+ show(album);
+
+
  const viewer=document.createElement('dialog');
  viewer.id='albumViewer';viewer.setAttribute('aria-label','Xem ảnh');
  viewer.innerHTML='<button id="hidePicture">Đóng</button> <a id="downloadPhoto">Tải ảnh</a> <button id="removePhoto">Xóa ảnh</button><img alt=""><p></p>';

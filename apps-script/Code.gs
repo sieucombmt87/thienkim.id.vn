@@ -64,6 +64,7 @@ function handleRequest_(e) {
     if (!e || !e.postData) {
       return json_({ ok: false, error: 'Yêu cầu POST.' });
     }
+    if (['skin_get','skin_set','wall_list','wall_image','wall_add'].includes(action)) return json_(personalRequest_(action,params));
     if (['tool_catalog','tool_save','tool_ai','tool_stats','tool_open','tool_notes'].includes(action)) return toolRequest_(action, params);
     if (action === 'login') return login_(params);
     if (action === 'logout') {
@@ -866,4 +867,74 @@ function toolAI_(props, params) {
   const draft = JSON.parse(part.text);
   if (!keys.includes(draft.key) || typeof draft.text !== 'string' || !draft.text.trim() || draft.text.length > 4000) return unavailable;
   return {ok:true,key:draft.key,text:draft.text};
+}
+
+// Account settings are kept outside the public tool catalog.
+const TK_SKINS_ = ['portal','suong','hoa','moc','cucquang','lam','ngoc','keo','nhung','sac','nhatthuc'];
+
+function personalRequest_(action,p) {
+  const user = sessionUser_(p.token);
+  if (!user || p.owner !== user.username) return {ok:false,error:'Hãy đăng nhập lại để đồng bộ.'};
+  if (action === 'skin_get' || action === 'skin_set') {
+    const props=PropertiesService.getScriptProperties();
+    const key='skin.'+encodeURIComponent(normalizeUsername_(user.username).toLowerCase());
+    if (action==='skin_get') return {ok:true,skin:props.getProperty(key)||''};
+    if (!TK_SKINS_.includes(p.skin)) return {ok:false,error:'Giao diện không hợp lệ.'};
+    props.setProperty(key,p.skin);
+    return {ok:true,skin:p.skin};
+  }
+  if (!user.capabilities.admin) return {ok:false,error:'Chỉ Admin được mở album Drive.'};
+  if (PropertiesService.getScriptProperties().getProperty('TK_WALL_ENABLED')!=='yes') return {ok:false,error:'Album Drive chưa bật.'};
+  try {
+    const folder=DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('TK_ALBUM_FOLDER'));
+    if (folder.isTrashed()) throw Error('folder');
+    const shared=folder.getSharingAccess()!==DriveApp.Access.PRIVATE;
+    if (action==='wall_list') {
+      const start=Number.isSafeInteger(p.start)&&p.start>=0?p.start:0;
+      const files=folder.getFiles(), rows=[];
+      while(files.hasNext()){
+        const f=files.next(),name=f.getName();
+        if(!/^TK-[0-9a-f-]{36}\.jpg$/.test(name)||f.getMimeType()!=='image/jpeg'||f.getSize()>4000000)continue;
+        const at=f.getDateCreated().getTime();
+        const d=Utilities.formatDate(new Date(at),'Asia/Ho_Chi_Minh','yyyy-M');
+        if(p.year && p.year!=='all' && d.split('-')[0]!==String(p.year)) continue;
+        if(p.month && p.month!=='all' && d.split('-')[1]!==String(p.month)) continue;
+        rows.push({name,at,f});
+      }
+      rows.sort((a,b)=>b.at-a.at || a.name.localeCompare(b.name));
+      const items=rows.slice(start,start+9).map(({name,at,f})=>{
+        let thumb='';
+        try{
+          const blob=f.getThumbnail();
+          if(blob && /^image\/(jpeg|png)$/.test(blob.getContentType()) && blob.getBytes().length<=150000)
+            thumb='data:'+blob.getContentType()+';base64,'+Utilities.base64Encode(blob.getBytes());
+        }catch(_){}
+        return {name,at,thumb};
+      });
+      return {ok:true,items,total:rows.length,shared};
+    }
+    if(action==='wall_image' && /^TK-[0-9a-f-]{36}\.jpg$/.test(p.name)){
+      const list=folder.getFilesByName(p.name);
+      if(list.hasNext()){
+        const f=list.next();
+        if(f.getMimeType()==='image/jpeg' && f.getSize()<=4000000)
+          return {ok:true,image:Utilities.base64Encode(f.getBlob().getBytes())};
+      }
+      return {ok:false,error:'Ảnh không còn trong thư mục.'};
+    }
+    if(action!=='wall_add'||!(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(p.id))||
+       typeof p.data!=='string'||p.data.length>5333336||!p.data.startsWith('/9j/'))
+      return {ok:false,error:'Cần ảnh JPEG dưới 4 MB.'};
+    if(shared && p.acceptLink!==true)return {ok:false,error:'Quyền chia sẻ đã thay đổi. Hãy tải lại album.'};
+    const bytes=Utilities.base64Decode(p.data);
+    if(bytes.length<100||bytes.length>4000000||bytes[bytes.length-2]!==-1||bytes[bytes.length-1]!==-39)
+      return {ok:false,error:'Ảnh không hợp lệ.'};
+    const name='TK-'+p.id+'.jpg';
+    const lock=LockService.getScriptLock();
+    lock.waitLock(6000);
+    try{
+      if(!folder.getFilesByName(name).hasNext())folder.createFile(Utilities.newBlob(bytes,'image/jpeg',name));
+      return {ok:true,name};
+    }finally{lock.releaseLock()}
+  }catch(_){return {ok:false,error:'Chưa truy cập được thư mục Flex-ThienKim. Kiểm tra quyền Drive hoặc thử lại.'}}
 }
