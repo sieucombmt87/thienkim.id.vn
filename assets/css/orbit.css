@@ -9,7 +9,7 @@
 .universe .logo{font-size:21px;font-weight:750;color:white;gap:10px}
 .universe i{font:normal 30px system-ui;color:#8ff8df}
 .universe .pill{padding:10px 19px;border:1px solid #ffffff44;border-radius:30px}
-.universe .hidden,#logoutBtn:not(.hidden)~#enter,.universe header:has(#logoutBtn:not(.hidden)) #enter{display:none}
+.universe .hidden,.universe [hidden]{display:none}
 .intro{position:relative;padding:clamp(48px,7vw,100px) 0;isolation:isolate}
 .copy{width:50%}
 .eyebrow{font-size:12px;letter-spacing:.22em;color:#8ff8df;font-weight:700}

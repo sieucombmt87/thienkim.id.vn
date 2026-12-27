@@ -23,9 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    const username = String(user.username || "").toLowerCase();
-    if(String(user.role || "").toLowerCase() === "admin") document.body.classList.add("role-admin");
-    if(username === "0947924444") document.body.classList.add("vault-enabled");
+    document.getElementById("enter").hidden = true;
   }
 
   if(logout){
@@ -43,20 +41,4 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  const routeMap = {
-    profile: "me/index.html",
-    learning: "apps/edu-lab/",
-    tools: "apps/index.html",
-    login: "login.html",
-    sales: "store/index.html"
-  };
-
-  document.querySelectorAll(".card-shell").forEach(card => {
-    card.addEventListener("click", () => {
-      const section = card.dataset.open;
-      const dest = card.dataset.url || routeMap[section] || "index.html";
-      console.log("[TK] Card click →", section, dest);
-      location.href = dest;
-    });
-  });
 });

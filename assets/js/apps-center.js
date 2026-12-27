@@ -84,6 +84,7 @@
       }));
       if (!list.length) el("cards").textContent = "Không có app phù hợp. Thử bỏ bộ lọc hoặc đổi từ khóa.";
     }
+    el("search").value = (new URLSearchParams(location.search).get("q") || "").slice(0,80);
     el("search").oninput = el("filter").onchange = render;
     render();
     const refreshTargets = tkNotes(user, apps.filter(a => tkAppAllowed(user,a)), catalog, (app,text) => launch(null, app, text));
