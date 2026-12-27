@@ -103,6 +103,23 @@
       const result = await tkToolRequest("tool_stats",{});
       if (result.ok && result.usage) {
         usage = result.usage;
+        if(result.dashboard){
+          const d=result.dashboard;
+          const panel=document.createElement('section');
+          panel.className='panel';
+          const h=document.createElement('h2');
+          h.textContent='Hoạt động hệ thống';
+          panel.append(h);
+          const stats=document.createElement('div');
+          stats.className='row';
+          for(const [name,value] of [['Tài khoản hoạt động',d.active+' / '+d.total],['Người đăng nhập 24 giờ',d.unique],['Tổng lượt mở app',Object.values(usage).reduce((n,x)=>n+x.count,0)],['Sao lưu gần nhất',d.backup||'Chưa có']]){
+            const b=document.createElement('b');
+            b.textContent=name+' · '+value;
+            stats.append(b);
+          }
+          panel.append(stats,document.createTextNode('Thống kê đăng nhập dựa trên tối đa 1.000 sự kiện gần nhất.'));
+          el('statsScope').before(panel);
+        }
         el("statsScope").textContent = "Lượt mở từ trang Ứng dụng của tài khoản đã đăng nhập trên các thiết bị, tính từ khi bật đồng bộ.";
       }
     }

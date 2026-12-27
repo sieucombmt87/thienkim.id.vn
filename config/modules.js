@@ -159,7 +159,7 @@ function tkCanAccess(module, user){
 }
 
 // Public HTML is a launcher. Privileged actions always re-check the server session.
-const TK_TOOL_REMOTE = false; // Enable only after the tools API has been deployed and verified.
+const TK_TOOL_REMOTE = true; // Authenticated writes require a server session.
 const TK_MODES = Object.freeze({public:"Công khai", member:"Đã đăng nhập", vip:"VIP hoặc được cấp", admin:"Chỉ Admin", off:"Tạm ẩn"});
 const TK_INPUTS = Object.freeze({"bao-cao":"content", "ai-prompt":"data", "ai-video":"shortDesc",
   "image-prompt":"imageNote", "qr-code":"createInput"});
