@@ -807,7 +807,11 @@ function toolRequest_(action, params) {
     }
     if (action === 'tool_stats' || action === 'tool_open') {
       const usage = JSON.parse(props.getProperty('TK_TOOL_STATS') || '{}');
-      if (action === 'tool_stats') return json_({ok:true, usage});
+      if (action === 'tool_stats') {
+        let dashboard=null;
+        try { dashboard=dashboard_(props); } catch (_) {}
+        return json_({ok:true, usage, dashboard});
+      }
       const key = params.key;
       if (!TOOL_KEYS_.includes(key) || !toolAllowed_(user, catalog.policy[key], key)) return json_(denied);
       usage[key] = {count:(usage[key]?.count || 0)+1,last_used:Date.now()};
