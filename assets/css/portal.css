@@ -2,8 +2,8 @@ body.login-page,body:not(.login-page)>header{background:radial-gradient(ellipse 
 .login-page .unified-login-panel{background:#151a31f5;border:1px solid #ffffff2b;border-radius:28px;box-shadow:0 30px 90px #06071e66}
 .login-page .login-submit{background:#8ff8df;color:#0a1024}
 header .brand span{color:#8ff8df}
-#cards article{border-radius:22px;transition:transform .18s,box-shadow .18s}
-#cards article:hover{transform:translateY(-3px);box-shadow:0 14px 30px #1a204014}
+#cards a{border-radius:22px;transition:transform .18s,box-shadow .18s}
+#cards a:hover{transform:translateY(-3px);box-shadow:0 14px 30px #1a204014}
 #search{border-radius:24px}
 :focus-visible{outline:3px solid #787cff;outline-offset:3px}
-@media(prefers-reduced-motion:reduce){#cards article:hover{transform:none}*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){#cards a:hover{transform:none}*,*::before,*::after{animation:none!important;transition:none!important}}
