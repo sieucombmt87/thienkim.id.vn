@@ -6,13 +6,14 @@
 <title>Thiên Kim Universe • Hồ sơ, ứng dụng và giải trí</title>
 <meta name="description" content="Khám phá Thiên Kim, tìm công cụ kiểm kê, kiểm quỹ và mở thư viện nhạc, truyện, phim.">
 <meta name="theme-color" content="#0a0d1c">
-<link rel="stylesheet" href="assets/css/orbit.css">
+<link rel="preload" href="assets/images/portal.webp" as="image">
 <script defer src="config/google-sheet.js?v=sync27"></script>
 <script defer src="assets/js/tk-auth.js?v=tools1"></script>
 <script defer src="assets/js/app.js?v=orbit1"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/images/tk-192.png">
 <script defer src="/assets/js/install.js"></script>
+<link rel="stylesheet" href="assets/css/sky.css">
 </head>
 <body class="universe">
 <header><a class="logo" href="./"><i>✦</i> Thiên Kim</a>
@@ -28,13 +29,13 @@
 <form action="apps/" role="search"><input type="search" name="q" aria-label="Tìm ứng dụng" placeholder="Tìm kiểm quỹ, kiểm kê…" maxlength="80"><button aria-label="Tìm ứng dụng">→</button></form>
 <div id="roleBadge" class="hidden"></div>
 </div>
-<div class="sky" aria-hidden="true"><div class="planet"></div><div class="ring"></div><div class="moon"></div><b>✦</b></div>
+<div class="clock"><time id="localClock"></time><span id="localDate"></span></div>
 </section>
 <section class="links" aria-label="Khám phá">
-<a href="me/"><i>◈</i><strong>Flex Profile Chủ Tịch</strong><small>Gặp gỡ Thiên Kim</small></a>
-<a href="apps/"><i>⊞</i><strong>Bảo Bối Mì Ăn Liền</strong><small>Mở bộ công cụ làm việc</small></a>
-<a href="apps/giai-tri/"><i>♫</i><strong>Góc giải trí</strong><small>Nhạc, truyện, audio và phim</small></a>
+<a href="me/"><i><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0"/></svg></i><strong>Flex Profile Chủ Tịch</strong><small>Gặp gỡ Thiên Kim</small></a>
+<a href="apps/"><i><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></i><strong>Bảo Bối Mì Ăn Liền</strong><small>Mở bộ công cụ làm việc</small></a>
+<a href="apps/giai-tri/"><i><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg></i><strong>Góc giải trí</strong><small>Nhạc, truyện, audio và phim</small></a>
 </section>
 </main>
 <footer><span>© Thiên Kim</span><button id="installApp" hidden>Cài app ↓</button><button id="adminStar">Quản trị ↗</button></footer>
-</body></html>
+<script src="assets/js/clock.js"></script></body></html>
