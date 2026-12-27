@@ -1,87 +1,37 @@
 <!doctype html>
 <html lang="vi">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>THIENKIM UNIVERSE</title>
-  <link rel="stylesheet" href="assets/css/style.css">
-  <script src="config/version.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thiên Kim Universe • Hồ sơ, ứng dụng và giải trí</title>
+<meta name="description" content="Khám phá Thiên Kim, tìm công cụ kiểm kê, kiểm quỹ và mở thư viện nhạc, truyện, phim.">
+<meta name="theme-color" content="#0a0d1c">
+<link rel="stylesheet" href="assets/css/orbit.css">
+<script defer src="config/google-sheet.js?v=relax3"></script>
+<script defer src="assets/js/tk-auth.js?v=tools1"></script>
+<script defer src="assets/js/app.js?v=orbit1"></script>
 </head>
-<body class="home-page">
-  <div class="galaxy-bg">
-    <div class="starfield layer-1"></div>
-    <div class="starfield layer-2"></div>
-    <div class="sparkles"></div>
-    <div class="cloud cloud-left"></div>
-    <div class="cloud cloud-right"></div>
-    <div class="cloud cloud-bottom"></div>
-  </div>
-
-  <header class="topbar">
-    <button class="star-gateway" id="adminStar" type="button" title="Cổng Admin ẩn" aria-label="Cổng Admin">
-      <img src="assets/images/ui/admin-star.png" alt="">
-    </button>
-    <button class="login-pill hidden" id="logoutBtn" type="button">↪ Đăng xuất</button>
-  </header>
-
-  <main class="page">
-    <section class="hero">
-      <div class="hero-line">
-        <span class="welcome-inline">♥ Welcome to ♡</span>
-        <div class="title-stack">
-          <h1>THIENKIM UNIVERSE</h1>
-          <p>1 HÀNH TRÌNH <span>•</span> VÔ VÀN GIÁ TRỊ! ♡</p>
-        </div>
-      </div>
-      <div id="roleBadge" class="role-badge hidden"></div>
-    </section>
-
-    <section class="domain-panel hidden-domains" id="domainPanel" aria-label="Hệ sinh thái Thiên Kim">
-      <a href="me/index.html">me</a>
-      <a href="apps/index.html">app</a>
-      <a href="vault/index.html" class="domain-vault">vault</a>
-      <a href="admin/index.html" class="domain-admin">admin</a>
-      <a href="crm/index.html" class="admin-only">crm</a>
-      <a href="ai/index.html" class="admin-only">ai</a>
-      <a href="erp/index.html" class="admin-only">erp</a>
-      <a href="hr/index.html" class="admin-only">hr</a>
-      <a href="wiki/index.html" class="admin-only">wiki</a>
-    </section>
-
-    <section class="cards-stage" aria-label="Danh mục chính">
-      <article class="card-shell gold" data-open="profile">
-        <img src="assets/images/cards/card-1.png" alt="Flex Profile Chủ Tịch">
-        <button class="card-button orange">Khám phá ngay →</button>
-      </article>
-
-      <article class="card-shell vip" data-open="login">
-        <img src="assets/images/cards/card-3.png" alt="Cổng Đăng Nhập">
-        <button class="card-button gold-btn">Đăng nhập →</button>
-      </article>
-
-      <article class="card-shell tools" data-open="tools">
-        <img src="assets/images/cards/card-5.png" alt="Bảo Bối Mì Ăn Liền">
-        <button class="card-button purple-btn">Khám phá ngay →</button>
-      </article>
-    </section>
-
-    <section class="value-bar">
-      <div class="value-item"><img src="assets/images/icons/icon-1.png" alt=""><b>Kết nối</b><em>Cộng đồng tích cực</em></div>
-      <div class="value-item"><img src="assets/images/icons/icon-2.png" alt=""><b>Học hỏi</b><em>Kiến thức mỗi ngày</em></div>
-      <div class="value-item"><img src="assets/images/icons/icon-3.png" alt=""><b>Phát triển</b><em>Không ngừng nâng cấp</em></div>
-      <div class="value-item"><img src="assets/images/icons/icon-4.png" alt=""><b>Bứt phá</b><em>Khẳng định giá trị</em></div>
-      <div class="value-item"><img src="assets/images/icons/icon-5.png" alt=""><b>Tỏa sáng</b><em>Là phiên bản tốt nhất</em></div>
-    </section>
-  </main>
-
-  <script>
-  if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
-    document.write('<script src="config/local.js"><\/script>');
-  }
-</script>
-<script src="config/google-sheet.js?v=tools1"></script>
-  <script src="assets/js/tk-auth.js?v=tools1"></script>
-  <script src="assets/js/app.js?v=tools1"></script>
-  <script src="config/version.js"></script>
-</body>
-</html>
+<body class="universe">
+<header><a class="logo" href="./"><i>✦</i> Thiên Kim</a>
+<nav><a href="me/">Hồ sơ</a><a href="apps/">Ứng dụng</a><a href="apps/giai-tri/">Giải trí</a></nav>
+<a class="pill" id="enter" href="login.html">Đăng nhập ↗</a>
+<button class="pill hidden" id="logoutBtn">Đăng xuất</button></header>
+<main>
+<section class="intro">
+<div class="copy">
+<div class="eyebrow">✦ &nbsp; THIÊN KIM UNIVERSE</div>
+<h1>Thiên Kim<span>Universe</span></h1>
+<p>Từ kiểm kê đầu ca đến bản nhạc cuối ngày.<br>Bạn muốn bắt đầu từ đâu?</p>
+<form action="apps/" role="search"><input type="search" name="q" aria-label="Tìm ứng dụng" placeholder="Tìm kiểm quỹ, kiểm kê…" maxlength="80"><button aria-label="Tìm ứng dụng">→</button></form>
+<div id="roleBadge" class="hidden"></div>
+</div>
+<div class="sky" aria-hidden="true"><div class="planet"></div><div class="ring"></div><div class="moon"></div><b>✦</b></div>
+</section>
+<section class="links" aria-label="Khám phá">
+<a href="me/"><i>◈</i><strong>Flex Profile Chủ Tịch</strong><small>Gặp gỡ Thiên Kim</small></a>
+<a href="apps/"><i>⊞</i><strong>Bảo Bối Mì Ăn Liền</strong><small>Mở bộ công cụ làm việc</small></a>
+<a href="apps/giai-tri/"><i>♫</i><strong>Góc giải trí</strong><small>Nhạc, truyện, audio và phim</small></a>
+</section>
+</main>
+<footer>© Thiên Kim Universe<button id="adminStar">Quản trị ↗</button></footer>
+</body></html>
