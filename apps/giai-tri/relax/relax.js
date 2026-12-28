@@ -48,7 +48,32 @@ const basics=[
 
 
 let groups=[],library=[],temporary=[],index=new Map(),seenCloud=new Set();
-const storageKey='tk_relax_v1';let state={fav:[],recent:[],pos:{},size:19,docs:[]};
+// Historical v1 data has no account identity. Leave it in place without claiming it.
+const viewer=window.tkVerifiedViewer;
+const storageKey='tk_relax_v2:'+(viewer?'user:'+viewer:'guest');
+const resumeKey=viewer?'tk.continue.'+viewer:null;
+let pending=null;
+if(resumeKey&&new URLSearchParams(location.search).get('resume')==='1'){
+ try{pending=JSON.parse(localStorage.getItem(resumeKey))}catch{}
+ if(pending?.done)pending=null
+}
+function remember(x,done=false){
+ if(!resumeKey||temporary.includes(x)||getSavedUser()?.username!==viewer)return;
+ const record={id:x.id,title:x.file?'':state.docs.includes(x)?'Truyện đã lưu':x.title.slice(0,90),drive:!!x.file,read:!!x.chapters,pos:Math.floor(state.pos[x.id]||0),done};
+ try{localStorage.setItem(resumeKey,JSON.stringify(record))}catch{}
+}
+function resumeItem(){
+ if(!pending)return;
+ const x=index.get(pending.id);
+ if(!x)return;
+ pending=null;
+ history.replaceState(null,'',location.pathname+location.hash);
+ if(x.file)return launch(x);
+ if(x.chapters)return reader(x);
+ const position=stamp(state.pos[x.id]||0);
+ show(x.title,'<p>Tiếp tục từ '+position+'</p><div class="actions">'+btn('Phát tiếp','data-open="'+x.id+'"',icon('play',16)+'Phát tiếp')+'</div>')
+}
+let state={fav:[],recent:[],pos:{},size:19,docs:[]};
 try{Object.assign(state,JSON.parse(localStorage.getItem(storageKey)||'{}'))}catch{}
 function save(){try{localStorage.setItem(storageKey,JSON.stringify(state))}catch{notice('Bộ nhớ trình duyệt đã đầy. Thay đổi chỉ được giữ trong phiên này.')}}
 const pages=[['home','Khám phá','home'],['recent','Gần đây','history'],['fav','Đã lưu','heart'],['library','Thư viện','folder']];
@@ -150,7 +175,7 @@ function receiveCloud(event){
   folder=selected?groups.find(g=>g.name===selected)?.key||'':'';
   reindex();
   if(logout&&modal.open)dismiss();
-  draw();
+  draw();resumeItem();
  }
  for(const el of document.querySelectorAll('.driveState'))el.innerHTML=statusLine();
 }
@@ -206,6 +231,7 @@ function goto(p){
  if(p==='search')searchBox.focus();
 }
 function mark(x){
+ pending=null;remember(x);
  state.recent=[x.id,...state.recent.filter(id=>id!==x.id)].slice(0,80);save()
 }
 function show(title,body,cls=''){
@@ -229,14 +255,14 @@ const synth=window.speechSynthesis;
 function pageNo(x){return Math.min(x.chapters.length-1,Math.max(0,Math.floor(state.pos[x.id]||0)))}
 function reader(x,p=pageNo(x)){
  p=Math.max(0,Math.min(p,x.chapters.length-1));
- reading=x;mark(x);state.pos[x.id]=p;save();
+ reading=x;state.pos[x.id]=p;mark(x);
  const [heading,body]=x.chapters[p];
  show(x.title,`<div class="chips">${btn('Chữ nhỏ','data-size="-1"','A−','chip')}${btn('Chữ lớn','data-size="1"','A+','chip')}
  ${btn('Nghe chương này',`data-speak="${x.id}"`,icon('audio',17)+'Nghe','chip')}${heart(x.id)}</div>
  <select id="chapter" class="form" style="background:#efe2c9;border-color:#c5b7a4" aria-label="Mục lục">${x.chapters.map(([t],i)=>`<option value="${i}" ${i===p?'selected':''}>Chương ${i+1} · ${clean(t)}</option>`).join('')}</select>
  <h1>${clean(heading)}</h1><div id="readText" class="text" style="font-size:${state.size}px">${clean(body)}</div>
  <div class="actions">${p?btn('Chương trước',`data-chapter="${p-1}"`,icon('left',16)+'Trước','btn ghost'):''}
- ${p<x.chapters.length-1?btn('Chương tiếp',`data-chapter="${p+1}"`,'Chương tiếp'+icon('right',16)):btn('Đọc xong','data-close','Đọc xong')}</div>`,'reader');
+ ${p<x.chapters.length-1?btn('Chương tiếp',`data-chapter="${p+1}"`,'Chương tiếp'+icon('right',16)):btn('Đọc xong','data-close data-finished','Đọc xong')}</div>`,'reader');
  $('chapter').onchange=e=>reader(x,Number(e.target.value))
 }
 function stop(){
@@ -284,7 +310,7 @@ function speak(x){
  audioBar(x,true);
  const run=()=>{
   if(task!==speaking)return;
-  if(!parts.length){stop();notice('Đã đọc xong chương.');return}
+  if(!parts.length){if(chapter===x.chapters.length-1)remember(x,true);stop();notice('Đã đọc xong chương.');return}
   const u=new SpeechSynthesisUtterance(parts.shift());u.lang='vi-VN';if(vi)u.voice=vi;u.rate=.95;
   u.onerror=()=>{if(speaking===task)noVoice(x)};u.onend=run;synth.speak(u)
  };run();
@@ -310,26 +336,27 @@ function sound(x){
  }
  song.onloadedmetadata=()=>{if(playing!==x)return;
   x.duration=song.duration;
-  const pos=state.pos[x.id];if(pos>0&&pos<song.duration-1)song.currentTime=pos;
+  const pos=state.pos[x.id];if(pos>0&&pos<song.duration)song.currentTime=pos;
   $('seek').max=song.duration;$('end').textContent=stamp(song.duration)};
  let last=-1;
  song.ontimeupdate=()=>{
   if(playing!==x||!$('seek'))return;
   $('seek').value=song.currentTime;$('clock').textContent=stamp(song.currentTime);
-  const s=Math.floor(song.currentTime);if(s!==last){last=s;state.pos[x.id]=s;save()}
+  if(!song.readyState)return;
+  const s=Math.floor(song.currentTime);if(s!==last){last=s;state.pos[x.id]=s;save();if(state.recent[0]===x.id)remember(x,song.ended)}
  };
  song.onplay=()=>{if(playing===x){mark(x);pauseIcon(false)}};
  song.onpause=()=>{if(playing===x)pauseIcon(true)};
- song.onended=()=>{state.pos[x.id]=0;save();pauseIcon(true);if(x.type==='music'&&stepTrack(x,1,false))return;if(section==='home')draw()};
+ song.onended=()=>{state.pos[x.id]=0;save();if(state.recent[0]===x.id)remember(x,true);pauseIcon(true);if(x.type==='music'&&stepTrack(x,1,false))return;if(section==='home')draw()};
  song.src=x.src;song.playbackRate=speed;
  song.play().catch(()=>{if(playing===x){stop();notice('Không phát được âm thanh. Thử tệp MP3 hoặc WAV.')}});
 }
 function movie(x){
  stop();show(x.title,`<video controls playsinline preload="metadata" id="movie"></video><p id="vidInfo">${clean(x.by)} · ${x.ext?clean(x.ext):'12 giây'}</p>`,'view');
  const v=$('movie');v.src=x.src;
- v.onloadedmetadata=()=>{x.duration=v.duration;const t=state.pos[x.id];if(t&&t<v.duration-1)v.currentTime=t};
+ v.onloadedmetadata=()=>{x.duration=v.duration;const t=state.pos[x.id];if(t&&t<v.duration)v.currentTime=t};
  v.onplay=()=>mark(x);
- v.ontimeupdate=()=>{if(v.currentTime>0){state.pos[x.id]=v.ended?0:v.currentTime;save()}};
+ v.ontimeupdate=()=>{if(v.currentTime>0){state.pos[x.id]=v.ended?0:v.currentTime;save();remember(x,v.ended)}};
  v.onerror=()=>{$('vidInfo').textContent='Thiết bị không hỗ trợ định dạng này. Thử video MP4 khác.'};
  v.play().catch(()=>{});
 }
@@ -418,6 +445,7 @@ document.addEventListener('click',ev=>{
  if(d.jump&&playing)song.currentTime=Math.max(0,Math.min(song.duration||0,song.currentTime+Number(d.jump)));
  if('chapter'in d)reader(reading,Number(d.chapter));
  if(d.size){state.size=Math.min(32,Math.max(15,state.size+Number(d.size)));$('readText').style.fontSize=state.size+'px';save()}
+ if('finished'in d&&reading)remember(reading,true);
  if('close'in d)dismiss();
  if('settings'in d||el.id==='source')settings();
  if('add'in d||el.id==='add')add();
@@ -445,7 +473,9 @@ main.addEventListener('touchend',e=>{
 if(synth)synth.getVoices();
 window.addEventListener('pagehide',()=>{stop()});
 draw();
+resumeItem();
 const refreshCloud=observeLibrary(receiveCloud);
+if(pending)notice(pending.drive?'Tải danh sách đã lưu hoặc đăng nhập lại vào thư viện để mở tệp.':'Không tìm thấy mục này trên thiết bị.');
 
 }
 function startAfterCheck(){

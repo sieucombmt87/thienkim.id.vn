@@ -62,4 +62,26 @@ context.tkTrackAppUse("ai-video");
 assert.equal(context.tkGetSortedApps()[0].key,"ai-video");
 assert.equal(context.tkGetSortedApps()[0].count,7);
 assert.equal(context.tkGetSortedApps().find(a=>a.key==="ai-prompt").count,0);
+// Shared history is never promoted to a verified account.
+const viewerA={username:'a'},viewerB={username:'b'};
+assert.equal(Object.keys(context.tkReadUsage(viewerA)).length,0);
+context.tkTrackAppUse('kiem-quy',viewerA);
+assert.equal(context.tkReadUsage(viewerA)['kiem-quy'].count,1);
+assert.equal(context.tkReadUsage(viewerB)['kiem-quy'],undefined);
+assert.equal(context.tkReadUsage()['kiem-quy'],undefined);
+assert.equal(context.tkReadUsage({...viewerA,localOnly:true})['kiem-quy'],undefined);
+const afterRevoke=context.tkGetSortedApps({'kiem-quy':'off'},context.tkReadUsage(viewerA));
+assert.equal(afterRevoke[0].key,'kiem-quy');
+assert.equal(context.tkAppAllowed(viewerA,afterRevoke[0]),false);
+run(fs.readFileSync('assets/js/anniversary.js','utf8'));
+const today=new Date(2026,1,28,12);
+for(const [year,month,day,expected] of [[2025,1,28,true],[2026,1,28,false],[2025,1,27,false],[2024,1,29,false],[2025,2,28,false]]){
+ assert.equal(context.tkOnThisDay({when:+new Date(year,month,day,12)},today),expected);
+}
+run(fs.readFileSync('assets/js/letters.js','utf8'));
+for(const [title,bg,...story] of context.kimLetters){
+ assert.ok(title&&story.length===5&&story.every(Boolean));
+ assert.ok(fs.existsSync(bg==='portal'?'assets/images/portal.webp':'assets/skins/'+bg+'.webp'));
+}
+console.log("PASS: scoped usage, revocation, anniversaries and both endings of each letter.");
 console.log("PASS: "+tools.length+" tool modules, icons, note targets, server defaults, roles, logout and usage migration.");

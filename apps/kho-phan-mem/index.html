@@ -5,9 +5,9 @@
   <style>html[data-check-tools] body{visibility:hidden!important}</style>
   <script>document.documentElement.setAttribute("data-check-tools","")</script>
   <script defer src="../../config/google-sheet.js?v=sync27"></script>
-  <script defer src="../../config/modules.js?v=sync27"></script>
+  <script defer src="../../config/modules.js?v=return1"></script>
   <script defer src="../../assets/js/tk-auth.js?v=shared3"></script>
-  <script defer src="../../assets/js/tool-entry.js?v=shared3" data-tool="kho-phan-mem"></script>
+  <script defer src="../../assets/js/tool-entry.js?v=return1" data-tool="kho-phan-mem"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kho Phần Mềm - THIENKIM</title>
   <link rel="stylesheet" href="../../assets/css/style.css">
@@ -403,7 +403,7 @@
       display: none;
     }
   </style>
-<link rel="icon" href="/assets/images/kim-192.png"><link rel="stylesheet" href="/assets/css/skins.css?v=studio28"><script src="/assets/js/skins.js?v=studio28"></script>
+<link rel="icon" href="/assets/images/kim-192.png"><link rel="stylesheet" href="/assets/css/skins.css?v=return1"><script src="/assets/js/skins.js?v=return1"></script>
 </head>
 <body data-kim-tool>
   <div class="container">
@@ -421,8 +421,8 @@
       <div class="text">
         <div class="title">Cần cấu hình Google Drive</div>
         <p class="desc">
-          Để tải file lên Drive, bạn cần tạo Google Apps Script và cập nhật URL trong file 
-          <code>apps/kho-phan-mem/app.js</code>. 
+          Để tải file lên Drive, bạn cần tạo Google Apps Script và cập nhật URL trong file
+          <code>apps/kho-phan-mem/app.js</code>.
           <a href="#" onclick="showSetupGuide(); return false;">Xem hướng dẫn chi tiết →</a>
         </p>
       </div>
@@ -442,7 +442,7 @@
     <div class="tab-content active" id="tab-android">
       <div class="software-section">
         <h3 class="section-title"><span class="icon">🤖</span> Tải lên App Android</h3>
-        
+
         <div class="upload-zone admin-only" id="androidZone" onclick="document.getElementById('androidInput').click()">
           <input type="file" id="androidInput" accept=".apk,.xapk,.aab,.zip">
           <div class="upload-icon">📤</div>
@@ -485,7 +485,7 @@
     <div class="tab-content" id="tab-windows">
       <div class="software-section">
         <h3 class="section-title"><span class="icon">💻</span> Tải lên App Windows</h3>
-        
+
         <div class="upload-zone admin-only" id="windowsZone" onclick="document.getElementById('windowsInput').click()">
           <input type="file" id="windowsInput" accept=".exe,.msi,.zip,.rar,.7z">
           <div class="upload-icon">📤</div>

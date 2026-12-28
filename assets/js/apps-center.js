@@ -7,7 +7,7 @@
   const account = el("account");
   try {
     const [user, catalog] = await Promise.all([tkToolIdentity(), tkCatalog()]);
-    let apps = tkGetSortedApps(catalog.policy).filter(a => a.mode !== "off");
+    let apps = tkGetSortedApps(catalog.policy,tkReadUsage(user)).filter(a => a.mode !== "off");
     if (tkIsAppManager(user)) {
       el("manage").textContent = "Chỉnh quyền";
       el("manage").href = "../admin/app-manager.html";
@@ -46,7 +46,7 @@
         const result = await tkToolRequest("tool_open",{key:item.key});
         if (!result.ok) throw Error(result.error || "Hãy đăng nhập lại.");
       }
-      tkTrackAppUse(item.key);
+      if(!current || current.localOnly) tkTrackAppUse(item.key);
       location.assign(urlFor(item));
     }
     function render() {
@@ -96,7 +96,7 @@
         const latest = await tkCatalog();
         if (latest.revision !== catalog.revision || JSON.stringify(latest.policy) !== JSON.stringify(catalog.policy)) {
           Object.assign(catalog,latest);
-          apps = tkGetSortedApps(catalog.policy).filter(a => a.mode !== "off");
+          apps = tkGetSortedApps(catalog.policy,tkReadUsage(user)).filter(a => a.mode !== "off");
           render();
           refreshTargets(apps.filter(a => tkAppAllowed(user,a)));
         }
@@ -110,5 +110,5 @@
 })();
 window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 window.addEventListener("storage", e => {
-  if (!e.key || ["tk_user_session","tk_app_usage"].includes(e.key)) location.reload();
+  if (!e.key || ["tk_user_session","tk_app_usage"].includes(e.key)||e.key.startsWith("tk.usage.user:")) location.reload();
 });

@@ -9,12 +9,17 @@
 
 <script defer src="config/google-sheet.js?v=sync27"></script>
 <script defer src="assets/js/tk-auth.js?v=tools1"></script>
-<script defer src="assets/js/app.js?v=orbit1"></script>
+<script defer src="assets/js/app.js?v=return1"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/images/kim-192.png">
 <script defer src="/assets/js/install.js"></script>
 <link rel="stylesheet" href="assets/css/sky.css">
-<link rel="icon" href="/assets/images/kim-192.png"><link rel="stylesheet" href="/assets/css/skins.css?v=studio28"><script src="/assets/js/skins.js?v=studio28"></script>
+<link rel="icon" href="/assets/images/kim-192.png"><link rel="stylesheet" href="/assets/css/skins.css?v=return1"><script src="/assets/js/skins.js?v=return1"></script>
+<link rel="stylesheet" href="/assets/css/today.css?v=t1">
+<script defer src="/config/modules.js?v=return1"></script>
+<script defer src="/assets/js/anniversary.js"></script>
+<script defer src="/assets/js/letters.js"></script>
+<script defer src="/assets/js/today.js?v=t1"></script>
 </head>
 <body class="universe">
 <header><a class="logo" href="./"><img src="/assets/images/kim-192.png" width="38" height="38" style="border-radius:50%" alt=""> Thiên Kim</a>
@@ -22,20 +27,52 @@
 <a class="pill" id="enter" href="login.html">Đăng nhập ↗</a>
 <button class="pill hidden" id="logoutBtn">Đăng xuất</button></header>
 <main>
-<section class="intro">
-<div class="copy">
-<div class="eyebrow">✦ &nbsp; THIÊN KIM UNIVERSE</div>
-<h1>Thiên Kim<span>Universe</span></h1>
-<p>Từ kiểm kê đầu ca đến bản nhạc cuối ngày.<br>Bạn muốn bắt đầu từ đâu?</p>
-<form action="apps/" role="search"><input type="search" name="q" aria-label="Tìm ứng dụng" placeholder="Tìm kiểm quỹ, kiểm kê…" maxlength="80"><button aria-label="Tìm ứng dụng">→</button></form>
-<div id="roleBadge" class="hidden"></div>
-</div>
-<div class="clock"><time id="localClock"></time><span id="localDate"></span></div>
+<section class="intro" aria-labelledby="hello">
+ <div class="weather" aria-hidden="true"></div>
+ <button id="kim" aria-label="Chạm để xem lời nhắn của Thiên Kim"><img alt="" id="kimFace" fetchpriority="high"><span id="bubble" role="status" hidden></span></button>
+ <div class="copy">
+  <div class="eyebrow" id="dayLabel">THIÊN KIM UNIVERSE</div>
+  <h1 id="hello">Xin chào!</h1>
+  <p id="welcome">Hôm nay, mình cùng mở một lá thư nhé?</p>
+  <div class="cta">
+   <button id="openLetter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg><span>Thư hôm nay</span></button>
+   <button id="personal"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 7h10m6 0h4M2 17h4m6 0h10"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg>Góc riêng</button>
+  </div>
+  <div id="roleBadge" class="hidden"></div>
+ </div>
+ <div class="clock"><time id="localClock"></time><span id="localDate"></span></div>
 </section>
+<section id="moments" hidden aria-label="Dành cho bạn"></section>
+<div class="explore"><h2>Khám phá</h2>
+<form action="apps/" role="search"><input type="search" name="q" aria-label="Tìm ứng dụng" placeholder="Tìm ứng dụng…" maxlength="80"><button aria-label="Tìm ứng dụng"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button></form></div>
+<dialog id="letter" aria-labelledby="letterTitle" class="paper">
+ <button class="close" aria-label="Đóng">×</button><div id="letterScene"></div>
+ <div class="inside"><span class="overline" id="letterDate"></span><h2 id="letterTitle"></h2><p id="story"></p><div id="choices"></div><small id="footnote"></small></div>
+</dialog>
+<dialog id="space" aria-labelledby="spaceTitle" class="paper">
+ <button class="close" aria-label="Đóng">×</button>
+ <div class="inside">
+  <span class="overline">THIÊN KIM UNIVERSE</span><h2 id="spaceTitle">Góc riêng</h2>
+  <p id="privacy"></p>
+  <form id="custom">
+   <label>Gọi mình là<input name="nickname" placeholder="Tên thân mật" maxlength="24" autocomplete="off"></label>
+   <fieldset><legend>Sinh nhật · tùy chọn</legend><div class="dates"><select name="day" aria-label="Ngày sinh"></select><select name="month" aria-label="Tháng sinh"></select></div></fieldset>
+   <label>Kỷ niệm hằng năm<input name="occasion" maxlength="42" placeholder="Ví dụ, ngày cả nhà về nhà mới"></label>
+   <div class="dates"><select name="specialDay" aria-label="Ngày kỷ niệm"></select><select name="specialMonth" aria-label="Tháng kỷ niệm"></select></div>
+   <label id="pinLabel">Ghim ứng dụng<select name="pin"><option value="">Tự chọn theo thói quen</option></select></label>
+   <label class="check"><input type="checkbox" name="quiet"> Giảm chuyển động</label>
+   <label class="check"><input type="checkbox" name="privateHome"> Ẩn hoạt động cá nhân ở trang chủ</label>
+   <small role="status" id="customError"></small>
+   <button class="solid" type="submit">Lưu góc riêng</button>
+  </form>
+  <h3>Hộp thiệp đã giữ</h3><div id="collection"></div>
+ </div>
+</dialog>
+
 <section class="links" aria-label="Khám phá">
-<a href="me/"><i><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0"/></svg></i><strong>Flex Profile Chủ Tịch</strong><small>Gặp gỡ Thiên Kim</small></a>
+<a href="me/"><i><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0"/></svg></i><strong>Hồ sơ Thiên Kim</strong><small>Nhật ký và ảnh kỷ niệm</small></a>
 <a href="apps/"><i><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></i><strong>Bảo Bối Mì Ăn Liền</strong><small>Mở bộ công cụ làm việc</small></a>
-<a href="apps/giai-tri/"><i><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg></i><strong>Góc giải trí</strong><small>Nhạc, truyện, audio và phim</small></a>
+<a href="apps/giai-tri/"><i><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg></i><strong>Góc giải trí</strong><small>Nhạc, truyện và phim</small></a>
 </section>
 </main>
 <footer><a href="me/#memories">Memory Wall</a><span>© Thiên Kim</span><button id="installApp" hidden>Cài app ↓</button><button id="adminStar">Quản trị ↗</button></footer>

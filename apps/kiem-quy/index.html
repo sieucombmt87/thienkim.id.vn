@@ -5,9 +5,9 @@
   <style>html[data-check-tools] body{visibility:hidden!important}</style>
   <script>document.documentElement.setAttribute("data-check-tools","")</script>
   <script defer src="../../config/google-sheet.js?v=sync27"></script>
-  <script defer src="../../config/modules.js?v=sync27"></script>
+  <script defer src="../../config/modules.js?v=return1"></script>
   <script defer src="../../assets/js/tk-auth.js?v=shared3"></script>
-  <script defer src="../../assets/js/tool-entry.js?v=shared3" data-tool="kiem-quy"></script>
+  <script defer src="../../assets/js/tool-entry.js?v=return1" data-tool="kiem-quy"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
     <meta name="theme-color" content="#1565c0">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -981,7 +981,7 @@
             }
         }
     </style>
-<link rel="icon" href="/assets/images/kim-192.png"><link rel="stylesheet" href="/assets/css/skins.css?v=studio28"><script src="/assets/js/skins.js?v=studio28"></script>
+<link rel="icon" href="/assets/images/kim-192.png"><link rel="stylesheet" href="/assets/css/skins.css?v=return1"><script src="/assets/js/skins.js?v=return1"></script>
 </head>
 <body data-kim-tool>
     <div class="container">
@@ -1237,7 +1237,7 @@
         function calculate() {
             let total = 0;
             let filledCount = 0;
-            
+
             counts.forEach((count, i) => {
                 if (count > 0) {
                     total += count * denominations[i].value;
@@ -1246,7 +1246,7 @@
             });
 
             const diff = total - expectedValue;
-            
+
             // Update total amount
             document.getElementById('totalAmount').textContent = formatCurrency(total);
             document.getElementById('currencyText').textContent = numberToVietnameseText(total);
@@ -1262,7 +1262,7 @@
                 diffEl.textContent = sign + formatCurrency(diff);
                 diffRow.className = 'result-row diff-row diff-nonzero';
             }
-            
+
             // Update count badge
             document.getElementById('denomCount').textContent = `${filledCount} mục`;
         }
@@ -1421,7 +1421,7 @@
             const diff = total - expectedValue;
             const records = JSON.parse(localStorage.getItem('kimquy_history') || '[]');
             const now = new Date();
-            
+
             records.unshift({
                 id: Date.now(),
                 date: now.toISOString(),

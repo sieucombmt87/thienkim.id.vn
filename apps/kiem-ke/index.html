@@ -13,8 +13,8 @@
       if (!/^(?:[a-f0-9]{10}\.)?[a-f0-9]{32}$/.test(code) &&
           !(/^[a-f0-9]{12}$/.test(slip) && sessionStorage.getItem("tkInvite:" + slip))) {
         document.documentElement.setAttribute("data-check-tools","");
-        for (const src of ["config/google-sheet.js?v=sync27","config/modules.js?v=sync27",
-              "assets/js/tk-auth.js?v=shared3","assets/js/tool-entry.js?v=shared3"]) {
+        for (const src of ["config/google-sheet.js?v=sync27","config/modules.js?v=return1",
+              "assets/js/tk-auth.js?v=shared3","assets/js/tool-entry.js?v=return1"]) {
           const script = document.createElement("script");
           script.async = false;
           script.src = "../../"+src;
@@ -40,7 +40,7 @@
   <script defer src="stripes.js?v=own9"></script>
   <script defer src="camera.js?v=own9"></script>
   <script defer src="app.js?v=own9"></script>
-<link rel="icon" href="/assets/images/kim-192.png"><link rel="stylesheet" href="/assets/css/skins.css?v=studio28"><script src="/assets/js/skins.js?v=studio28"></script>
+<link rel="icon" href="/assets/images/kim-192.png"><link rel="stylesheet" href="/assets/css/skins.css?v=return1"><script src="/assets/js/skins.js?v=return1"></script>
 </head>
 <body data-kim-tool>
 <header><div class="wrap bar">

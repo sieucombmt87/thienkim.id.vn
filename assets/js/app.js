@@ -1,7 +1,6 @@
 document.addEventListener("DOMContentLoaded", () => {
   const user = typeof getSavedUser === "function" ? getSavedUser() : null;
   const logout = document.getElementById("logoutBtn");
-  const badge = document.getElementById("roleBadge");
   const adminStar = document.getElementById("adminStar");
 
   function canGoAdmin(u){
@@ -11,18 +10,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if(user){
     if(logout) logout.classList.remove("hidden");
-    if(badge){
-      const labels = (typeof ROLE_LABELS === "object" && ROLE_LABELS) || {};
-      const label = labels[user.role] || user.role || "User";
-      badge.textContent = `${label} • ${user.full_name || user.username}`;
-      badge.classList.remove("hidden");
-      if(canGoAdmin(user)){
-        badge.classList.add("admin-return-chip");
-        badge.title = "Quay lại trang Admin";
-        badge.addEventListener("click", () => location.href = "admin/index.html");
-      }
-    }
-
     document.getElementById("enter").hidden = true;
   }
 

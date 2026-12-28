@@ -106,3 +106,8 @@ html[data-skin] .profile-page .profile-v3-content{margin:0 auto!important;width:
 #album .album-tools{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
 #album .album-tools p{flex:1 1 240px;margin:0;max-width:55ch}
 @media(max-width:650px){#album .album-tools{gap:10px}}
+
+#album .album-tools label{display:flex;gap:10px;align-items:center;font-size:14px;flex-wrap:wrap}
+#album .album-tools input{min-width:0;width:auto;color-scheme:light;color:#1d2233;background:#fff}
+#wallModes{flex-wrap:wrap;gap:8px 18px}
+#wallModes button[hidden]{display:none!important}

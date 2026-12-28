@@ -2,10 +2,11 @@ let TK_PROFILE = {};
 let TK_POSTS = [];
 let TK_FILTER = { year: "all", month: "all" };
 
-const TK_START_YEAR = 2017;
+const TK_START_YEAR = 1900;
 const TK_CURRENT_YEAR = new Date().getFullYear();
 const TK_MONTHS = ["01","02","03","04","05","06","07","08","09","10","11","12"];
 
+window.tkProfileViewer = window.getSavedUser?.()?.username ? window.verifySession().catch(()=>null) : Promise.resolve(null);
 document.addEventListener("DOMContentLoaded", async () => {
   await loadData();
   renderInfo();
@@ -28,7 +29,7 @@ async function loadData(){
   let localPosts = [];
   try{ localPosts = JSON.parse(localStorage.getItem("tk_profile_posts") || "[]"); }catch(e){}
 
-  const user = typeof getSavedUser === "function" ? getSavedUser() : null;
+  const user = await window.tkProfileViewer;
   const role = String(user?.role || "").toLowerCase();
 
   TK_POSTS = [...localPosts, ...serverPosts]

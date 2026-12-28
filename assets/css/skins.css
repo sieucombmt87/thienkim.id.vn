@@ -169,3 +169,9 @@ html[data-skin] .login-page #buildVersion{display:none}
 html[data-skin] .login-page #skinOpen{background:var(--ks-card)!important;color:var(--ks-ink)!important}
 html[data-skin] body.kim-admin #dashGrid a{border:1px solid var(--ks-edge)!important}
 html[data-skin] .tools .hero h1,html[data-skin] .kim-admin h1{font-weight:650}
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
+@media(prefers-reduced-motion:reduce){
+ ::view-transition-old(root),::view-transition-new(root){animation:none}
+}
+html[data-still]::view-transition-old(root),html[data-still]::view-transition-new(root){animation:none}

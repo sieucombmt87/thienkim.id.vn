@@ -217,9 +217,12 @@ async function tkCatalog() {
   return {...result, remote:TK_TOOL_REMOTE};
 }
 
-function tkReadUsage() {
+function tkUsageKey(user){
+  return user?.username&&!user.localOnly ? "tk.usage.user:"+user.username : "tk_app_usage";
+}
+function tkReadUsage(user) {
   const usage = {};
-  for (const [key, value] of Object.entries(tkStored("tk_app_usage"))) {
+  for (const [key, value] of Object.entries(tkStored(tkUsageKey(user)))) {
     const id = TK_APP_ALIAS[key] || key;
     if (!TK_APP_TOOLS.some(a => a.key === id)) continue;
     const count = value?.count ?? value;
@@ -231,10 +234,10 @@ function tkReadUsage() {
   return usage;
 }
 
-function tkTrackAppUse(key) {
-  const usage = tkReadUsage();
+function tkTrackAppUse(key,user) {
+  const usage = tkReadUsage(user);
   usage[key] = {count:(usage[key]?.count || 0) + 1, last_used:Date.now()};
-  try { localStorage.setItem("tk_app_usage", JSON.stringify(usage)); } catch {}
+  try { localStorage.setItem(tkUsageKey(user), JSON.stringify(usage)); } catch {}
 }
 
 function tkGetSortedApps(policy, usage = tkReadUsage()) {

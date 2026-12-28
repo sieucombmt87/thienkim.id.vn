@@ -6,6 +6,15 @@
     if (!tkAppAllowed(user,app)) {
       return location.replace(user || app?.mode === "off" ? "../?denied=1" : "../../login.html?mode=vip&next=" + (next === "giai-tri" ? next : "app"));
     }
+    if(user?.username&&!user.localOnly&&getSavedUser()?.username===user.username){
+      window.tkVerifiedViewer=user.username;
+      const opened='tk.open:'+user.username+':'+key;
+      try{
+        const previous=Number(sessionStorage.getItem(opened));
+        if(Date.now()-previous>10000)tkTrackAppUse(key,user);
+        sessionStorage.setItem(opened,String(Date.now()));
+      }catch{}
+    }
     document.documentElement.removeAttribute("data-check-tools");
     const raw = sessionStorage.getItem("tk_handoff");
     if (!raw) return;
