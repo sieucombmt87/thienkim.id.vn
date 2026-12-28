@@ -105,3 +105,11 @@ html[data-still] .weather i{display:none}
  .universe .links a strong{font-size:15px}
  .universe header nav{gap:16px;font-size:14px}
 }
+
+.universe .ops-link{--accent:#95e7c9}
+@media(min-width:901px){.universe .links{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1420px){
+ .universe .links{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .universe .links a{gap:4px 12px;padding:20px 17px}
+ .universe .links i{width:44px;height:44px}
+}

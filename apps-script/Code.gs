@@ -66,6 +66,7 @@ function handleRequest_(e) {
     }
     if (['skin_get','skin_set','wall_list','wall_image','wall_add'].includes(action)) return json_(personalRequest_(action,params));
     if (['tool_catalog','tool_save','tool_ai','tool_stats','tool_open','tool_notes'].includes(action)) return toolRequest_(action, params);
+    if (['ops_list','ops_save','ops_open'].includes(action)) return json_(vanHanh10341_(action, params));
     if (action === 'login') return login_(params);
     if (action === 'logout') {
       if (validSessionToken_(params.token)) sessionCache_().remove('auth:' + params.token);

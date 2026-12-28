@@ -16,37 +16,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     return;
   }
 
-  if(module.type === "bi"){
-    document.title = "VIP Data • Thiên Kim";
-    document.querySelector("#moduleTitle").textContent = "Kho VIP Data";
-    document.querySelector("#moduleDesc").textContent = "Đang kiểm tra quyền truy cập…";
-    const verified = await verifySession();
-    if(!verified){
-      location.replace("../login.html?mode=vip&next=bi");
-      return;
-    }
-    const status = document.getElementById("moduleStatus");
-    status.classList.remove("hidden");
-    const logout = document.createElement("button");
-    logout.textContent = "Đăng xuất";
-    logout.onclick = async () => {
-      logout.disabled = true;
-      document.getElementById("moduleContent").replaceChildren();
-      await logoutSession();
-      location.replace("../login.html?mode=vip&next=bi");
-    };
-    status.replaceChildren([verified.full_name || verified.username, verified.role, verified.department].filter(Boolean).join(" · ") + " ", logout);
-    window.addEventListener("pageshow", event => {
-      if (event.persisted) location.reload();
-    });
-    if (!verified.capabilities?.vipData) {
-      document.querySelector("#moduleDesc").textContent = "Tài khoản của bạn chưa được cấp quyền vào kho dữ liệu.";
-      return;
-    }
-    document.querySelector("#moduleDesc").textContent = "";
-    mountVipData(document.getElementById("moduleContent"));
-    return;
-  }
+  if(key === "bi") return location.replace("../bi/");
 
   if(!tkCanAccess(module, user)){
     if(module.access === "admin"){

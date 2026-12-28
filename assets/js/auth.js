@@ -17,7 +17,7 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   if(modeChip){
-    modeChip.textContent = media ? "GIẢI TRÍ · TÀI KHOẢN THIÊN KIM" : MODE_LABELS[mode] || "THIENKIM LOGIN";
+    modeChip.textContent = next === "bi" ? "VẬN HÀNH - 10341" : media ? "GIẢI TRÍ · TÀI KHOẢN THIÊN KIM" : MODE_LABELS[mode] || "THIENKIM LOGIN";
   }
 
   // Logo ngôi sao trong cổng VIP/Sales sẽ chuyển thẳng sang cổng Admin.

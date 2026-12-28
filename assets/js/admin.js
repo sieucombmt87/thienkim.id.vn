@@ -35,7 +35,7 @@ function adminModules(user) {
     ["profile_manager","✍️ Profile Manager","Thêm bài viết, ảnh, timeline","profile-manager.html"],
     ["academy_manager","📘 Academy Manager","Viết/sửa nội dung học tập","academy-manager.html"],
     ["learning","📚 Vũ Trụ Cày Cuốc","Tài liệu, khóa học, ghi chú","../academy/index.html"],
-    ["vip","🔐 Kho Báu VIP","Dữ liệu nội bộ theo quyền","../bi/index.html"],
+    ["operations","📋 Vận Hành - 10341","Gắn link báo cáo và chọn nhân viên","../bi/"],
     ["sales","🛒 Tạp Hóa Chốt Đơn","Sản phẩm, đơn hàng, khách hàng","../store/index.html"],
     ["tools","🛠️ Bảo Bối Mì Ăn Liền","Công cụ dùng nhanh","../apps/index.html"],
     ...(canVault ? [["vault","🧳 Vault","Kho riêng user 0947924444","../vault/index.html"]] : []),
@@ -44,11 +44,10 @@ function adminModules(user) {
     ["sheet_sync","🔄 Google Sheet Sync","Đồng bộ dữ liệu","#"],
     ["reserve","📦 Kho Dự Trữ","Miền con và module chưa dùng","../reserve/index.html"],
     ...(typeof tkIsAppManager === "function" && tkIsAppManager(user) ? [["app_manager","⚙️ Quyền ứng dụng","Chỉnh quyền và xem lượt mở từng app","app-manager.html"]] : []),
-    ["settings","⚙️ System Setting","Cài đặt hệ thống","#"],
-    ["reports","📈 Báo cáo","Báo cáo theo quyền","../pages/module.html?module=bi"]
+    ["settings","⚙️ System Setting","Cài đặt hệ thống","#"]
   ];
 
   const hiddenModules = ["academy_manager", "learning", "sales"];
-  if (!TK_MODULE_STATUS.bi) hiddenModules.push("vip", "reports");
+  if (!TK_MODULE_STATUS.bi || user.localOnly) hiddenModules.push("operations");
   return modules.filter(m => m[3] !== "#" && !hiddenModules.includes(m[0]));
 }

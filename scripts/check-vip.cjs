@@ -68,7 +68,7 @@ const ctx = vm.createContext({
     })
   },
   ContentService: {createTextOutput: text => ({setMimeType: () => JSON.parse(text)}), MimeType:{JSON:1}},
-  PropertiesService: {getScriptProperties: () => ({getProperty: key => properties[key],setProperty: (key,value) => { properties[key]=value; }})},
+  PropertiesService: {getScriptProperties: () => ({getProperties:()=>({...properties}),getProperty: key => properties[key],setProperty: (key,value) => { properties[key]=value; }})},
   LockService: {getScriptLock: () => ({waitLock() {}, releaseLock() {}})},
   Utilities: {getUuid: crypto.randomUUID, base64Encode: bytes => Buffer.from(bytes).toString('base64')},
   CacheService: {getScriptCache: () => ({
@@ -85,11 +85,51 @@ const ctx = vm.createContext({
   }
 });
 vm.runInContext(fs.readFileSync(path.join(__dirname,'../apps-script/Code.gs'),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../apps-script/VanHanh.gs'),'utf8'),ctx);
 const post = (action, fields = {}) => ctx.doPost({postData:{contents:JSON.stringify({action, ...fields})}});
 const login = username => post('login', {username, password:'sample'});
 const list = (token, filters = {}) => post('vip_list', {token, ...filters});
 const download = (token, id) => post('vip_download', {token,id});
 assert.equal(post('ping').version,'vip-1.0');
+{
+  const a=login('admin').token, b=login('sales').token, c=login('media').token;
+  const request=(action,token,owner,fields={})=>post('ops_'+action,{token,owner,...fields});
+  const listing=(token,owner)=>request('list',token,owner);
+  const save=report=>request('save',a,'admin',{report});
+  const link='https://script.google.com/macros/s/'+'x'.repeat(65)+'/exec';
+  const base={id:'',revision:0,title:'Tổng kết ca',description:'',category:'Ca làm',url:link,active:false,people:['sales']};
+  assert.equal(listing('','sales').code,'session');
+  assert.equal(listing(b,'admin').ok,false);
+  assert.equal(listing(login('family').token,'family').ok,false);
+  assert.equal(request('save',b,'sales',{report:base}).ok,false);
+  assert.deepEqual(listing(a,'admin').directory.map(x=>x.username).sort(),['denied','media','outside','sales','vip']);
+  for(const url of [link+'?token=x',link+'#secret',link.replace('google.com','google.com.evil.org'),link.replace('/exec','/dev'),'javascript:foo'])assert.equal(save({...base,url}).ok,false);
+  assert.equal(save({...base,active:true,people:[]}).ok,false);
+  assert.equal(save({...base,people:['locked']}).ok,false);
+  const draft=save(base).report;
+  assert.ok(draft.id);
+  assert.equal(listing(b,'sales').code,'denied');
+  assert.equal(request('open',b,'sales',draft).ok,false);
+  const published=save({...draft,active:true}).report;
+  assert.equal(save(draft).code,'conflict');
+  assert.equal(save(base).ok,false);
+  const view=listing(b,'sales');
+  assert.equal(view.reports[0].id,draft.id);
+  assert.equal(view.directory,undefined);
+  assert.equal(view.reports[0].people,undefined);
+  assert.equal(view.reports[0].url,undefined);
+  assert.equal(listing(c,'media').code,'denied');
+  assert.equal(request('open',c,'media',published).ok,false);
+  assert.equal(request('open',b,'sales',published).url,link);
+  users[3][4]='Locked';
+  assert.equal(request('open',b,'sales',published).ok,false);
+  users[3][4]='Active';
+  const hidden=save({...published,active:false}).report;
+  assert.equal(request('open',b,'sales',published).ok,false);
+  assert.equal(request('open',a,'admin',hidden).url,link);
+  delete properties['TK_REPORT_10341_'+draft.id];
+  console.log('PASS: report drafts, assigned staff, invalid URLs, conflict, lock, revoke and no leaked URLs.');
+}
 {
   const admin = login('admin').token, staff = login('denied').token;
   const catalog = post('tool_catalog');
@@ -221,11 +261,12 @@ assert.equal(list(login('outside').token).ok,false);
 assert.throws(()=>ctx.setupVipData(),/Kho đang mở/);
 cache.clear();
 assert.equal(download(token,'TEST-S').ok,false);
-// Trang công khai phải dừng trước khi tải phiên và gọi API kho, kể cả khi đã đăng nhập.
+// The old URL must open the reports launcher without loading the VIP repository.
 const description = {};
+let redirected;
 const listeners = [];
 const browser = vm.createContext({
-  location: { hostname: 'thienkim.id.vn', search: '?module=bi' },
+  location: { hostname: 'thienkim.id.vn', search: '?module=bi', replace: value => redirected=value },
   document: {
     body: { dataset: {} },
     addEventListener: (name, listener) => listeners.push(listener),
@@ -238,10 +279,13 @@ const browser = vm.createContext({
 for (const file of ['config/modules.js', 'assets/js/router.js', 'assets/js/admin.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), browser);
 }
-assert.equal(browser.tkCanAccess(browser.tkGetModule('bi'), browser.getSavedUser()), false);
+assert.equal(browser.tkGetModule('bi').type,'operations');
+assert.equal(browser.tkCanAccess(browser.tkGetModule('bi'),null),false);
+assert.ok(browser.adminModules(browser.getSavedUser()).some(row=>row[0]==='operations'));
 assert.equal(browser.adminModules(browser.getSavedUser()).some(row => ['vip','reports'].includes(row[0])), false);
 Promise.all(listeners.map(listener => listener())).then(() => {
-  assert.equal(description.textContent, 'Module đang tạm dừng.');
+  assert.equal(redirected,'../bi/');
+  assert.doesNotMatch(fs.readFileSync(path.join(__dirname,'../pages/module.html'),'utf8'),/vip-data\.js/);
   console.log('PASS: public VIP Data route and Admin shortcuts closed.');
 });
 console.log('PASS: setup, retry, five pilot groups, external/locked/Family, authentication, search, filtering, downloads, revocation, Drive, duplicate IDs, logout and expiry.');

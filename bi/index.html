@@ -1,13 +1,72 @@
 <!doctype html>
 <html lang="vi">
 <head>
-  <meta charset="utf-8">
-  <meta http-equiv="refresh" content="0; url=../pages/module.html?module=bi">
-  <title>BI - THIENKIM UNIVERSE</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b1026">
+<title>Vận Hành - 10341 · Thiên Kim</title>
+<link rel="icon" href="/assets/images/kim-192.png">
+<link rel="stylesheet" href="/assets/css/sky.css">
+<link rel="stylesheet" href="/assets/css/skins.css?v=return1">
+<link rel="stylesheet" href="/assets/css/operations.css?v=1">
+<script src="/assets/js/skins.js?v=return1"></script>
+<script defer src="/config/google-sheet.js?v=sync27"></script>
+<script defer src="/assets/js/tk-auth.js?v=ops10341"></script>
+<script defer src="/assets/js/operations.js?v=1"></script>
 </head>
-<body>
-  <script>location.replace("../pages/module.html?module=bi");</script>
-  <a href="../pages/module.html?module=bi">Mở BI</a>
-<div id="buildVersion" title="THIENKIM build version">TKver8.6</div>
-</body>
-</html>
+<body class="operations">
+<header><nav class="portrait-nav">
+<a class="brand" href="/"><img src="/assets/images/kim-192.png" alt="" width="39" height="39">Thiên Kim</a>
+<a id="admin" href="/admin/" hidden>Quản trị</a>
+<button id="logout">Đăng xuất</button>
+</nav></header>
+<main>
+<section class="banner">
+<div class="intro-copy">
+<p class="eyeline">THIÊN KIM &nbsp; / &nbsp; NỘI BỘ</p>
+<h1>Vận Hành <span>- 10341</span></h1>
+<p id="identity">Đang kiểm tra tài khoản…</p>
+<button class="primary" id="add" hidden>＋ Thêm báo cáo</button>
+</div>
+<img class="kim" src="/assets/images/kim-wave.webp" alt="">
+</section>
+<div class="heading"><h2>Báo cáo <span id="total"></span></h2><button id="reload">↻ &nbsp;Tải lại</button></div>
+<div class="filters" hidden id="filters">
+<label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+<input type="search" id="query" aria-label="Tìm báo cáo" placeholder="Tìm báo cáo…"></label>
+<select id="category" aria-label="Nhóm báo cáo"></select>
+<select id="status" aria-label="Trạng thái" hidden><option value="">Mọi trạng thái</option><option value="yes">Đang dùng</option><option value="no">Đã ẩn / Nháp</option></select>
+</div>
+<p id="notice" role="status"></p>
+<section id="list" aria-label="Danh sách báo cáo"></section>
+<details id="guide" hidden>
+<summary>Cách gắn link Google Apps Script</summary>
+<ol>
+<li>Mở dự án báo cáo trên Google Apps Script. Vào <b>Triển khai → Quản lý tùy chọn triển khai</b> và sao chép URL ứng dụng web kết thúc bằng <b>/exec</b>.</li>
+<li>Trong trang này, chọn <b>Thêm báo cáo</b>, nhập tên, nhóm và dán link. Lưu nháp để mở thử bằng tài khoản Admin.</li>
+<li>Chọn <b>Chỉnh sửa</b>, đánh dấu từng nhân viên, bật <b>Hiện cho người đã chọn</b> và lưu. Nhân viên vào trang này rồi bấm <b>Tải lại</b>.</li>
+</ol>
+<p>Website kiểm soát ai được nhận link. Nếu báo cáo có dữ liệu riêng, hãy kiểm tra quyền trong chính Web App vì người đã mở có thể sao chép link.</p>
+</details>
+</main>
+<dialog id="editor" aria-labelledby="formTitle">
+<form id="form">
+<div class="heading"><h2 id="formTitle">Thêm báo cáo</h2><button type="button" id="close" aria-label="Đóng">×</button></div>
+<label>Tên báo cáo<input name="title" placeholder="Ví dụ, bàn giao cuối ca" required maxlength="85"></label>
+<label>Nhóm<input name="category" list="groups" placeholder="Nhập hoặc chọn nhóm" required maxlength="44"></label>
+<datalist id="groups"></datalist>
+<label>Link Web App Google Apps Script<input name="url" type="url" required autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></label>
+<small>Dùng link /exec, không kèm mật khẩu, mã đăng nhập hoặc tham số.</small>
+<label>Mô tả ngắn <span>· tùy chọn</span><textarea name="description" rows="2" maxlength="220" placeholder="Khi nào cần mở báo cáo này?"></textarea></label>
+<div class="heading"><h3>Nhân viên được xem</h3><span id="count"></span></div>
+<input type="search" id="find" placeholder="Tên, tài khoản hoặc phòng ban" aria-label="Tìm nhân viên">
+<div id="people"></div>
+<label class="toggle"><input type="checkbox" name="active">Hiện cho người đã chọn</label>
+<small id="explain"></small>
+<p id="warn" role="alert"></p>
+<div class="actions"><button type="button" id="cancel">Hủy</button><button type="submit" id="submit" class="primary">Lưu nháp</button></div>
+</form>
+</dialog>
+</body></html>

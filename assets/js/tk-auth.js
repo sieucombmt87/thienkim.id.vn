@@ -103,7 +103,7 @@
 
   const ROLE_LABELS = {
     admin: "ADMIN GATEWAY",
-    vip: "KHO BÁU VIP",
+    vip: "VIP",
     sales: "TAP HOA CHOT DON",
     boss: "Boss",
     leader: "Leader",

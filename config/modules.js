@@ -1,9 +1,7 @@
-// Chỉ mở bản thử trên máy phát triển với URL Apps Script riêng.
 const TK_MODULE_STATUS = Object.freeze({
   academy: false,
   store: false,
-  bi: ["localhost", "127.0.0.1", "[::1]"].includes(globalThis.location?.hostname)
-    && !!globalThis.TK_LOCAL_CONFIG?.TK_GOOGLE_SHEET_API_EXEC
+  bi: true
 });
 
 const TK_MODULES = {
@@ -24,12 +22,12 @@ const TK_MODULES = {
     type: "academy"
   },
   bi: {
-    title: "Kho Báu VIP 🔐",
+    title: "Vận Hành - 10341",
     domain: "bi.thienkim.id.vn",
-    description: "Khu dữ liệu VIP, dashboard, báo cáo và dữ liệu quan trọng theo phân quyền.",
+    description: "Báo cáo nội bộ theo tài khoản nhân viên.",
     access: "login",
     enabled: TK_MODULE_STATUS.bi,
-    type: "bi"
+    type: "operations"
   },
   store: {
     title: "Tạp Hóa Chốt Đơn 🛒",
