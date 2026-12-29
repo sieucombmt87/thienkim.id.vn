@@ -235,6 +235,7 @@ function mark(x){
  state.recent=[x.id,...state.recent.filter(id=>id!==x.id)].slice(0,80);save()
 }
 function show(title,body,cls=''){
+ bookmark?.stop();
  modal.innerHTML=`<div class="dialogHead"><h2>${clean(title)}</h2>${btn('Đóng','data-close',icon('close'),'round')}</div>`+body;
  modal.className=cls;if(!modal.open)modal.showModal();modal.scrollTop=0;
 }
@@ -253,6 +254,81 @@ function settings(){
 let speaking=null,playing=null,reading=null,speed=1;
 const synth=window.speechSynthesis;
 function pageNo(x){return Math.min(x.chapters.length-1,Math.max(0,Math.floor(state.pos[x.id]||0)))}
+// Store only an offset in the chapter, isolated from guest and temporary documents.
+let bookmark=null;
+function bindBookmark(x,chapter){
+ if(!viewer||temporary.includes(x)||getSavedUser()?.username!==viewer)return;
+ const key='tk.read.1:'+JSON.stringify([viewer,x.id,chapter]);
+ const text=$('readText'),node=text.firstChild,head=modal.querySelector('.dialogHead');
+ if(!node||node.nodeType!==Node.TEXT_NODE)return;
+ const topButton=document.createElement('button');
+ topButton.type='button';topButton.className='chip chapterTop';topButton.textContent='↑ Đầu chương';
+ topButton.hidden=true;
+ head.insertBefore(topButton,head.lastElementChild);
+ let saved=null,timer,dirty=false,active=true,restoredTop=0;
+ try{saved=JSON.parse(localStorage.getItem(key))}catch{}
+ const lineTop=()=>head.getBoundingClientRect().bottom+8;
+ function flush(){
+  clearTimeout(timer);
+  if(!dirty||getSavedUser()?.username!==viewer)return;
+  try{
+   if(saved)localStorage.setItem(key,JSON.stringify(saved));
+   else localStorage.removeItem(key);
+   dirty=false
+  }catch{}
+ }
+ function capture(){
+  if(!active||!modal.open||!text.isConnected)return;
+  topButton.hidden=modal.scrollTop<80;
+  // Programmatic scrolling must not replace the text anchor with a less precise ratio.
+  if(modal.scrollTop===restoredTop)return;
+  restoredTop=null;
+  const box=text.getBoundingClientRect(),top=lineTop();
+  saved=null;
+  if(modal.scrollTop>0&&top>=box.top&&box.height){
+   // A text offset survives a different line wrap. Fall back to a fraction of the
+   // chapter on browsers without a hit-testing API or when over a blank line.
+   saved={ratio:(top-box.top)/box.height};
+   const left=box.left+3;
+   const caret=document.caretPositionFromPoint?.(left,top);
+   const range=caret?null:document.caretRangeFromPoint?.(left,top);
+   if((caret?.offsetNode||range?.startContainer)===node){
+    let offset=caret?.offset??range.startOffset;
+    // Use the following printed character if the caret landed on a line break.
+    while(offset<node.length&&/\s/.test(node.data[offset]))offset++;
+    if(offset<node.length)saved.offset=offset
+   }
+  }
+  dirty=true;clearTimeout(timer);timer=setTimeout(flush,220)
+ }
+ function stop(finished=false){
+  if(finished){saved=null;dirty=true}
+  active=false;modal.removeEventListener('scroll',capture);
+  flush();bookmark=null
+ }
+ bookmark={stop,flush};
+ topButton.onclick=()=>{modal.scrollTop=0;capture();$('chapter').focus({preventScroll:true})};
+ modal.addEventListener('scroll',capture,{passive:true});
+ if(!saved||!(saved.ratio>=0&&saved.ratio<=1))return;
+ // Force layout so the reader font is already in the font loading set.
+ text.getBoundingClientRect();
+ document.fonts.ready.then(()=>{
+  if(!active||!modal.open||!saved||modal.scrollTop>0||!text.isConnected)return;
+  const box=text.getBoundingClientRect();
+  let y=box.top+saved.ratio*box.height;
+  if(Number.isInteger(saved.offset)&&saved.offset>=0&&saved.offset<node.length){
+   const r=document.createRange();
+   r.setStart(node,saved.offset);r.setEnd(node,saved.offset+1);
+   const rect=r.getBoundingClientRect();
+   if(rect.height)y=rect.top
+  }
+  modal.scrollTop=Math.max(0,y-lineTop());
+  restoredTop=modal.scrollTop;
+  topButton.hidden=restoredTop<80;
+ })
+}
+addEventListener('pagehide',()=>bookmark?.flush());
+document.addEventListener('visibilitychange',()=>{if(document.hidden)bookmark?.flush()});
 function reader(x,p=pageNo(x)){
  p=Math.max(0,Math.min(p,x.chapters.length-1));
  reading=x;state.pos[x.id]=p;mark(x);
@@ -263,7 +339,8 @@ function reader(x,p=pageNo(x)){
  <h1>${clean(heading)}</h1><div id="readText" class="text" style="font-size:${state.size}px">${clean(body)}</div>
  <div class="actions">${p?btn('Chương trước',`data-chapter="${p-1}"`,icon('left',16)+'Trước','btn ghost'):''}
  ${p<x.chapters.length-1?btn('Chương tiếp',`data-chapter="${p+1}"`,'Chương tiếp'+icon('right',16)):btn('Đọc xong','data-close data-finished','Đọc xong')}</div>`,'reader');
- $('chapter').onchange=e=>reader(x,Number(e.target.value))
+ $('chapter').onchange=e=>reader(x,Number(e.target.value));
+ bindBookmark(x,p)
 }
 function stop(){
  if(speaking){speaking=null;synth?.cancel()}
@@ -395,7 +472,6 @@ function add(){
  <select id="audioType" class="form" aria-label="Phân loại tệp âm thanh"><option value="music">Tệp âm thanh là nhạc</option><option value="audio">Tệp âm thanh là truyện audio</option></select>
  <p>Hoặc dán truyện chữ để lưu trên máy này.</p><input class="form" id="docTitle" placeholder="Tên truyện" maxlength="120"><textarea class="form" rows="5" id="bodyText" placeholder="Nội dung truyện…"></textarea>
  <div class="actions">${btn('Lưu và đọc','id="pasteDoc"',icon('book')+'Lưu và đọc')}</div><p id="issue"></p>`);
- try{const legacy=JSON.parse(localStorage.getItem('tk_story'));if(legacy?.t){$('docTitle').value=legacy.n||'';$('bodyText').value=legacy.t}}catch{}
  $('choose').onclick=()=>$('file').click();
  $('pasteDoc').onclick=()=>{
   let text=$('bodyText').value.trim();if(!text){$('issue').textContent='Bạn chưa nhập nội dung.';return}
@@ -445,12 +521,12 @@ document.addEventListener('click',ev=>{
  if(d.jump&&playing)song.currentTime=Math.max(0,Math.min(song.duration||0,song.currentTime+Number(d.jump)));
  if('chapter'in d)reader(reading,Number(d.chapter));
  if(d.size){state.size=Math.min(32,Math.max(15,state.size+Number(d.size)));$('readText').style.fontSize=state.size+'px';save()}
- if('finished'in d&&reading)remember(reading,true);
+ if('finished'in d&&reading){bookmark?.stop(true);remember(reading,true)}
  if('close'in d)dismiss();
  if('settings'in d||el.id==='source')settings();
  if('add'in d||el.id==='add')add();
 });
-modal.onclose=()=>{if(modal.open)return;const v=$('movie');if(v)v.pause();modal.replaceChildren();draw()};
+modal.onclose=()=>{if(modal.open)return;bookmark?.stop();const v=$('movie');if(v)v.pause();modal.replaceChildren();draw()};
 modal.onclick=e=>{if(e.target===modal){let b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientY<b.top||e.clientX>b.right||e.clientY>b.bottom)dismiss()}};
 searchBox.parentElement.onclick=()=>{if(innerWidth<=630&&section!=='search')goto('search')};
 searchBox.oninput=()=>{

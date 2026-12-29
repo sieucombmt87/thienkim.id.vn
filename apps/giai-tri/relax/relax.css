@@ -128,3 +128,5 @@ video,iframe{width:100%;max-height:65dvh;display:block;border:0;border-radius:12
 @media(max-width:560px){.driveState{font-size:12px;padding:7px 10px;gap:6px;margin-top:14px}.driveState .syncText{gap:6px}.driveState a,.driveState button{white-space:normal;text-align:right;flex-shrink:0;max-width:38%}}
 
 .driveState{flex-wrap:wrap}.view iframe{min-height:250px}
+.reader .dialogHead h2{min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reader .chapterTop[hidden]{display:none}
