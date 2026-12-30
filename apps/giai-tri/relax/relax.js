@@ -51,21 +51,21 @@ let groups=[],library=[],temporary=[],index=new Map(),seenCloud=new Set();
 // Historical v1 data has no account identity. Leave it in place without claiming it.
 const viewer=window.tkVerifiedViewer;
 const storageKey='tk_relax_v2:'+(viewer?'user:'+viewer:'guest');
-const resumeKey=viewer?'tk.continue.'+viewer:null;
-let pending=null;
-if(resumeKey&&new URLSearchParams(location.search).get('resume')==='1'){
- try{pending=JSON.parse(localStorage.getItem(resumeKey))}catch{}
- if(pending?.done)pending=null
-}
-function remember(x,done=false){
- if(!resumeKey||temporary.includes(x)||getSavedUser()?.username!==viewer)return;
- const record={id:x.id,title:x.file?'':state.docs.includes(x)?'Truyện đã lưu':x.title.slice(0,90),drive:!!x.file,read:!!x.chapters,pos:Math.floor(state.pos[x.id]||0),done};
- try{localStorage.setItem(resumeKey,JSON.stringify(record))}catch{}
+let pending=window.tkResume?.pick(viewer,new URLSearchParams(location.search).get('resume'));
+function remember(x,done=false,progressOnly=false){
+ if(!viewer||temporary.includes(x))return;
+ const record={
+  id:x.id,title:x.file?'':state.docs.includes(x)?'Truyện đã lưu':x.title.slice(0,90),
+  drive:!!x.file,read:!!x.chapters||x.type==='book',film:x.type==='film',
+  pos:Math.floor(state.pos[x.id]||0),done
+ };
+ window.tkResume?.save(viewer,record,progressOnly)
 }
 function resumeItem(){
  if(!pending)return;
  const x=index.get(pending.id);
  if(!x)return;
+ if(!x.file&&(pending.at||state.pos[x.id]==null))state.pos[x.id]=pending.pos;
  pending=null;
  history.replaceState(null,'',location.pathname+location.hash);
  if(x.file)return launch(x);
@@ -387,7 +387,7 @@ function speak(x){
  audioBar(x,true);
  const run=()=>{
   if(task!==speaking)return;
-  if(!parts.length){if(chapter===x.chapters.length-1)remember(x,true);stop();notice('Đã đọc xong chương.');return}
+  if(!parts.length){if(chapter===x.chapters.length-1)remember(x,true,true);stop();notice('Đã đọc xong chương.');return}
   const u=new SpeechSynthesisUtterance(parts.shift());u.lang='vi-VN';if(vi)u.voice=vi;u.rate=.95;
   u.onerror=()=>{if(speaking===task)noVoice(x)};u.onend=run;synth.speak(u)
  };run();
@@ -420,11 +420,11 @@ function sound(x){
   if(playing!==x||!$('seek'))return;
   $('seek').value=song.currentTime;$('clock').textContent=stamp(song.currentTime);
   if(!song.readyState)return;
-  const s=Math.floor(song.currentTime);if(s!==last){last=s;state.pos[x.id]=s;save();if(state.recent[0]===x.id)remember(x,song.ended)}
+  const s=Math.floor(song.currentTime);if(s!==last){last=s;state.pos[x.id]=s;save();remember(x,song.ended,true)}
  };
  song.onplay=()=>{if(playing===x){mark(x);pauseIcon(false)}};
  song.onpause=()=>{if(playing===x)pauseIcon(true)};
- song.onended=()=>{state.pos[x.id]=0;save();if(state.recent[0]===x.id)remember(x,true);pauseIcon(true);if(x.type==='music'&&stepTrack(x,1,false))return;if(section==='home')draw()};
+ song.onended=()=>{state.pos[x.id]=0;save();remember(x,true,true);pauseIcon(true);if(x.type==='music'&&stepTrack(x,1,false))return;if(section==='home')draw()};
  song.src=x.src;song.playbackRate=speed;
  song.play().catch(()=>{if(playing===x){stop();notice('Không phát được âm thanh. Thử tệp MP3 hoặc WAV.')}});
 }
@@ -433,7 +433,7 @@ function movie(x){
  const v=$('movie');v.src=x.src;
  v.onloadedmetadata=()=>{x.duration=v.duration;const t=state.pos[x.id];if(t&&t<v.duration)v.currentTime=t};
  v.onplay=()=>mark(x);
- v.ontimeupdate=()=>{if(v.currentTime>0){state.pos[x.id]=v.ended?0:v.currentTime;save();remember(x,v.ended)}};
+ v.ontimeupdate=()=>{if(v.currentTime>0){state.pos[x.id]=v.ended?0:v.currentTime;save();remember(x,v.ended,true)}};
  v.onerror=()=>{$('vidInfo').textContent='Thiết bị không hỗ trợ định dạng này. Thử video MP4 khác.'};
  v.play().catch(()=>{});
 }
@@ -521,7 +521,7 @@ document.addEventListener('click',ev=>{
  if(d.jump&&playing)song.currentTime=Math.max(0,Math.min(song.duration||0,song.currentTime+Number(d.jump)));
  if('chapter'in d)reader(reading,Number(d.chapter));
  if(d.size){state.size=Math.min(32,Math.max(15,state.size+Number(d.size)));$('readText').style.fontSize=state.size+'px';save()}
- if('finished'in d&&reading){bookmark?.stop(true);remember(reading,true)}
+ if('finished'in d&&reading){bookmark?.stop(true);remember(reading,true,true)}
  if('close'in d)dismiss();
  if('settings'in d||el.id==='source')settings();
  if('add'in d||el.id==='add')add();

@@ -166,10 +166,11 @@
   if(last&&pin!==last)tile('Lần trước bạn đang…',last.title,path(last));
   if(likely&&!pin)tile('Thường mở',likely.title,path(likely));
   const media=items.find(a=>a.key==='doc-truyen');
-  const recent=get('tk.continue.'+user.username);
-  if(media&&recent.id&&!recent.done){
-   const hint=recent.drive?'Mở lại trên Drive':recent.read?'Đọc tiếp · Chương '+(recent.pos+1):'Tiếp tục · '+Math.floor(recent.pos/60)+':'+String(Math.floor(recent.pos%60)).padStart(2,'0');
-   tile(hint,recent.drive?'Góc giải trí':recent.title,path(media)+'?resume=1')
+  if(media)for(const recent of window.tkResume?.list(user.username)||[]){
+   const time=Math.floor(recent.pos/60)+':'+String(recent.pos%60).padStart(2,'0');
+   const hint=recent.read?'Đọc tiếp · Chương '+(recent.pos+1):(recent.film?'Xem tiếp':recent.film===false?'Nghe tiếp':'Tiếp tục')+' · '+time;
+   const driveTitle=recent.read?'Truyện trên Drive':recent.film?'Phim trên Drive':'Góc giải trí';
+   tile(recent.drive?'Mở lại trên Drive':hint,recent.drive?driveTitle:recent.title,path(media)+'?resume='+recent.kind)
   }
   try{
    const dates=await window.tkAnniversaries(slot(),now);
