@@ -8,7 +8,7 @@
 #dayLabel,.overline{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ks-accent);font-weight:700}
 .universe .cta,.explore,.dates{display:flex;align-items:center;gap:12px}
 .universe .cta button,.paper #choices button,.paper #collection button,.universe #custom .solid{background:var(--mist);color:var(--ks-ink);border:1px solid var(--hair);border-radius:40px;display:flex;justify-content:center;align-items:center;gap:10px;font:600 16px/1.35 system-ui;padding:15px 22px;box-shadow:var(--lift);backdrop-filter:blur(14px);transition:transform .2s,box-shadow .2s}
-.universe #openLetter,.paper #choices button:first-child,.universe #custom .solid{color:var(--ks-bg);background:linear-gradient(110deg,color-mix(in srgb,var(--ks-accent) 80%,var(--ks-ink)),var(--ks-accent));border:1px solid #fff3}
+.universe #openLetter,.universe #storyPaths button:first-child,.paper #choices button:first-child,.universe #custom .solid{color:var(--ks-bg);background:linear-gradient(110deg,color-mix(in srgb,var(--ks-accent) 80%,var(--ks-ink)),var(--ks-accent));border:1px solid #fff3}
 .universe :is(.cta button,#choices button,#collection button,#moments a):hover{transform:translateY(-3px);box-shadow:0 6px 26px color-mix(in srgb,var(--ks-accent) 25%,transparent)}
 #roleBadge{display:inline-block;font-size:14px;color:var(--ks-ink);margin-top:18px}
 #kim{padding:0;position:absolute;width:49%;height:96%;right:0;bottom:1%;display:grid;place-items:end center;outline-offset:-12px;border-radius:50%;-webkit-tap-highlight-color:transparent}
@@ -112,4 +112,24 @@ html[data-still] .weather i{display:none}
  .universe .links{grid-template-columns:repeat(4,minmax(0,1fr))}
  .universe .links a{gap:4px 12px;padding:20px 17px}
  .universe .links i{width:44px;height:44px}
+}
+
+/* One choice opens the corresponding ending in the existing letter. */
+.universe #storyPaths{flex-wrap:wrap}
+.universe #storyPaths button{min-height:46px;padding:13px 20px}
+.universe #storyPaths button::after{content:'';width:7px;height:7px;border:solid currentColor;border-width:1.6px 1.6px 0 0;transform:rotate(45deg);margin-right:2px}
+#storyPaths:not([hidden])+#deskActions{gap:0;margin-top:8px;flex-wrap:wrap}
+#storyPaths:not([hidden])+#deskActions button{background:none;box-shadow:none;border:none;backdrop-filter:none;color:var(--ks-ink);font-size:14px;font-weight:500;gap:8px;padding:6px 0;min-height:44px;text-shadow:0 1px 9px var(--ks-bg)}
+#storyPaths:not([hidden])+#deskActions button:hover{color:var(--ks-accent);transform:none}
+#storyPaths:not([hidden])+#deskActions #personal::before{content:'';height:15px;border-left:1px solid var(--hair);margin:0 10px 0 18px}
+#storyPaths:not([hidden])+#deskActions svg{color:var(--ks-accent);flex:none;width:17px}
+@media(max-width:900px){
+ .universe #storyPaths button{padding:10px 14px}
+ #storyPaths:not([hidden])+#deskActions{margin-top:3px}
+ #storyPaths:not([hidden])+#deskActions button{font-size:13px;gap:6px}
+ #storyPaths:not([hidden])+#deskActions #personal::before{margin:0 6px 0 12px}
+}
+@media(max-width:365px){
+ .universe #storyPaths button{padding-inline:10px;gap:6px}
+ #storyPaths:not([hidden])+#deskActions button{font-size:12px}
 }

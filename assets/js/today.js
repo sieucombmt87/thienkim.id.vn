@@ -25,13 +25,8 @@
   return days.find(x=>x[0]===day+'-'+month)?.[1]
  }
  const seasons=['xuân','hạ','thu','đông'];
- const greetings=[
-  ['Đêm dịu êm','Muộn rồi. Mình để dành cho bạn một câu chuyện nhỏ trước khi ngủ.'],
-  ['Chào buổi sáng','Một lá thư vừa đến. Bạn chọn đoạn kết, mình kể phần còn lại nhé?'],
-  ['Chào buổi trưa','Nghỉ tay một lát nhé. Có một câu chuyện chỉ mất một phút thôi.'],
-  ['Chào buổi chiều','Mình vừa tìm được một điều thú vị. Cùng mở thư nhé?'],
-  ['Chào buổi tối','Ngày hôm nay của bạn thế nào? Mình ngồi đây nghe bạn kể.']
- ];
+ const greetings=['Đêm dịu êm','Chào buổi sáng','Chào buổi trưa','Chào buổi chiều','Chào buổi tối'];
+ const choiceIndexes=[3,5]; // Each label is followed by its ending in kimLetters.
  const periods=['night','morning','noon','afternoon','evening'];
  let user=null,prefs={},items=[],lastStamp='',storyId=0,now,period=0,faceTimer,bubbleTimer,epoch=0,verified=false;
  const name=()=>prefs.nickname||String(user?.full_name||'').trim().split(/\s+/).pop().slice(0,22);
@@ -54,10 +49,18 @@
   root.toggleAttribute('data-still',!!prefs.quiet);
   $('dayLabel').textContent=dateLabel(now)+'  ·  Mùa '+seasons[season];
   const alias=prefs.privateHome?'':name();
-  $('hello').textContent=occasion||(alias?greetings[period][0]+', '+alias+'!':greetings[period][0]+'!');
+  $('hello').textContent=occasion||(alias?greetings[period]+', '+alias+'!':greetings[period]+'!');
   $('hello').classList.toggle('long',$('hello').textContent.length>23);
-  $('welcome').textContent=occasion?'Một ngày đáng nhớ. Chụp một tấm ảnh để năm sau mình cùng xem lại nhé.':(!prefs.privateHome&&prefs.cards?.[day]?'Bạn đã giữ tấm thiệp “'+stories[storyId][0]+'”. Hẹn bạn ngày mai với lá thư mới.':greetings[period][1]);
-  $('openLetter').querySelector('span').textContent=!prefs.privateHome&&prefs.cards?.[day]?'Thiệp hôm nay':'Thư hôm nay';
+  const row=stories[storyId],kept=savedEnding(day);
+  $('welcome').textContent=kept?'Bạn đã giữ tấm thiệp “'+row[0]+'”. Hẹn bạn ngày mai với lá thư mới.':row[2];
+  $('storyPaths').hidden=!!kept;
+  $('openLetter').querySelector('span').textContent=kept?'Thiệp hôm nay':row[0];
+  $('openLetter').setAttribute('aria-label',(kept?'Thiệp hôm nay':'Thư hôm nay')+' · '+row[0]);
+  choiceIndexes.forEach((n,i)=>{
+   const button=$('storyPaths').children[i];
+   button.textContent=row[n];
+   button.onclick=()=>letter(storyId,day,n+1)
+  });
   $('kim').title=stories[storyId][0];
   clearTimeout(faceTimer);face(period===0?'night':period===1?'wave':'camera');
   const atmosphere=document.querySelector('.weather');atmosphere.replaceChildren();
@@ -98,13 +101,22 @@
    if(!kept&&saved)$('footnote').textContent='Giữ đoạn kết này sẽ thay thiệp trước của cùng ngày.'
   }else{
    $('story').textContent=row[2];
-   for(const n of [3,5])choices.append(action(row[n],()=>letter(id,date,n+1)));
+   for(const n of choiceIndexes)choices.append(action(row[n],()=>letter(id,date,n+1)));
    $('footnote').textContent='Chọn một hướng để đọc tiếp.'
   }
   if(!$('letter').open)$('letter').showModal();
   choices.firstChild.focus({preventScroll:true})
  }
- $('openLetter').onclick=()=>letter(storyId,dayKey(now),prefs.cards?.[dayKey(now)]?.end);
+ // A shared browser's guest collection never determines the public preview.
+ function savedEnding(day){
+  if(!verified||prefs.privateHome||getSavedUser()?.username!==user?.username)return;
+  const card=prefs.cards?.[day];
+  if(card?.id===storyId&&[4,6].includes(card.end))return card.end
+ }
+ $('openLetter').onclick=()=>letter(storyId,dayKey(now),savedEnding(dayKey(now)));
+ $('letter').addEventListener('close',()=>{
+  if($('storyPaths').hidden&&document.activeElement===document.body)$('openLetter').focus({preventScroll:true})
+ });
  for(const d of document.querySelectorAll('dialog.paper'))d.querySelector('.close').onclick=()=>d.close();
  const form=$('custom'),f=form.elements;
  for(const [field,limit] of [['day',31],['specialDay',31],['month',12],['specialMonth',12]]){
@@ -126,7 +138,7 @@
    if(!stories[card.id])continue;
    collection.append(action(date.split('-').reverse().join('/')+' · '+stories[card.id][0],()=>{$('space').close();letter(card.id,date,card.end)}))
   }
-  if(!collection.childElementCount)collection.textContent='Chọn một đoạn kết trong Thư hôm nay rồi bấm Giữ thiệp này.';
+  if(!collection.childElementCount)collection.textContent='Chọn một đoạn kết trên trang chủ rồi bấm Giữ thiệp này.';
   $('space').showModal()
  };
  form.onsubmit=e=>{
