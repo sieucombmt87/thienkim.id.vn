@@ -80,10 +80,13 @@
    faceTimer=setTimeout(()=>face(period===0?'night':period===1?'wave':'camera'),5300)
  };
  const action=(label,fn)=>{const b=make('button',label);b.type='button';b.onclick=fn;return b};
- function letter(id,date,ending){
-  const row=stories[id];if(!row)return;
+ function letterHeading(row,date){
   $('letterTitle').textContent=row[0];$('letterDate').textContent='Thiên Kim gửi bạn  ·  '+date.split('-').reverse().join('/');
   $('letterScene').style.backgroundImage='url('+(row[1]==='portal'?'/assets/images/portal.webp':'/assets/skins/'+row[1]+'.webp?v=studio28')+')';
+ }
+ function letter(id,date,ending){
+  const row=stories[id];if(!row)return;
+  letterHeading(row,date);
   const choices=$('choices');choices.replaceChildren();
   const saved=prefs.cards?.[date];$('footnote').textContent='';
   if(ending===4||ending===6){
@@ -95,7 +98,9 @@
     const cards={...prefs.cards};
     if(kept)delete cards[date];else cards[date]={id,end:ending};
     if(!put(key(),{...prefs,cards})){ $('footnote').textContent='Không đủ bộ nhớ để lưu.';return }
-    prefs.cards=cards;paint(true);letter(id,date,ending);
+    prefs.cards=cards;paint(true);
+    if(date!==dayKey(now))moments();
+    letter(id,date,ending);
     $('footnote').textContent=kept?'Đã bỏ khỏi hộp thiệp.':'Đã lưu trong Góc riêng trên máy này.'
    }),action('Chọn lại',()=>letter(id,date)));
    if(!kept&&saved)$('footnote').textContent='Giữ đoạn kết này sẽ thay thiệp trước của cùng ngày.'
@@ -115,6 +120,11 @@
  }
  $('openLetter').onclick=()=>letter(storyId,dayKey(now),savedEnding(dayKey(now)));
  $('letter').addEventListener('close',()=>{
+  if(!$('letter').open&&$('letter').classList.contains('past')){
+   $('letter').classList.remove('past');
+   $('letterTitle').textContent='';$('letterDate').textContent='';$('letterScene').style.backgroundImage='';
+   $('choices').replaceChildren();$('story').textContent='';$('footnote').textContent=''
+  }
   if($('storyPaths').hidden&&document.activeElement===document.body)$('openLetter').focus({preventScroll:true})
  });
  for(const d of document.querySelectorAll('dialog.paper'))d.querySelector('.close').onclick=()=>d.close();
@@ -134,8 +144,7 @@
    else field.value=prefs[field.name]||''
   }
   const collection=$('collection');collection.replaceChildren();
-  for(const [date,card] of Object.entries(prefs.cards||{}).sort((a,b)=>new Date(b[0])-new Date(a[0]))){
-   if(!stories[card.id])continue;
+  for(const {date,card} of savedCards()){
    collection.append(action(date.split('-').reverse().join('/')+' · '+stories[card.id][0],()=>{$('space').close();letter(card.id,date,card.end)}))
   }
   if(!collection.childElementCount)collection.textContent='Chọn một đoạn kết trên trang chủ rồi bấm Giữ thiệp này.';
@@ -155,6 +164,49 @@
  function tile(label,title,href){
   const a=make('a','');a.href=href;
   a.append(make('small',label),make('strong',title),make('span','↗'));$('moments').append(a);$('moments').hidden=false
+ }
+ // Keys use local calendar dates without zero padding. Reject invalid dates and incomplete cards.
+ function savedCards(){
+  const list=[];
+  for(const [date,card] of Object.entries(prefs.cards||{})){
+   if(!Number.isInteger(card?.id)||!stories[card.id]||![4,6].includes(card.end))continue;
+   const [y,m,d]=date.split('-').map(Number),stamp=new Date(y,m-1,d);
+   if(dayKey(stamp)===date)list.push({date,stamp,card})
+  }
+  return list.sort((a,b)=>b.stamp-a.stamp)
+ }
+ function cardShortcut(){
+  if(user.status!=='active')return;
+  const cutoff=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const owner=user.username,cards=savedCards().filter(entry=>entry.stamp<cutoff);
+  if(!cards.length)return;
+  const {date,stamp,card}=cards[0];
+  const yesterday=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1);
+  const label=stamp.getTime()===yesterday.getTime()?'Đọc lại thiệp hôm qua':'Thiệp ngày '+date.split('-').reverse().join('/');
+  const button=action('',()=>read(0));
+  button.id='pastCard';button.setAttribute('aria-haspopup','dialog');
+  const icon=make('span','✉');icon.setAttribute('aria-hidden','true');
+  button.append(make('small',label),make('strong',stories[card.id][0]),icon);
+  $('moments').append(button);$('moments').hidden=false;
+  function read(i){
+   const entry=cards[i],dialog=$('letter');
+   const sameOwner=verified&&user?.username===owner&&getSavedUser()?.username===owner;
+   const current=sameOwner&&get(key()),saved=current?.cards?.[entry.date];
+   if(!button.isConnected||!saved||current.privateHome||saved.id!==entry.card.id||saved.end!==entry.card.end){
+    dialog.close();button.remove();return
+   }
+   const row=stories[saved.id];
+   letterHeading(row,entry.date);
+   dialog.classList.add('past');
+   $('story').replaceChildren(row[2],make('strong',row[saved.end-1]),row[saved.end]);
+   $('footnote').textContent='Thiệp '+(i+1)+' / '+cards.length+' · Đã giữ trên trình duyệt này';
+   const choices=$('choices');choices.replaceChildren();
+   if(i+1<cards.length)choices.append(action('← Cũ hơn',()=>read(i+1)));
+   if(i>0)choices.append(action('Mới hơn →',()=>read(i-1)));
+   if(!dialog.open)dialog.showModal();
+   dialog.scrollTop=0;
+   dialog.querySelector('.close').focus({preventScroll:true})
+  }
  }
  async function moments(){
   const version=++epoch,area=$('moments');area.replaceChildren();area.hidden=true;
@@ -184,6 +236,7 @@
    const driveTitle=recent.read?'Truyện trên Drive':recent.film?'Phim trên Drive':'Góc giải trí';
    tile(recent.drive?'Mở lại trên Drive':hint,recent.drive?driveTitle:recent.title,path(media)+'?resume='+recent.kind)
   }
+  cardShortcut();
   try{
    const dates=await window.tkAnniversaries(slot(),now);
    if(version!==epoch||!dates.length)return;
@@ -220,7 +273,11 @@
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
  let left=0;
  document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){left=Date.now();return}
+  if(document.hidden){
+   left=Date.now();
+   if($('letter').classList.contains('past'))$('letter').close();
+   return
+  }
   const oldStamp=lastStamp;paint();
   if(user&&left&&!document.querySelector('dialog[open]')){
    if(Date.now()-left>60000){
