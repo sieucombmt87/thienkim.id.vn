@@ -135,6 +135,7 @@
   for(let n=1;n<=limit;n++)f[field].add(new Option(title+' '+n,n))
  }
  $('personal').onclick=()=>{
+  if(getSavedUser()&&!verified)return location.assign('/login.html');
   $('customError').textContent='';
   $('privacy').textContent=(user?'Cài đặt của tài khoản này':'Cài đặt cho khách')+' lưu trên trình duyệt này. Người dùng chung máy có thể xem. Chỉ giao diện màu được đồng bộ khi đăng nhập.';
   f.pin.length=1;for(const item of items)f.pin.add(new Option(item.title,item.key));
@@ -209,7 +210,9 @@
   }
  }
  async function moments(){
-  const version=++epoch,area=$('moments');area.replaceChildren();area.hidden=true;
+  if(refreshPending)return;
+  const version=++epoch,area=$('moments');
+  area.replaceChildren();area.hidden=true;area.style.minHeight='';
   const badge=$('roleBadge');
   badge.classList.toggle('hidden',!verified||!!prefs.privateHome);
   if(verified){
@@ -223,7 +226,9 @@
   if(when&&(!getSavedUser()||verified))tile('Hôm nay','Lưu một kỷ niệm','me/#memories');
   if(!verified||!user||getSavedUser()?.username!==user.username)return;
   const path=a=>'apps/'+(a.path||a.key)+'/';
-  const last=[...items].sort((a,b)=>b.last-a.last).find(a=>a.last&&a.key!=='doc-truyen');
+  const stamp=Date.now();
+  const last=[...items].sort((a,b)=>b.last-a.last).find(a=>
+   a.key!=='doc-truyen'&&a.count>0&&Number.isSafeInteger(a.last)&&a.last>0&&a.last<=stamp);
   const pin=items.find(a=>a.key===prefs.pin);
   const likely=pin||items.find(a=>a.key!==last?.key&&a.count>1&&a.key!=='doc-truyen');
   if(pin)tile(pin===last?'Lần trước bạn đang… · Đã ghim':'Đã ghim',pin.title,path(pin));
@@ -239,55 +244,73 @@
   cardShortcut();
   try{
    const dates=await window.tkAnniversaries(slot(),now);
-   if(version!==epoch||!dates.length)return;
+   if(version!==epoch||!dates.length||getSavedUser()?.username!==user?.username)return;
    tile('Ngày này năm ấy',dates.length+' ảnh kỷ niệm','me/?anniversary=1#memories')
   }catch{}
  }
+ let request=0,refreshPending=false,refreshTimer;
  async function boot(){
+  const run=++request,cached=getSavedUser();
   ++epoch;
-  const cached=getSavedUser();
   if(cached){
    $('personal').disabled=true;
    const [session,catalog]=await Promise.race([
     Promise.all([verifySession().catch(()=>null),tkCatalog().catch(()=>null)]),
     new Promise(resolve=>setTimeout(()=>resolve([]),12000))
    ]);
-   $('personal').disabled=false;
+   if(run!==request)return;
    if(getSavedUser()?.username!==cached.username)return location.reload();
-   if(session?.username===cached.username&&!session.localOnly){
+   if(session?.username===cached.username&&session.status==='active'&&!session.localOnly){
     user=session;verified=true;
     if(catalog)items=tkGetSortedApps(catalog.policy,tkReadUsage(session)).filter(a=>tkAppAllowed(session,a));
    }
   }
+  refreshPending=false;
+  $('personal').disabled=false;
+  $('personal').lastChild.textContent=cached&&!user?'Đăng nhập lại':'Góc riêng';
   prefs=cached&&!user?{}:get(key());paint(true);moments();
-  if(cached&&!user){
-   $('personal').onclick=()=>location.assign('/login.html');
-   $('personal').lastChild.textContent='Đăng nhập lại';
-   $('enter').hidden=true;$('logoutBtn').classList.remove('hidden')
+ }
+ // A short tab switch can include a permission change. Never reuse the old list.
+ function refreshHome(){
+  clearTimeout(refreshTimer);refreshTimer=null;
+  ++request;++epoch;refreshPending=true;
+  const area=$('moments');
+  if(!area.hidden){
+   area.style.minHeight=area.offsetHeight+'px';
+   const status=make('small','Đang cập nhật lối tắt…');
+   status.setAttribute('role','status');
+   area.replaceChildren(status)
   }
+  $('roleBadge').replaceChildren();$('roleBadge').classList.add('hidden');
+  $('personal').disabled=true;
+  checkWhenReady()
+ }
+ function checkWhenReady(){
+  if(!refreshPending||refreshTimer||document.hidden||document.querySelector('dialog[open]'))return;
+  // Keep any in-progress form intact until it closes. Batch quick tab changes.
+  verified=false;user=null;items=[];prefs={};paint(true);
+  refreshTimer=setTimeout(boot,250)
  }
  paint();
  boot();
  setInterval(()=>{if(!document.hidden){const prev=lastStamp;paint();if(prev!==lastStamp)moments()}},60000);
- addEventListener('storage',e=>{if(!e.key||['tk_user_session','tk_session_token',key()].includes(e.key))location.reload()});
+ addEventListener('storage',e=>{
+  if(!e.key||['tk_user_session','tk_session_token',key()].includes(e.key))return location.reload();
+  if(!document.hidden&&verified&&!prefs.privateHome&&e.key===tkUsageKey(user))refreshHome()
+ });
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
- let left=0;
+ document.addEventListener('close',checkWhenReady,true);
+ let left=false;
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
-   left=Date.now();
+   left=true;
+   clearTimeout(refreshTimer);
    if($('letter').classList.contains('past'))$('letter').close();
    return
   }
+  const returning=left;left=false;
+  if(returning&&(user||refreshPending||getSavedUser()))return refreshHome();
   const oldStamp=lastStamp;paint();
-  if(user&&left&&!document.querySelector('dialog[open]')){
-   if(Date.now()-left>60000){
-    verified=false;user=null;items=[];prefs={};paint(true);moments();boot()
-   }else{
-    const usage=tkReadUsage(user);
-    for(const app of items){app.count=usage[app.key]?.count||0;app.last=usage[app.key]?.last_used||0}
-    items.sort((a,b)=>b.count-a.count||b.last-a.last);
-    moments()
-   }
-  }else if(oldStamp!==lastStamp)moments()
+  if(oldStamp!==lastStamp)moments()
  });
 })();
